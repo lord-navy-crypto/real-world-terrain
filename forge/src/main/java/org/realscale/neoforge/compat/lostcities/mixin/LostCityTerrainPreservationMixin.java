@@ -23,14 +23,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "mcjty.lostcities.worldgen.LostCityTerrainFeature", remap = false)
 public abstract class LostCityTerrainPreservationMixin {
     @Shadow(remap = false)
-    private int moveDown(int x, int z, int height, int maxBuildLimit) {
-        throw new AssertionError("Lost Cities shadow method was not transformed");
-    }
+    private abstract int moveDown(int x, int z, int height, int maxBuildLimit);
 
     @Shadow(remap = false)
-    private int moveUp(int x, int z, int height, boolean doWater) {
-        throw new AssertionError("Lost Cities shadow method was not transformed");
-    }
+    private abstract int moveUp(int x, int z, int height, boolean doWater);
 
     @Inject(method = "doCityChunk", at = @At("HEAD"), require = 1, remap = false)
     private void realscale$beginStructureOnlyCityChunk(
