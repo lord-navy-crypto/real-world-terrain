@@ -236,8 +236,12 @@ jobs:
           set -euo pipefail
           ( sleep 45; echo "forceload add 0 0 127 127"; sleep 120; echo stop ) \
             | timeout --signal=TERM --kill-after=15s 240s bash run.sh nogui > lostcities-worldgen.log 2>&1
-          LOG="lostcities-worldgen-smoke/logs/latest.log"
-          test -s "$LOG"
+          LOG="logs/latest.log"
+          if [[ ! -s "$LOG" ]]; then
+            echo "Expected Forge log at $LOG was not found. Available latest.log files:"
+            find . -maxdepth 5 -type f -name latest.log -print
+            exit 1
+          fi
           grep -F "Using Lost Cities profile 'realscale_ci' for RealScale minecraft:overworld" "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_TERRAIN_ANCHOR' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_CITY_CHUNK' "$LOG"
@@ -281,7 +285,7 @@ jobs:
             forge-lostcities-smoke/installer.log
             forge-lostcities-smoke/bootstrap.log
             forge-lostcities-smoke/lostcities-worldgen.log
-            forge-lostcities-smoke/lostcities-worldgen-smoke/logs/
+            forge-lostcities-smoke/logs/
             forge-lostcities-smoke/config/lostcities/profiles/realscale_ci.json
             forge-lostcities-smoke/defaultconfigs/lostcities-server.toml
             forge-lostcities-smoke/profile-bootstrap/serverconfig/lostcities-server.toml
