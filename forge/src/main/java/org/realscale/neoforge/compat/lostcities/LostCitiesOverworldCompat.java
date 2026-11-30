@@ -27,8 +27,6 @@ import org.apache.logging.log4j.Logger;
 public final class LostCitiesOverworldCompat {
     private static final Logger LOGGER = LogManager.getLogger("RealScale/LostCitiesCompat");
     private static final String DEFAULT_PROFILE = "biosphere";
-    private static final ResourceKey<Level> LOST_CITIES_DIMENSION = ResourceKey.create(
-            Registries.DIMENSION, new ResourceLocation("lostcities", "lostcity"));
     private static final Set<ServerLevel> INITIALIZED = Collections.newSetFromMap(new WeakHashMap<>());
 
     private LostCitiesOverworldCompat() {
@@ -52,7 +50,7 @@ public final class LostCitiesOverworldCompat {
 
             try {
                 String currentOverworldProfile = getProfileForDimension(Level.OVERWORLD);
-                String lostCitiesProfile = getProfileForDimension(LOST_CITIES_DIMENSION);
+                String lostCitiesProfile = getProfileForDimension(lostCitiesDimension());
                 String profile = resolveProfile(currentOverworldProfile, lostCitiesProfile);
 
                 registerDimension(Level.OVERWORLD, profile);
@@ -104,6 +102,13 @@ public final class LostCitiesOverworldCompat {
         return level.dimensionTypeRegistration().unwrapKey()
                 .map(key -> "realscale".equals(key.location().getNamespace()))
                 .orElse(false);
+    }
+
+    private static ResourceKey<Level> lostCitiesDimension() {
+        // Create this key lazily after Minecraft's registry bootstrap. The
+        // profile-selection unit tests intentionally run without registry setup.
+        return ResourceKey.create(
+                Registries.DIMENSION, new ResourceLocation("lostcities", "lostcity"));
     }
 
     private static String getProfileForDimension(ResourceKey<Level> dimension)
