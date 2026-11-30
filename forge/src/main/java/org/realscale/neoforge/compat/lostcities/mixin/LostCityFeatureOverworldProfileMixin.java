@@ -3,6 +3,8 @@ package org.realscale.neoforge.compat.lostcities.mixin;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import org.realscale.neoforge.compat.lostcities.LostCitiesOverworldCompat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -18,6 +20,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "mcjty.lostcities.worldgen.LostCityFeature", remap = false)
 public abstract class LostCityFeatureOverworldProfileMixin {
+    @Inject(method = "place", at = @At("HEAD"), require = 0, remap = false)
+    private void realscale$recordFeaturePlace(
+            FeaturePlaceContext<NoneFeatureConfiguration> context,
+            CallbackInfoReturnable<Boolean> callbackInfo
+    ) {
+        LostCitiesOverworldCompat.recordFeaturePlace(context.level());
+    }
+
     @Inject(method = "getOrCreateDimensionInfo", at = @At("HEAD"), require = 0, remap = false)
     private void realscale$beginProfileResolution(
             WorldGenLevel world,
