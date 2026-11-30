@@ -77,10 +77,10 @@ public final class LostCitiesTerrainAnchor {
     }
 
     private static boolean isRealScaleOverworld(WorldGenLevel world) {
-        if (!Level.OVERWORLD.equals(world.dimension())) {
+        ServerLevel level = world.getLevel();
+        if (!Level.OVERWORLD.equals(level.dimension())) {
             return false;
         }
-        ServerLevel level = world.getLevel();
         return level.dimensionTypeRegistration().unwrapKey()
                 .map(key -> "realscale".equals(key.location().getNamespace()))
                 .orElse(false);
