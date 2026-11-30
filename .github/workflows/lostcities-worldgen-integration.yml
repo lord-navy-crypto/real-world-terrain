@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 25
     env:
       FORGE_VERSION: "47.4.28"
-      JAVA_TOOL_OPTIONS: "-Drealscale.lostcities.test=true"
+      JAVA_TOOL_OPTIONS: "-Drealscale.lostcities.test=true -Drealscale.terrainprobe.test=true"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -269,7 +269,10 @@ jobs:
         timeout-minutes: 8
         run: |
           set -euo pipefail
-          ( sleep 45; echo "forceload add 0 0 127 127"; sleep 120; echo stop ) \
+          # ServerStartedEvent runs the wide terrain probe after the real world
+          # has loaded. No giant force-load square is needed: the probe samples
+          # the live NoiseBasedChunkGenerator directly over 65.5 km.
+          ( sleep 15; echo stop ) \
             | timeout --signal=TERM --kill-after=15s 240s bash run.sh nogui > lostcities-worldgen.log 2>&1
           LOG="logs/latest.log"
           if [[ ! -s "$LOG" ]]; then
@@ -284,7 +287,9 @@ jobs:
           grep -F 'REALSCALE_LOSTCITIES_CITY_SURFACE_LEVELING_SKIPPED' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_OUTSIDE_TERRAIN_SHAPING_SKIPPED' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_BASE_TERRAIN_WRITE_SKIPPED' "$LOG"
-          if grep -E 'Error generating chunk|REALSCALE_LOSTCITIES_CITY_PROBE_FAILED|Could not identify the world for Lost Cities BuildingInfo|Mixin apply failed' "$LOG"; then
+          grep -F 'REALSCALE_TERRAIN_RELIEF_METRICS' "$LOG"
+          grep -F 'REALSCALE_TERRAIN_RELIEF_PASS' "$LOG"
+          if grep -E 'REALSCALE_TERRAIN_RELIEF_FAILED|Error generating chunk|REALSCALE_LOSTCITIES_CITY_PROBE_FAILED|Could not identify the world for Lost Cities BuildingInfo|Mixin apply failed' "$LOG"; then
             echo "Lost Cities world generation reported an error."
             exit 1
           fi
@@ -324,6 +329,23 @@ jobs:
               f"RealScale terrain (leveling={leveling_skips}, outside-shape={outside_shape_skips}, "
               f"base-writes={base_write_skips})."
           )
+
+          import csv
+          relief_path = Path("realscale-terrain-relief.csv")
+          if not relief_path.is_file():
+              raise SystemExit("Terrain relief CSV was not produced")
+          with relief_path.open(newline="") as handle:
+              rows = list(csv.DictReader(handle))
+          macro = [row for row in rows if row["scale"] == "macro"]
+          local = [row for row in rows if row["scale"] == "local"]
+          if len(macro) != 4225 or len(local) != 1089:
+              raise SystemExit(
+                  f"Incomplete terrain sampling: macro={len(macro)} local={len(local)}"
+              )
+          print(
+              f"PASS: measured {len(macro)} macro terrain columns across 65,536 blocks "
+              f"and {len(local)} local columns; CSV contains {len(rows)} real generator samples."
+          )
           PY
 
       - name: Upload Lost Cities world-generation evidence
@@ -342,4 +364,5 @@ jobs:
             forge-lostcities-smoke/profile-bootstrap/serverconfig/realscale-server.toml
             forge-lostcities-smoke/defaultconfigs/realscale-server.toml
             forge-lostcities-smoke/config/lostcities/common.toml
+            forge-lostcities-smoke/realscale-terrain-relief.csv
           if-no-files-found: ignore
