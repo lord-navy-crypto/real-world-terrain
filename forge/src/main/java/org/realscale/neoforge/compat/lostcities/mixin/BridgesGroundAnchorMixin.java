@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "mcjty.lostcities.worldgen.gen.Bridges", remap = false)
 public abstract class BridgesGroundAnchorMixin {
-    @Inject(method = "generateBridge", at = @At("HEAD"), remap = false)
+    @Inject(method = "generateBridge", at = @At("HEAD"), require = 0, remap = false)
     private static void realscale$beginBridge(
             @Coerce Object feature,
             @Coerce Object info,
@@ -59,7 +59,7 @@ public abstract class BridgesGroundAnchorMixin {
         return LostCitiesTerrainAnchor.bridgeSupportGroundLevel(info);
     }
 
-    @Inject(method = "generateBridge", at = @At("RETURN"), remap = false)
+    @Inject(method = "generateBridge", at = @At("RETURN"), require = 0, remap = false)
     private static void realscale$endBridge(CallbackInfo callbackInfo) {
         LostCitiesTerrainAnchor.endBridge();
     }
