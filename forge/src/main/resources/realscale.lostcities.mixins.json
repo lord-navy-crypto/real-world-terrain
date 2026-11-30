@@ -9,7 +9,8 @@
     "LostCityCityChunkProbeMixin",
     "LostCitiesSpawnPointMixin",
     "BuildingInfoGroundAnchorMixin",
-    "BridgesGroundAnchorMixin"
+    "BridgesGroundAnchorMixin",
+    "LostCityTerrainPreservationMixin"
   ],
   "injectors": {
     "defaultRequire": 1
