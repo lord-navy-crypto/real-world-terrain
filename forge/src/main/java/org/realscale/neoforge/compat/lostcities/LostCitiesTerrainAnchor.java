@@ -148,6 +148,16 @@ public final class LostCitiesTerrainAnchor {
         return Boolean.TRUE.equals(STRUCTURE_ONLY_CITY_CHUNK.get());
     }
 
+    public static boolean skipCitySurfaceLeveling() {
+        if (!isStructureOnlyCityChunk()) {
+            return false;
+        }
+        logTestMarker(
+                TEST_CITY_LEVELING_SKIPS,
+                "REALSCALE_LOSTCITIES_CITY_SURFACE_LEVELING_SKIPPED");
+        return true;
+    }
+
     /**
      * The two setBlockRange calls in doCityChunk rewrite the bottom bedrock
      * layer and may fill a profile-wide high-water column. Preserve the blocks
