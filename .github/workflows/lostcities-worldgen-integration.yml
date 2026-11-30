@@ -245,9 +245,9 @@ jobs:
 
           # Verify that Lost Cities is moved to the final decoration stage only
           # for RealScale surface biomes, leaving other Overworld biomes unchanged.
-          tag = json.loads(Path("forge/src/main/resources/data/realscale/tags/worldgen/biome/lostcities_compatible.json").read_text())
-          remove_modifier = json.loads(Path("forge/src/main/resources/data/realscale/forge/biome_modifier/lostcities_remove_raw_generation.json").read_text())
-          add_modifier = json.loads(Path("forge/src/main/resources/data/realscale/forge/biome_modifier/lostcities_add_after_terrain.json").read_text())
+          tag = json.loads(Path("../forge/src/main/resources/data/realscale/tags/worldgen/biome/lostcities_compatible.json").read_text())
+          remove_modifier = json.loads(Path("../forge/src/main/resources/data/realscale/forge/biome_modifier/lostcities_remove_raw_generation.json").read_text())
+          add_modifier = json.loads(Path("../forge/src/main/resources/data/realscale/forge/biome_modifier/lostcities_add_after_terrain.json").read_text())
           if not tag.get("values") or "realscale:rocky_alpine_meadow" not in tag["values"]:
               raise SystemExit("RealScale Lost Cities biome tag is incomplete")
           if remove_modifier != {
