@@ -21,6 +21,7 @@ public final class LostCitiesTerrainAnchor {
     private static final int LOST_CITIES_FLOOR_HEIGHT = 6;
     private static final int MAX_MULTI_BUILDING_CHUNKS = 64;
     private static final ThreadLocal<Integer> BRIDGE_GROUND_LEVEL = new ThreadLocal<>();
+    private static final ThreadLocal<Integer> CONDITION_GROUND_LEVEL = new ThreadLocal<>();
 
     private LostCitiesTerrainAnchor() {
     }
@@ -138,6 +139,50 @@ public final class LostCitiesTerrainAnchor {
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("Unable to read Lost Cities building ground level", exception);
         }
+    }
+
+    /**
+     * Loot and spawner condition evaluation compares block Y against the
+     * profile's global ground datum. On a RealScale surface, use the current
+     * BuildingInfo base datum so floor conditions remain relative to the local
+     * city ground. The redirect falls back to the original profile value in
+     * every non-RealScale dimension.
+     */
+    public static void beginConditionGround(Object buildingInfo) {
+        CONDITION_GROUND_LEVEL.remove();
+        if (buildingInfo == null) {
+            return;
+        }
+        try {
+            Class<?> type = buildingInfo.getClass();
+            Object provider = readField(type, buildingInfo, "provider");
+            if (provider == null) {
+                return;
+            }
+            Object worldObject = invoke(provider, "getWorld");
+            if (!(worldObject instanceof WorldGenLevel world) || !isRealScaleOverworld(world)) {
+                return;
+            }
+            CONDITION_GROUND_LEVEL.set(readIntField(type, buildingInfo, "groundLevel"));
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            CONDITION_GROUND_LEVEL.remove();
+        }
+    }
+
+    public static int conditionGroundLevel(Object profile) {
+        Integer anchored = CONDITION_GROUND_LEVEL.get();
+        if (anchored != null) {
+            return anchored;
+        }
+        try {
+            return readIntField(profile.getClass(), profile, "GROUNDLEVEL");
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Unable to read Lost Cities profile ground level", exception);
+        }
+    }
+
+    public static void endConditionGround() {
+        CONDITION_GROUND_LEVEL.remove();
     }
 
     public static void endBridge() {
