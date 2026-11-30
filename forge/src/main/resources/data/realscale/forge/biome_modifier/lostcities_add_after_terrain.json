@@ -1,6 +1,0 @@
-{
-  "type": "forge:add_features",
-  "biomes": "#realscale:lostcities_compatible",
-  "features": "lostcities:lostcities",
-  "step": "top_layer_modification"
-}
