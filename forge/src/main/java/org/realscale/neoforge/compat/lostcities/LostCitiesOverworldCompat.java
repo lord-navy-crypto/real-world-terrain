@@ -24,7 +24,6 @@ import org.apache.logging.log4j.Logger;
 public final class LostCitiesOverworldCompat {
     private static final Logger LOGGER = LogManager.getLogger("RealScale/LostCitiesCompat");
     private static final String DEFAULT_PROFILE = "default";
-    private static final ResourceKey<Level> LOST_CITIES_DIMENSION = lostCitiesDimension();
 
     private static final ThreadLocal<ServerLevel> ACTIVE_REAL_SCALE_OVERWORLD = new ThreadLocal<>();
     private static final Map<ServerLevel, String> PROFILE_BY_LEVEL =
@@ -66,7 +65,7 @@ public final class LostCitiesOverworldCompat {
 
             try {
                 String configuredOverworldProfile = readProfileForDimension(Level.OVERWORLD);
-                String lostCitiesProfile = readProfileForDimension(LOST_CITIES_DIMENSION);
+                String lostCitiesProfile = readProfileForDimension(lostCitiesDimension());
                 boolean surfaceProfile = isSurfaceProfile(lostCitiesProfile);
                 String selected = resolveProfile(
                         configuredOverworldProfile, lostCitiesProfile, surfaceProfile);
