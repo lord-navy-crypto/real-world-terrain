@@ -33,7 +33,6 @@ public abstract class LostCityFeatureOverworldProfileMixin {
                     target = "Lmcjty/lostcities/setup/Config;getProfileForDimension(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/String;"
             ),
             require = 0,
-            allow = 1,
             remap = false
     )
     private String realscale$resolveProfileForDimension(ResourceKey<Level> dimension) {
