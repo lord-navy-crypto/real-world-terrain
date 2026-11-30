@@ -13,6 +13,20 @@ The separate `lostcities:lostcity` dimension is not replaced, redirected, or rec
 
 The compatibility layer must preserve RealScale's selected world preset and its full terrain density functions. It must not require disabling mountains, valleys, rivers, oceans, caves, or custom biomes.
 
+## Required generation ownership
+
+The RealScale Overworld must use the selected RealScale World Preset, Noise Settings, and Biome Source unchanged. Minecraft completes the chunk generator's terrain/noise and surface stages before biome decoration features run.
+
+For RealScale surface biomes only, the compatibility data moves the Lost Cities placed feature from `raw_generation` to `top_layer_modification`:
+
+- `lostcities_remove_raw_generation.json` removes the original early feature placement from the RealScale surface-biome tag.
+- `lostcities_add_after_terrain.json` adds the same `lostcities:lostcities` placed feature at `top_layer_modification`.
+- Vanilla/non-RealScale biomes retain Lost Cities' original `raw_generation` placement.
+
+This lets RealScale finish its natural terrain and biome-feature passes before Lost Cities begins placing city content in RealScale biomes. It does not replace the RealScale ChunkGenerator or synthesize a second terrain.
+
+The server config `realscale-server.toml` exposes `[lost_cities].structureOnlyMode`, enabled by default. It is scoped to the RealScale Overworld; non-RealScale Lost Cities worlds keep the original behavior.
+
 ## Binary evidence from the supplied JARs
 
 ### RealScale
@@ -52,7 +66,7 @@ This enables Lost Cities' existing Overworld biome feature without changing the 
 
 ### 2. Anchor city ground to RealScale terrain
 
-`LostCitiesTerrainAnchor` reads Lost Cities' provider, chunk coordinate, city level, and cached `ChunkHeightmap` through reflection. The constructor Mixin targets `BuildingInfo` immediately after its `waterLevel` field is assigned and before floor/cellar height checks.
+`LostCitiesTerrainAnchor` reads Lost Cities' provider, chunk coordinate, city level, and cached `ChunkHeightmap` through reflection. The constructor Mixin redirects the `BuildingInfo.groundLevel` field assignment.
 
 The profile datum is shifted so:
 
@@ -62,7 +76,7 @@ cityGroundY         = anchoredGroundLevel + cityLevel * 6
                     = sampledSurfaceY
 ```
 
-The per-building water datum is also replaced with the active RealScale world's actual sea level, rather than retaining a fixed profile sea level. Multi-chunk buildings use the mean sampled height across their footprint so all sections share one datum. The active world's min/max build heights are queried rather than hard-coded.
+Multi-chunk buildings use the mean sampled height across their footprint so all sections share one datum. The active world's min/max build heights are queried rather than hard-coded. Water-level behavior remains a separate acceptance item; structure-only mode skips Lost Cities' broad high-water terrain fill rather than claiming a complete per-building water-datum adaptation.
 
 ### 3. Keep bridges and floor conditions on the same datum
 
@@ -70,7 +84,19 @@ For the verified 7.4.11 binary, the bridge Mixin redirects all five direct profi
 
 The condition Mixin also redirects the profile-ground reads used by Lost Cities' spawner and loot floor checks. Those checks use the current `BuildingInfo.groundLevel` in the RealScale Overworld, keeping floor-relative conditions consistent with the local terrain anchor. Other dimensions retain their original Lost Cities values.
 
-### 4. Optional dependency behavior
+### 4. Structure-only terrain preservation
+
+`LostCityTerrainPreservationMixin` keeps Lost Cities' structure-generation code while bypassing its broad terrain-rewrite passes only for RealScale:
+
+- In `doCityChunk`, skip the default-profile city-surface `moveDown` / `moveUp` leveling loop.
+- Skip the city-chunk bedrock-layer rewrite and profile-wide high-water fill.
+- In `doNormalChunk`, skip `correctTerrainShape`, which otherwise blends/reshapes natural terrain around city boundaries.
+- Continue into `generateBuilding`, `generateStreet`, city decorations, bridges, highways, and other structure content.
+
+This protects natural terrain outside the actual city/structure footprint. Lost Cities still has to clear or replace blocks where a building or road is physically placed; this is intentional structure placement, not a promise that every building can sit on an arbitrarily steep slope without local cut/fill. Slope suitability, road grading, bridge transitions, and coastal water behavior require in-game validation.
+
+The default server setting is `[lost_cities] structureOnlyMode = true`. Set it to `false` only to restore Lost Cities' stock terrain-shaping behavior in RealScale.
+### 5. Optional dependency behavior
 
 - Lost Cities remains an optional dependency in `mods.toml`.
 - The Mixin configuration is non-required and the target mixins are pseudo targets.
@@ -96,7 +122,7 @@ A successful compile or ordinary Forge startup is not city-generation acceptance
 - Generate fresh chunks in plains, rolling hills, steep slopes, mountain shoulders, valleys, and coastal terrain.
 - Verify cities, buildings, streets, roads, and bridges appear in `minecraft:overworld`.
 - Verify the separate `lostcities:lostcity` dimension remains unchanged.
-- Measure cut/fill per column and ensure city generation does not flatten large-scale RealScale landforms.
+- Compare same-seed RealScale-only and RealScale+Lost Cities worlds; measure terrain deltas outside building/road footprints and require zero unexpected changes.
 - Verify road continuity across chunk borders and terrain transitions.
 - Verify building foundations and bridge supports meet the local terrain.
 - Keep tunnels and underground sections below the local surface.
