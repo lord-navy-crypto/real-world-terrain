@@ -129,8 +129,8 @@ jobs:
           profile = json.loads((profiles / "default.json").read_text())
           cities = profile.setdefault("cities", {})
           cities["cityChance"] = 0.1
-          cities["cityMinRadius"] = 32
-          cities["cityMaxRadius"] = 48
+          cities["cityMinRadius"] = 16
+          cities["cityMaxRadius"] = 24
           cities["cityMinHeight"] = -64
           cities["cityMaxHeight"] = 2048
           profile.setdefault("lostcity", {})["buildingChance"] = 1.0
