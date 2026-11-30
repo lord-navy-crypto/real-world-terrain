@@ -139,14 +139,32 @@ jobs:
           import tomllib
           common_path = Path("config/lostcities/common.toml")
           common = common_path.read_text()
-          common, common_count = re.subn(
-              r"lostcities:lostcity=biosphere",
-              "lostcities:lostcity=realscale_ci",
+          parsed_common = tomllib.loads(common)
+          configured_dimensions = list(
+              parsed_common.get("profiles", {}).get("dimensionsWithProfiles", [])
+          )
+          configured_dimensions = [
+              entry for entry in configured_dimensions
+              if not entry.startswith("lostcities:lostcity=")
+              and not entry.startswith("minecraft:overworld=")
+          ]
+          configured_dimensions.insert(0, "lostcities:lostcity=biosphere")
+          configured_dimensions.append("minecraft:overworld=realscale_ci")
+          dimensions_pattern = re.compile(
+              r"(?m)^([ \\t]*dimensionsWithProfiles[ \\t]*=[ \\t]*)\\[[^\\r\\n]*\\]([ \\t]*(?:#.*)?)$"
+          )
+          common, common_count = dimensions_pattern.subn(
+              lambda match: f"{match.group(1)}{json.dumps(configured_dimensions)}{match.group(2)}",
               common,
               count=1,
           )
           if common_count != 1:
-              raise SystemExit("Could not map the Lost Cities dimension to the deterministic surface profile")
+              raise SystemExit("Could not update Lost Cities dimensionsWithProfiles")
+          verified_dimensions = tomllib.loads(common).get("profiles", {}).get("dimensionsWithProfiles", [])
+          if "minecraft:overworld=realscale_ci" not in verified_dimensions:
+              raise SystemExit("Lost Cities RealScale Overworld profile mapping did not persist")
+          if "lostcities:lostcity=biosphere" not in verified_dimensions:
+              raise SystemExit("The separate Lost Cities dimension profile was not preserved")
           common_path.write_text(common)
 
           def set_profiles_value(text, key, value):
@@ -242,6 +260,9 @@ jobs:
             find . -maxdepth 5 -type f -name latest.log -print
             exit 1
           fi
+          grep -F 'REALSCALE_LOSTCITIES_FEATURE_PLACE' "$LOG"
+          grep -F 'REALSCALE_LOSTCITIES_PROFILE_HOOK' "$LOG"
+          grep -F 'realScaleOverworld=true' "$LOG"
           grep -F "Using Lost Cities profile 'realscale_ci' for RealScale minecraft:overworld" "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_TERRAIN_ANCHOR' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_CITY_CHUNK' "$LOG"
@@ -254,7 +275,7 @@ jobs:
           import re
           from pathlib import Path
 
-          log = Path("lostcities-worldgen-smoke/logs/latest.log").read_text(errors="replace")
+          log = Path("logs/latest.log").read_text(errors="replace")
           anchors = re.findall(
               r"REALSCALE_LOSTCITIES_TERRAIN_ANCHOR surfaceY=(-?\d+) cityGroundY=(-?\d+)",
               log,
