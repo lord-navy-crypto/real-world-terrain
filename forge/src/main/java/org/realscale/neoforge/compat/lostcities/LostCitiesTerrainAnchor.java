@@ -107,7 +107,8 @@ public final class LostCitiesTerrainAnchor {
                 return;
             }
             int groundLevel = readIntField(type, buildingInfo, "groundLevel");
-            BRIDGE_GROUND_LEVEL.set(groundLevel);
+            int cityLevel = readIntField(type, buildingInfo, "cityLevel");
+            BRIDGE_GROUND_LEVEL.set(groundLevel + cityLevel * LOST_CITIES_FLOOR_HEIGHT);
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             BRIDGE_GROUND_LEVEL.remove();
         }
@@ -126,6 +127,24 @@ public final class LostCitiesTerrainAnchor {
             return readIntField(profile.getClass(), profile, "GROUNDLEVEL");
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("Unable to read Lost Cities profile ground level", exception);
+        }
+    }
+
+    /**
+     * Lost Cities 7.4.11 uses BuildingInfo.groundLevel once in bridge support
+     * height checks. For RealScale, the support must reach the actual city
+     * ground (groundLevel + cityLevel * 6); for other worlds preserve the
+     * original base datum exactly.
+     */
+    public static int bridgeSupportGroundLevel(Object buildingInfo) {
+        Integer anchored = BRIDGE_GROUND_LEVEL.get();
+        if (anchored != null) {
+            return anchored;
+        }
+        try {
+            return readIntField(buildingInfo.getClass(), buildingInfo, "groundLevel");
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Unable to read Lost Cities building ground level", exception);
         }
     }
 
