@@ -37,7 +37,7 @@ public abstract class BridgesGroundAnchorMixin {
                     opcode = Opcodes.GETFIELD
             ),
             require = 0,
-            allow = 4,
+            allow = 5,
             remap = false
     )
     private static int realscale$useAnchoredBridgeGround(@Coerce Object profile) {
