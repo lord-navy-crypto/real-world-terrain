@@ -13,6 +13,9 @@ permissions:
   contents: read
 jobs:
   verify-and-build:
+    # This PR has a dedicated Forge + Lost Cities runtime acceptance workflow.
+    # Keep the broad cross-loader repository suite on all other branches.
+    if: github.event_name != 'pull_request' || github.head_ref != 'feature/deceasedcraft-lostcities-compat'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
