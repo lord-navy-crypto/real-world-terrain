@@ -29,6 +29,10 @@ public final class LostCitiesTerrainAnchor {
     private static final int MAX_MULTI_BUILDING_CHUNKS = 64;
     private static final ThreadLocal<Integer> BRIDGE_GROUND_LEVEL = new ThreadLocal<>();
     private static final ThreadLocal<Integer> CONDITION_GROUND_LEVEL = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> STRUCTURE_ONLY_CITY_CHUNK = new ThreadLocal<>();
+    private static final AtomicInteger TEST_CITY_LEVELING_SKIPS = new AtomicInteger();
+    private static final AtomicInteger TEST_OUTSIDE_SHAPING_SKIPS = new AtomicInteger();
+    private static final AtomicInteger TEST_BASE_WRITE_SKIPS = new AtomicInteger();
 
     private LostCitiesTerrainAnchor() {
     }
@@ -115,6 +119,110 @@ public final class LostCitiesTerrainAnchor {
             }
         } catch (ReflectiveOperationException | RuntimeException exception) {
             LOGGER.warn("REALSCALE_LOSTCITIES_CITY_PROBE_FAILED", exception);
+        }
+    }
+
+    /**
+     * Starts the per-city-chunk terrain-preservation scope. Lost Cities still
+     * generates buildings, streets, decorations, and bridges inside the city
+     * footprint, but its broad terrain rewrite operations are disabled.
+     */
+    public static void beginStructureOnlyCityChunk(Object buildingInfo) {
+        STRUCTURE_ONLY_CITY_CHUNK.remove();
+        if (buildingInfo == null || !LostCitiesCompatibilityConfig.isStructureOnlyModeEnabled()) {
+            return;
+        }
+        if (isRealScaleBuildingInfo(buildingInfo)) {
+            STRUCTURE_ONLY_CITY_CHUNK.set(Boolean.TRUE);
+            logTestMarker(
+                    TEST_CITY_LEVELING_SKIPS,
+                    "REALSCALE_LOSTCITIES_STRUCTURE_ONLY_ENABLED");
+        }
+    }
+
+    public static void endStructureOnlyCityChunk() {
+        STRUCTURE_ONLY_CITY_CHUNK.remove();
+    }
+
+    public static boolean isStructureOnlyCityChunk() {
+        return Boolean.TRUE.equals(STRUCTURE_ONLY_CITY_CHUNK.get());
+    }
+
+    /**
+     * The two setBlockRange calls in doCityChunk rewrite the bottom bedrock
+     * layer and may fill a profile-wide high-water column. Preserve the blocks
+     * produced by RealScale instead; keep the original Lost Cities behavior in
+     * every other dimension or when structure-only mode is disabled.
+     */
+    public static void setBlockRangeForCityChunk(
+            Object driver, int x, int y, int z, int y2, Object state) {
+        if (isStructureOnlyCityChunk()) {
+            logTestMarker(
+                    TEST_BASE_WRITE_SKIPS,
+                    "REALSCALE_LOSTCITIES_BASE_TERRAIN_WRITE_SKIPPED");
+            return;
+        }
+        invokeUnchecked(driver, "setBlockRange", x, y, z, y2, state);
+    }
+
+    /**
+     * Skip Lost Cities' outside-chunk terrain blending for RealScale. This is
+     * the pass that otherwise reshapes the natural terrain around city edges.
+     */
+    public static void correctTerrainShapeIfAllowed(
+            Object lostCityTerrainFeature, Object level, Object coord, Object heightmap) {
+        if (isStructureOnlyTerrainFeature(lostCityTerrainFeature)) {
+            logTestMarker(
+                    TEST_OUTSIDE_SHAPING_SKIPS,
+                    "REALSCALE_LOSTCITIES_OUTSIDE_TERRAIN_SHAPING_SKIPPED");
+            return;
+        }
+        invokeUnchecked(lostCityTerrainFeature, "correctTerrainShape", level, coord, heightmap);
+    }
+
+    private static boolean isRealScaleBuildingInfo(Object buildingInfo) {
+        try {
+            Object provider = readField(buildingInfo.getClass(), buildingInfo, "provider");
+            Object worldObject = invoke(provider, "getWorld");
+            return worldObject instanceof WorldGenLevel world && isRealScaleOverworld(world);
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            LOGGER.warn("Could not identify the world for Lost Cities BuildingInfo", exception);
+            return false;
+        }
+    }
+
+    private static boolean isStructureOnlyTerrainFeature(Object lostCityTerrainFeature) {
+        if (!LostCitiesCompatibilityConfig.isStructureOnlyModeEnabled()
+                || lostCityTerrainFeature == null) {
+            return false;
+        }
+        try {
+            Object provider = readField(
+                    lostCityTerrainFeature.getClass(), lostCityTerrainFeature, "provider");
+            Object worldObject = invoke(provider, "getWorld");
+            return worldObject instanceof WorldGenLevel world && isRealScaleOverworld(world);
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            LOGGER.warn("Could not identify Lost Cities terrain feature world; preserving original behavior",
+                    exception);
+            return false;
+        }
+    }
+
+    private static void invokeUnchecked(Object receiver, String method, Object... arguments) {
+        try {
+            invoke(receiver, method, arguments);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException(
+                    "Unable to invoke Lost Cities method " + method, exception);
+        }
+    }
+
+    private static void logTestMarker(AtomicInteger counter, String marker) {
+        if (Boolean.getBoolean("realscale.lostcities.test")) {
+            int count = counter.incrementAndGet();
+            if (count <= 64) {
+                LOGGER.info("{} count={}", marker, count);
+            }
         }
     }
 
