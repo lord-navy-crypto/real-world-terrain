@@ -251,7 +251,7 @@ jobs:
           if not tag.get("values") or "realscale:rocky_alpine_meadow" not in tag["values"]:
               raise SystemExit("RealScale Lost Cities biome tag is incomplete")
           if remove_modifier != {
-              "type": "forge:removefeatures",
+              "type": "forge:remove_features",
               "biomes": "#realscale:lostcities_compatible",
               "features": "lostcities:lostcities",
               "steps": "raw_generation",
