@@ -42,10 +42,11 @@ The uploaded `latest(9).log` confirms that both RealScale and Lost Cities 7.4.11
 The registration logic:
 
 1. Runs only for a `WorldGenRegion` belonging to `minecraft:overworld` whose registered dimension-type key uses the `realscale` namespace. This avoids activating the profile during Lost Cities' early spawn-position query, which receives a `ServerLevel`.
-2. Reads any profile already configured for `minecraft:overworld`. A valid explicit Overworld profile takes precedence and is not overwritten.
-3. If the Overworld has no profile, reads the profile assigned to `lostcities:lostcity`. It inherits that profile only when its landscape type is the normal surface type (`LandscapeType.DEFAULT`).
-4. Dimension-specific profiles for spheres, caverns, space, or floating islands fall back to Lost Cities' standard `default` surface-city profile. This prevents a profile designed for a separate world type from imposing its own fixed-height landscape on RealScale.
-5. Registers the selected profile through Lost Cities' public `registerDimension(ResourceKey, String)` API, using reflection so RealScale has no hard compile-time dependency on Lost Cities.
+2. `LostCitiesSpawnPointMixin` also skips Lost Cities' profile-based spawn search for the RealScale Overworld, leaving the initial spawn selection to Minecraft/RealScale.
+3. Reads any profile already configured for `minecraft:overworld`. A valid explicit Overworld profile takes precedence and is not overwritten.
+4. If the Overworld has no profile, reads the profile assigned to `lostcities:lostcity`. It inherits that profile only when its landscape type is the normal surface type (`LandscapeType.DEFAULT`).
+5. Dimension-specific profiles for spheres, caverns, space, or floating islands fall back to Lost Cities' standard `default` surface-city profile. This prevents a profile designed for a separate world type from imposing its own fixed-height landscape on RealScale.
+6. Registers the selected profile through Lost Cities' public `registerDimension(ResourceKey, String)` API, using reflection so RealScale has no hard compile-time dependency on Lost Cities.
 
 This enables Lost Cities' existing Overworld biome feature without changing the separate `lostcities:lostcity` dimension. Vanilla Overworlds and other non-RealScale dimensions are not enabled by this bridge.
 
@@ -61,7 +62,7 @@ cityGroundY         = anchoredGroundLevel + cityLevel * 6
                     = sampledSurfaceY
 ```
 
-Multi-chunk buildings use the mean sampled height across their footprint so all sections share one datum. The active world's min/max build heights are queried rather than hard-coded.
+The per-building water datum is also replaced with the active RealScale world's actual sea level, rather than retaining a fixed profile sea level. Multi-chunk buildings use the mean sampled height across their footprint so all sections share one datum. The active world's min/max build heights are queried rather than hard-coded.
 
 ### 3. Keep bridges and floor conditions on the same datum
 
