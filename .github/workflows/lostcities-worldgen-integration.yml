@@ -99,7 +99,7 @@ jobs:
           set -euo pipefail
           cat > server.properties <<'EOF'
           level-name=profile-bootstrap
-          level-type=realscale:natural_automate_three_realms
+          level-type=minecraft:normal
           level-seed=41820731
           online-mode=false
           view-distance=2
