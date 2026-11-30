@@ -1,11 +1,14 @@
 package org.realscale.neoforge;
 
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.RegisterEvent;
 import net.minecraftforge.common.MinecraftForge;
 import org.realscale.neoforge.compat.dhchunky.DhChunkyGuardCommands;
+import org.realscale.neoforge.compat.lostcities.LostCitiesCompatibilityConfig;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 
@@ -13,6 +16,10 @@ import net.minecraft.resources.ResourceLocation;
 public final class RealScaleMod {
     public RealScaleMod() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModLoadingContext.get().registerConfig(
+                ModConfig.Type.SERVER,
+                LostCitiesCompatibilityConfig.SPEC,
+                "realscale-server.toml");
         RealScaleVehicles.register(bus);
         bus.addListener(RealScaleStructurePacks::register);
         bus.addListener(this::registerDensity);
