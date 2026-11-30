@@ -39,7 +39,6 @@ public abstract class LostCityConditionGroundAnchorMixin {
                     opcode = Opcodes.GETFIELD
             ),
             require = 0,
-            allow = 1,
             remap = false
     )
     private static int realscale$useLocalSpawnerGround(@Coerce Object profile) {
@@ -72,7 +71,6 @@ public abstract class LostCityConditionGroundAnchorMixin {
                     opcode = Opcodes.GETFIELD
             ),
             require = 0,
-            allow = 1,
             remap = false
     )
     private static int realscale$useLocalLootGround(@Coerce Object profile) {
