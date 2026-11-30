@@ -107,8 +107,7 @@ public final class LostCitiesTerrainAnchor {
                 return;
             }
             int groundLevel = readIntField(type, buildingInfo, "groundLevel");
-            int cityLevel = readIntField(type, buildingInfo, "cityLevel");
-            BRIDGE_GROUND_LEVEL.set(groundLevel + cityLevel * LOST_CITIES_FLOOR_HEIGHT);
+            BRIDGE_GROUND_LEVEL.set(groundLevel);
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             BRIDGE_GROUND_LEVEL.remove();
         }
@@ -132,18 +131,6 @@ public final class LostCitiesTerrainAnchor {
 
     public static void endBridge() {
         BRIDGE_GROUND_LEVEL.remove();
-    }
-
-    public static int bridgeSupportGroundLevel(Object buildingInfo) {
-        Integer anchored = BRIDGE_GROUND_LEVEL.get();
-        if (anchored != null) {
-            return anchored;
-        }
-        try {
-            return readIntField(buildingInfo.getClass(), buildingInfo, "groundLevel");
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Unable to read Lost Cities chunk ground level", exception);
-        }
     }
 
     private static Integer sampleBuildingSurface(Object provider, Object coord, Object multiPos)
