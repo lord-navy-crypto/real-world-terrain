@@ -133,8 +133,26 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb xauth libgl1-mesa-dri libglx-mesa0 flite1-dev
-          timeout 240s xvfb-run -a -s "-screen 0 1280x720x24" gradle --no-daemon -p forge runClient > forge-client-smoke.log 2>&1 || { tail -150 forge-client-smoke.log; exit 1; }
-          grep 'FORGE_CLIENT_UI_SMOKE_OK' forge-client-smoke.log
+          set +e
+          timeout --signal=TERM --kill-after=10s 90s xvfb-run -a -s "-screen 0 1280x720x24" gradle --no-daemon -p forge runClient > forge-client-smoke.log 2>&1
+          client_status=$?
+          set -e
+          if ! grep -Fq 'FORGE_CLIENT_CONFIG_SCREEN_REGISTERED' forge-client-smoke.log; then
+            tail -150 forge-client-smoke.log
+            echo "RealScale client config-screen extension was not registered."
+            exit 1
+          fi
+          if ! grep -Fq 'FORGE_CLIENT_UI_SMOKE_OK' forge-client-smoke.log; then
+            tail -150 forge-client-smoke.log
+            echo "The actual RealScale YACL screen was not rendered."
+            exit 1
+          fi
+          if [ "$client_status" -ne 0 ] && [ "$client_status" -ne 124 ]; then
+            tail -150 forge-client-smoke.log
+            echo "Forge client exited unexpectedly after the UI smoke marker (status=$client_status)."
+            exit "$client_status"
+          fi
+          echo "FORGE_CLIENT_UI_SMOKE_OK"
 
       - name: Upload Forge integration logs
         if: always()
