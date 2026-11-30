@@ -1,0 +1,6 @@
+{
+  "type": "forge:removefeatures",
+  "biomes": "#realscale:lostcities_compatible",
+  "features": "lostcities:lostcities",
+  "steps": "raw_generation"
+}
