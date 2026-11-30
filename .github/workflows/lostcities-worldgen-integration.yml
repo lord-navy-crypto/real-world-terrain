@@ -29,7 +29,6 @@ jobs:
     timeout-minutes: 25
     env:
       FORGE_VERSION: "47.4.28"
-      JAVA_TOOL_OPTIONS: "-Drealscale.lostcities.test=true -Drealscale.terrainprobe.test=true"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -267,6 +266,8 @@ jobs:
       - name: Generate and verify actual RealScale city chunks
         working-directory: forge-lostcities-smoke
         timeout-minutes: 8
+        env:
+          JAVA_TOOL_OPTIONS: "-Drealscale.lostcities.test=true -Drealscale.terrainprobe.test=true"
         run: |
           set -euo pipefail
           # ServerStartedEvent runs the wide terrain probe after the real world
