@@ -6,6 +6,7 @@
   "mixins": [
     "LostCityFeatureOverworldProfileMixin",
     "LostCityConditionGroundAnchorMixin",
+    "LostCityCityChunkProbeMixin",
     "LostCitiesSpawnPointMixin",
     "BuildingInfoGroundAnchorMixin",
     "BridgesGroundAnchorMixin"
