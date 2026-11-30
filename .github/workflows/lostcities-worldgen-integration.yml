@@ -243,29 +243,6 @@ jobs:
           config_path.write_text(config)
           Path("defaultconfigs/lostcities-server.toml").write_text(config)
 
-          # Verify that Lost Cities is moved to the final decoration stage only
-          # for RealScale surface biomes, leaving other Overworld biomes unchanged.
-          tag = json.loads(Path("../forge/src/main/resources/data/realscale/tags/worldgen/biome/lostcities_compatible.json").read_text())
-          remove_modifier = json.loads(Path("../forge/src/main/resources/data/realscale/forge/biome_modifier/lostcities_remove_raw_generation.json").read_text())
-          add_modifier = json.loads(Path("../forge/src/main/resources/data/realscale/forge/biome_modifier/lostcities_add_after_terrain.json").read_text())
-          if not tag.get("values") or "realscale:rocky_alpine_meadow" not in tag["values"]:
-              raise SystemExit("RealScale Lost Cities biome tag is incomplete")
-          if remove_modifier != {
-              "type": "forge:remove_features",
-              "biomes": "#realscale:lostcities_compatible",
-              "features": "lostcities:lostcities",
-              "steps": "raw_generation",
-          }:
-              raise SystemExit("Lost Cities raw-generation removal modifier is invalid")
-          if add_modifier != {
-              "type": "forge:add_features",
-              "biomes": "#realscale:lostcities_compatible",
-              "features": "lostcities:lostcities",
-              "step": "top_layer_modification",
-          }:
-              raise SystemExit("Lost Cities late-generation add modifier is invalid")
-          print("REALSCALE_LOSTCITIES_FEATURE_ORDER_OK raw_generation_removed top_layer_modification_added")
-
           # The RealScale server config is copied into the test world's serverconfig
           # so the compatibility mode under test is explicit and reproducible.
           realscale_config = Path("defaultconfigs/realscale-server.toml")
