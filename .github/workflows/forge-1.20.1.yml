@@ -152,7 +152,7 @@ jobs:
           ALSOFT_DRIVERS: "null"
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libglx-mesa0
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libglx-mesa0 flite1-dev
           timeout 240s xvfb-run -a -s "-screen 0 1280x720x24" gradle --no-daemon -p forge runClient > forge-client-smoke.log 2>&1 || { tail -150 forge-client-smoke.log; exit 1; }
           grep 'FORGE_CLIENT_UI_SMOKE_OK' forge-client-smoke.log
 
