@@ -15,15 +15,11 @@ The compatibility layer must preserve RealScale's selected world preset and its 
 
 ## Required generation ownership
 
-The RealScale Overworld must use the selected RealScale World Preset, Noise Settings, and Biome Source unchanged. Minecraft completes the chunk generator's terrain/noise and surface stages before biome decoration features run.
+The RealScale Overworld must use the selected RealScale World Preset, Noise Settings, and Biome Source unchanged. Minecraft's chunk pipeline completes the ChunkGenerator noise terrain, surface rules, and carvers before biome decoration features run.
 
-For RealScale surface biomes only, the compatibility data moves the Lost Cities placed feature from `raw_generation` to `top_layer_modification`:
+Lost Cities' native `raw_generation` placement is the first decoration-feature stage, not a pre-terrain generator. It therefore receives the already-generated RealScale terrain. We keep Lost Cities at its native feature stage rather than moving a biome-wide feature to another stage, which could change behavior for vanilla Overworlds that share the same biome definitions.
 
-- `lostcities_remove_raw_generation.json` removes the original early feature placement from the RealScale surface-biome tag.
-- `lostcities_add_after_terrain.json` adds the same `lostcities:lostcities` placed feature at `top_layer_modification`.
-- Vanilla/non-RealScale biomes retain Lost Cities' original `raw_generation` placement.
-
-This lets RealScale finish its natural terrain and biome-feature passes before Lost Cities begins placing city content in RealScale biomes. It does not replace the RealScale ChunkGenerator or synthesize a second terrain.
+The compatibility layer changes what Lost Cities does after it receives the terrain: it suppresses its broad city-surface leveling and outside-terrain shaping for RealScale, while retaining structure placement. It does not replace the RealScale ChunkGenerator or synthesize a second terrain.
 
 The server config `realscale-server.toml` exposes `[lost_cities].structureOnlyMode`, enabled by default. It is scoped to the RealScale Overworld; non-RealScale Lost Cities worlds keep the original behavior.
 
