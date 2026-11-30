@@ -138,7 +138,7 @@ jobs:
           import re
           config = Path("profile-bootstrap/serverconfig/lostcities-server.toml").read_text()
           config, count = re.subn(
-              r'(?m)^selectedProfile\\s*=\\s*.*$',
+              r'(?m)^selectedProfile\s*=\s*.*$',
               'selectedProfile = "realscale_ci"',
               config,
               count=1,
@@ -146,7 +146,7 @@ jobs:
           if count != 1:
               raise SystemExit("Could not set Lost Cities selectedProfile in server config")
           config, count = re.subn(
-              r'(?m)^selectedCustomJson\\s*=\\s*.*$',
+              r'(?m)^selectedCustomJson\s*=\s*.*$',
               'selectedCustomJson = ""',
               config,
               count=1,
@@ -190,7 +190,7 @@ jobs:
 
           log = Path("lostcities-worldgen-smoke/logs/latest.log").read_text(errors="replace")
           anchors = re.findall(
-              r"REALSCALE_LOSTCITIES_TERRAIN_ANCHOR surfaceY=(-?\\d+) cityGroundY=(-?\\d+)",
+              r"REALSCALE_LOSTCITIES_TERRAIN_ANCHOR surfaceY=(-?\d+) cityGroundY=(-?\d+)",
               log,
           )
           if not anchors:
