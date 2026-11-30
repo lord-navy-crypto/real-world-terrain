@@ -69,6 +69,12 @@ public final class TerrainReliefProbe {
                 .map(key -> key.location().toString())
                 .orElse("<unkeyed>");
         String biomeSourceClass = generator.getBiomeSource().getClass().getName();
+        if (!EXPECTED_SETTINGS.equals(settingsKey)) {
+            LOGGER.info(
+                    "REALSCALE_TERRAIN_RELIEF_SKIPPED reason=unexpected_settings settings={}",
+                    settingsKey);
+            return;
+        }
         NoiseGeneratorSettings settings = generator.generatorSettings().value();
 
         AtomicInteger terrainArchetypeNodes = new AtomicInteger();
