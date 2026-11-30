@@ -44,6 +44,21 @@ public abstract class BridgesGroundAnchorMixin {
         return LostCitiesTerrainAnchor.bridgeGroundLevel(profile);
     }
 
+    @Redirect(
+            method = "generateBridge",
+            at = @At(
+                    value = "FIELD",
+                    target = "Lmcjty/lostcities/worldgen/lost/BuildingInfo;groundLevel:I",
+                    opcode = Opcodes.GETFIELD
+            ),
+            require = 0,
+            allow = 1,
+            remap = false
+    )
+    private static int realscale$extendBridgeSupportToCityGround(@Coerce Object info) {
+        return LostCitiesTerrainAnchor.bridgeSupportGroundLevel(info);
+    }
+
     @Inject(method = "generateBridge", at = @At("RETURN"), remap = false)
     private static void realscale$endBridge(CallbackInfo callbackInfo) {
         LostCitiesTerrainAnchor.endBridge();
