@@ -3,12 +3,14 @@ package org.realscale.neoforge.compat.lostcities;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraftforge.fml.ModList;
@@ -26,7 +28,7 @@ import org.apache.logging.log4j.Logger;
  */
 public final class LostCitiesOverworldCompat {
     private static final Logger LOGGER = LogManager.getLogger("RealScale/LostCitiesCompat");
-    private static final String DEFAULT_PROFILE = "biosphere";
+    private static final String DEFAULT_PROFILE = "default";
     private static final Set<ServerLevel> INITIALIZED = Collections.newSetFromMap(new WeakHashMap<>());
 
     private LostCitiesOverworldCompat() {
@@ -38,7 +40,12 @@ public final class LostCitiesOverworldCompat {
      * ordering races and runs before the first Lost Cities feature placement.
      */
     public static void ensureOverworldProfile(WorldGenLevel world) {
-        if (!isRealScaleOverworld(world) || !ModList.get().isLoaded("lostcities")) {
+        // LostCityFeature.getDimensionInfo is also called during spawn-point
+        // selection with a ServerLevel. Only activate while an actual chunk
+        // feature is being generated inside a WorldGenRegion.
+        if (!(world instanceof WorldGenRegion)
+                || !isRealScaleOverworld(world)
+                || !ModList.get().isLoaded("lostcities")) {
             return;
         }
 
@@ -51,7 +58,9 @@ public final class LostCitiesOverworldCompat {
             try {
                 String currentOverworldProfile = getProfileForDimension(Level.OVERWORLD);
                 String lostCitiesProfile = getProfileForDimension(lostCitiesDimension());
-                String profile = resolveProfile(currentOverworldProfile, lostCitiesProfile);
+                boolean lostCitiesProfileIsSurface = isSurfaceProfile(lostCitiesProfile);
+                String profile = resolveProfile(
+                        currentOverworldProfile, lostCitiesProfile, lostCitiesProfileIsSurface);
 
                 registerDimension(Level.OVERWORLD, profile);
 
@@ -76,14 +85,17 @@ public final class LostCitiesOverworldCompat {
 
     /**
      * A valid explicit Overworld profile wins. Otherwise inherit the profile
-     * already assigned to lostcities:lostcity; use the stock profile only as a
-     * last-resort fallback when the pack has no valid Lost Cities profile mapping.
+     * assigned to lostcities:lostcity only when it is a normal surface profile.
+     * Dimension-specific landscapes such as spheres, caverns, space, and floating
+     * islands are not suitable for a RealScale surface world, so those fall back
+     * to Lost Cities' standard surface-city profile.
      */
-    static String resolveProfile(String overworldProfile, String lostCitiesProfile) {
+    static String resolveProfile(
+            String overworldProfile, String lostCitiesProfile, boolean lostCitiesProfileIsSurface) {
         if (hasText(overworldProfile)) {
             return overworldProfile;
         }
-        if (hasText(lostCitiesProfile)) {
+        if (hasText(lostCitiesProfile) && lostCitiesProfileIsSurface) {
             return lostCitiesProfile;
         }
         return DEFAULT_PROFILE;
@@ -109,6 +121,28 @@ public final class LostCitiesOverworldCompat {
         // profile-selection unit tests intentionally run without registry setup.
         return ResourceKey.create(
                 Registries.DIMENSION, new ResourceLocation("lostcities", "lostcity"));
+    }
+
+    private static boolean isSurfaceProfile(String profileName) throws ReflectiveOperationException {
+        if (!hasText(profileName)) {
+            return false;
+        }
+
+        ClassLoader loader = LostCitiesOverworldCompat.class.getClassLoader();
+        Class<?> profileSetup = Class.forName("mcjty.lostcities.config.ProfileSetup", true, loader);
+        Field profilesField = profileSetup.getField("STANDARD_PROFILES");
+        Object value = profilesField.get(null);
+        if (!(value instanceof Map<?, ?> profiles)) {
+            return false;
+        }
+
+        Object profile = profiles.get(profileName);
+        if (profile == null) {
+            return false;
+        }
+
+        Method isDefault = profile.getClass().getMethod("isDefault");
+        return Boolean.TRUE.equals(isDefault.invoke(profile));
     }
 
     private static String getProfileForDimension(ResourceKey<Level> dimension)
