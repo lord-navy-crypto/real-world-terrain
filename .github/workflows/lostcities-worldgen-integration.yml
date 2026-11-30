@@ -112,6 +112,8 @@ jobs:
           grep -F 'Done (' bootstrap.log
           test -s config/lostcities/profiles/default.json
           test -s profile-bootstrap/serverconfig/lostcities-server.toml
+          test -s profile-bootstrap/serverconfig/realscale-server.toml
+          cp profile-bootstrap/serverconfig/realscale-server.toml defaultconfigs/realscale-server.toml
 
       - name: Prepare deterministic city-generation profile
         working-directory: forge-lostcities-smoke
@@ -239,6 +241,14 @@ jobs:
           config = set_profiles_value(config, "selectedCustomJson", '""')
           config_path.write_text(config)
           Path("defaultconfigs/lostcities-server.toml").write_text(config)
+
+          # The RealScale server config is copied into the test world's serverconfig
+          # so the compatibility mode under test is explicit and reproducible.
+          realscale_config = Path("defaultconfigs/realscale-server.toml")
+          realscale_text = realscale_config.read_text()
+          if "structureOnlyMode = true" not in realscale_text:
+              raise SystemExit("RealScale Lost Cities structure-only mode is not enabled in CI")
+          print("REALSCALE_STRUCTURE_ONLY_CONFIG_OK structureOnlyMode=true")
           print("LOST_CITIES_SERVER_PROFILE_SETTINGS_OK selectedProfile='' selectedCustomJson=''")
           PY
           cat > server.properties <<'EOF'
@@ -266,14 +276,15 @@ jobs:
             find . -maxdepth 5 -type f -name latest.log -print
             exit 1
           fi
-          grep -F 'REALSCALE_LOSTCITIES_FEATURE_PLACE' "$LOG"
-          grep -F 'REALSCALE_LOSTCITIES_PROFILE_HOOK' "$LOG"
-          grep -F 'realScaleOverworld=true' "$LOG"
           grep -F "Using Lost Cities profile 'realscale_ci' for RealScale minecraft:overworld" "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_TERRAIN_ANCHOR' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_CITY_CHUNK' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_BUILDING_CHUNK' "$LOG"
-          if grep -E 'Error generating chunk|REALSCALE_LOSTCITIES_CITY_PROBE_FAILED|Mixin apply failed' "$LOG"; then
+          grep -F 'REALSCALE_LOSTCITIES_STRUCTURE_ONLY_ENABLED' "$LOG"
+          grep -F 'REALSCALE_LOSTCITIES_CITY_SURFACE_LEVELING_SKIPPED' "$LOG"
+          grep -F 'REALSCALE_LOSTCITIES_OUTSIDE_TERRAIN_SHAPING_SKIPPED' "$LOG"
+          grep -F 'REALSCALE_LOSTCITIES_BASE_TERRAIN_WRITE_SKIPPED' "$LOG"
+          if grep -E 'Error generating chunk|REALSCALE_LOSTCITIES_CITY_PROBE_FAILED|Could not identify the world for Lost Cities BuildingInfo|Mixin apply failed' "$LOG"; then
             echo "Lost Cities world generation reported an error."
             exit 1
           fi
@@ -293,13 +304,25 @@ jobs:
               raise SystemExit(f"Terrain anchor mismatch samples: {mismatches[:8]}")
           city_chunks = len(re.findall(r"REALSCALE_LOSTCITIES_CITY_CHUNK", log))
           building_chunks = len(re.findall(r"REALSCALE_LOSTCITIES_BUILDING_CHUNK", log))
+          structure_only = len(re.findall(r"REALSCALE_LOSTCITIES_STRUCTURE_ONLY_ENABLED", log))
+          leveling_skips = len(re.findall(r"REALSCALE_LOSTCITIES_CITY_SURFACE_LEVELING_SKIPPED", log))
+          outside_shape_skips = len(re.findall(r"REALSCALE_LOSTCITIES_OUTSIDE_TERRAIN_SHAPING_SKIPPED", log))
+          base_write_skips = len(re.findall(r"REALSCALE_LOSTCITIES_BASE_TERRAIN_WRITE_SKIPPED", log))
           if city_chunks < 1 or building_chunks < 1:
               raise SystemExit(
                   f"Insufficient city evidence: city_chunks={city_chunks}, building_chunks={building_chunks}"
               )
+          if min(structure_only, leveling_skips, outside_shape_skips, base_write_skips) < 1:
+              raise SystemExit(
+                  "Structure-only terrain preservation did not execute: "
+                  f"enabled={structure_only}, leveling={leveling_skips}, "
+                  f"outside_shape={outside_shape_skips}, base_writes={base_write_skips}"
+              )
           print(
               f"PASS: {len(anchors)} terrain anchors, {city_chunks} city-chunk samples, "
-              f"{building_chunks} building-chunk samples; all sampled city grounds match terrain."
+              f"{building_chunks} building-chunk samples; structure-only mode preserved "
+              f"RealScale terrain (leveling={leveling_skips}, outside-shape={outside_shape_skips}, "
+              f"base-writes={base_write_skips})."
           )
           PY
 
