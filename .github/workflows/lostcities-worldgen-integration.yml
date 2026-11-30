@@ -136,15 +136,27 @@ jobs:
           )
 
           import re
+          common_path = Path("config/lostcities-common.toml")
+          common = common_path.read_text()
+          common, common_count = re.subn(
+              r"lostcities:lostcity=biosphere",
+              "lostcities:lostcity=realscale_ci",
+              common,
+              count=1,
+          )
+          if common_count != 1:
+              raise SystemExit("Could not map the Lost Cities dimension to the deterministic surface profile")
+          common_path.write_text(common)
+
           config = Path("profile-bootstrap/serverconfig/lostcities-server.toml").read_text()
           config, count = re.subn(
               r'(?m)^selectedProfile\s*=\s*.*$',
-              'selectedProfile = "realscale_ci"',
+              'selectedProfile = ""',
               config,
               count=1,
           )
           if count != 1:
-              raise SystemExit("Could not set Lost Cities selectedProfile in server config")
+              raise SystemExit("Could not clear selectedProfile; the test must exercise RealScale profile inheritance")
           config, count = re.subn(
               r'(?m)^selectedCustomJson\s*=\s*.*$',
               'selectedCustomJson = ""',
