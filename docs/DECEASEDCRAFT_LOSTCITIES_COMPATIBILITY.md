@@ -19,18 +19,21 @@ The reviewed RealScale Forge 1.20.1 source includes world-generation settings wi
 
 ### Lost Cities
 
-The reviewed Lost Cities 1.20 source uses:
+The uploaded target binary is `lostcities-1.20-7.4.11.jar` (manifest implementation version `1.20-7.4.11`). Its bytecode confirms the following:
 
 - A profile-defined `GROUNDLEVEL` (commonly Y=71 in the default profile).
 - A city floor spacing of 6 blocks.
 - City ground calculation: `groundLevel + cityLevel * FLOORHEIGHT`.
 - Height-based city levels capped at level 8.
+- `BuildingInfo.getCityGroundLevel()` returns `groundLevel + cityLevel * 6`.
+- `IDimensionInfo.getHeightmap(ChunkCoord)` returns a `ChunkHeightmap` whose `getHeight()` is derived from the active chunk generator's base-height query.
+- The private static `Bridges.generateBridge(LostCityTerrainFeature, BuildingInfo, BuildingPart, Orientation)` contains five direct `LostCityProfile.GROUNDLEVEL` reads and one `BuildingInfo.groundLevel` read.
 
 Its terrain feature levels city chunks to the computed city ground. On a much taller RealScale terrain, the fixed profile datum can cause a high mountain to be cut down toward the default city floor.
 
 This is a world-generation integration problem, not a Distant Horizons rendering problem.
 
-## First implementation committed — pending build and runtime validation
+## Exact target JAR verified; implementation build/runtime validation pending
 
 The compatibility branch now contains an optional Mixin bridge:
 
@@ -39,10 +42,10 @@ The compatibility branch now contains an optional Mixin bridge:
 3. The Mixin targets the `BuildingInfo` constructor immediately after its `waterLevel` field is assigned. This is before the building floor-height checks.
 4. The profile datum is shifted so `groundLevel + cityLevel * 6` equals the sampled RealScale terrain height.
 5. Multi-chunk buildings use the mean height across their complete footprint, so all sections share one ground level.
-6. Lost Cities' bridge generator also reads the profile datum directly. The bridge Mixin redirects bridge placement and edge connections to the local city ground, and extends support columns down to that same ground. Non-RealScale worlds retain their original profile datum.
+6. For the verified 7.4.11 binary, the bridge Mixin redirects all five direct profile-ground reads and the single BuildingInfo-ground read. Bridge deck placement and support endpoints therefore use the same `groundLevel + cityLevel * 6` datum on RealScale, while non-RealScale worlds retain their original values.
 7. If the optional API lookup fails or Lost Cities is absent, the bridge leaves the original behavior unchanged.
 
-This is a source-level first fix, not a finished compatibility release. Unit tests cover the six-block datum calculation, but the Forge build and in-game behavior have not yet been verified.
+The constructor injection point and bridge read counts are now verified against the exact uploaded 7.4.11 JAR. Unit tests cover the six-block datum calculation. The current branch is still a draft implementation: the Forge compatibility matrix must pass, and the newly built compatibility JAR must be tested in-game before release.
 
 ## Remaining work
 
@@ -79,6 +82,12 @@ This is a source-level first fix, not a finished compatibility release. Unit tes
 - No server chunk-generation exceptions or deadlocks.
 - Distant Horizons LOD is checked separately after near-field chunk generation passes.
 
-## Required test input
+## Uploaded runtime evidence and remaining input
 
-The exact Lost Cities JAR and the DeceasedCraft `config/lostcities` files are still required for final binary verification and profile-specific tuning. The public Lost Cities 1.20 source branch is a reference; the installed modpack JAR is authoritative for the final injection target.
+The uploaded `latest(9).log` confirms that RealScale 2.0.0-forge.1.20.1 and Lost Cities 1.20-7.4.11 both load in the DeceasedCraft client. It records Forge 47.4.0 (the target build is 47.4.28). No RealScale or Lost Cities world-generation exception appears in the relevant startup/session log sections; the visible model and Oculus shader errors are unrelated to this terrain bridge.
+
+The uploaded RealScale JAR is the existing 2.0.0 baseline: its manifest has no `MixinConfigs` entry and it contains no `realscale.lostcities.mixins.json`. It therefore does not contain this compatibility implementation and cannot be used to runtime-test the new bridge.
+
+The log also shows a separate `lostcities:lostcity` dimension alongside `minecraft:overworld`. The current bridge intentionally activates only when Lost Cities is generating on a RealScale Overworld. If the required target is instead to replace the separate `lostcities:lostcity` dimension's terrain generator with RealScale, that is a different integration architecture and must be decided before implementing it.
+
+Still needed for profile-specific tuning: the DeceasedCraft `config/lostcities` directory (especially the selected profile and any custom world-style assets).
