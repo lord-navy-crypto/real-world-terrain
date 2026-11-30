@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_17",
   "package": "org.realscale.neoforge.compat.lostcities.mixin",
   "mixins": [
-    "BuildingInfoGroundAnchorMixin"
+    "BuildingInfoGroundAnchorMixin",
+    "BridgesGroundAnchorMixin"
   ],
   "injectors": {
     "defaultRequire": 1
