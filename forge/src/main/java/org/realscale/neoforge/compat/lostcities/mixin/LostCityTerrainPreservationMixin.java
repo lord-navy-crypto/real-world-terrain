@@ -5,7 +5,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.realscale.neoforge.compat.lostcities.LostCitiesTerrainAnchor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,12 +21,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "mcjty.lostcities.worldgen.LostCityTerrainFeature", remap = false)
 public abstract class LostCityTerrainPreservationMixin {
-    @Shadow(remap = false)
-    private abstract int moveDown(int x, int z, int height, int maxBuildLimit);
-
-    @Shadow(remap = false)
-    private abstract int moveUp(int x, int z, int height, boolean doWater);
-
     @Inject(method = "doCityChunk", at = @At("HEAD"), require = 1, remap = false)
     private void realscale$beginStructureOnlyCityChunk(
             @Coerce Object buildingInfo,
@@ -64,11 +57,8 @@ public abstract class LostCityTerrainPreservationMixin {
             int height,
             int maxBuildLimit
     ) {
-        if (LostCitiesTerrainAnchor.skipCitySurfaceLeveling()) {
-            // A non-sentinel result prevents Lost Cities from calling moveUp.
-            return 0;
-        }
-        return moveDown(x, z, height, maxBuildLimit);
+        return LostCitiesTerrainAnchor.moveDownForCityChunk(
+                feature, x, z, height, maxBuildLimit);
     }
 
     @Redirect(
@@ -87,10 +77,8 @@ public abstract class LostCityTerrainPreservationMixin {
             int height,
             boolean doWater
     ) {
-        if (LostCitiesTerrainAnchor.skipCitySurfaceLeveling()) {
-            return 0;
-        }
-        return moveUp(x, z, height, doWater);
+        return LostCitiesTerrainAnchor.moveUpForCityChunk(
+                feature, x, z, height, doWater);
     }
 
     @Redirect(
@@ -111,7 +99,7 @@ public abstract class LostCityTerrainPreservationMixin {
             int y2,
             BlockState state
     ) {
-        LostCitiesTerrainAnchor.setBlockRangeForCityChunk(this, driver, x, y, z, y2, state);
+        LostCitiesTerrainAnchor.setBlockRangeForCityChunk(driver, x, y, z, y2, state);
     }
 
     @Redirect(
