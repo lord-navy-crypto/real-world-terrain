@@ -5,6 +5,7 @@ import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -28,6 +29,8 @@ public final class LostCitiesOverworldCompat {
     private static final ThreadLocal<ServerLevel> ACTIVE_REAL_SCALE_OVERWORLD = new ThreadLocal<>();
     private static final Map<ServerLevel, String> PROFILE_BY_LEVEL =
             Collections.synchronizedMap(new WeakHashMap<>());
+    private static final AtomicInteger TEST_FEATURE_PLACE_LOGS = new AtomicInteger();
+    private static final AtomicInteger TEST_PROFILE_HOOK_LOGS = new AtomicInteger();
 
     private LostCitiesOverworldCompat() {
     }
@@ -36,11 +39,48 @@ public final class LostCitiesOverworldCompat {
      * Marks the current LostCityFeature.getDimensionInfo call as eligible only
      * when it comes from an actual RealScale Overworld chunk-generation region.
      */
+    public static void recordFeaturePlace(WorldGenLevel world) {
+        if (!Boolean.getBoolean("realscale.lostcities.test")) {
+            return;
+        }
+        ServerLevel level = world == null ? null : world.getLevel();
+        String dimension = level == null ? "<null>" : level.dimension().location().toString();
+        String dimensionType = level == null
+                ? "<null>"
+                : level.dimensionTypeRegistration().unwrapKey()
+                        .map(key -> key.location().toString())
+                        .orElse("<unkeyed>");
+        int count = TEST_FEATURE_PLACE_LOGS.incrementAndGet();
+        if (count <= 32) {
+            LOGGER.info(
+                    "REALSCALE_LOSTCITIES_FEATURE_PLACE count={} dimension={} dimensionType={} worldClass={}",
+                    count, dimension, dimensionType, world == null ? "<null>" : world.getClass().getName());
+        }
+    }
+
     public static void beginProfileResolution(WorldGenLevel world) {
         ACTIVE_REAL_SCALE_OVERWORLD.remove();
-        if (world instanceof WorldGenRegion
-                && isRealScaleOverworld(world)
-                && ModList.get().isLoaded("lostcities")) {
+        boolean worldGenRegion = world instanceof WorldGenRegion;
+        boolean realScaleOverworld = isRealScaleOverworld(world);
+        boolean lostCitiesLoaded = ModList.get().isLoaded("lostcities");
+
+        if (Boolean.getBoolean("realscale.lostcities.test")) {
+            ServerLevel level = world == null ? null : world.getLevel();
+            String dimension = level == null ? "<null>" : level.dimension().location().toString();
+            String dimensionType = level == null
+                    ? "<null>"
+                    : level.dimensionTypeRegistration().unwrapKey()
+                            .map(key -> key.location().toString())
+                            .orElse("<unkeyed>");
+            int count = TEST_PROFILE_HOOK_LOGS.incrementAndGet();
+            if (count <= 32) {
+                LOGGER.info(
+                        "REALSCALE_LOSTCITIES_PROFILE_HOOK count={} dimension={} dimensionType={} worldGenRegion={} realScaleOverworld={} lostCitiesLoaded={}",
+                        count, dimension, dimensionType, worldGenRegion, realScaleOverworld, lostCitiesLoaded);
+            }
+        }
+
+        if (worldGenRegion && realScaleOverworld && lostCitiesLoaded) {
             ACTIVE_REAL_SCALE_OVERWORLD.set(world.getLevel());
         }
     }
