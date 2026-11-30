@@ -62,6 +62,12 @@ public final class LostCitiesTerrainAnchor {
             int anchoredGroundLevel = computeGroundLevel(surfaceY, cityLevel);
             Field groundLevel = findField(type, "groundLevel");
             groundLevel.setInt(buildingInfo, anchoredGroundLevel);
+
+            // Lost Cities normally takes this from the selected profile. The
+            // RealScale Overworld must instead use the active generator's sea
+            // level so coastlines and city water handling share one datum.
+            Field waterLevel = findField(type, "waterLevel");
+            waterLevel.setInt(buildingInfo, world.getLevel().getSeaLevel());
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             // Optional compatibility must never prevent a world from loading.
             // A failed bridge leaves the original Lost Cities profile untouched.
