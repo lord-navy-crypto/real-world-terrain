@@ -9,31 +9,39 @@ class LostCitiesOverworldCompatTest {
     void explicitOverworldProfileTakesPrecedence() {
         assertEquals(
                 "deceasedcraft_custom",
-                LostCitiesOverworldCompat.resolveProfile("deceasedcraft_custom", "biosphere")
+                LostCitiesOverworldCompat.resolveProfile("deceasedcraft_custom", "biosphere", false)
         );
     }
 
     @Test
-    void inheritsProfileFromTheExistingLostCitiesDimension() {
+    void inheritsAnExistingSurfaceProfile() {
         assertEquals(
-                "biosphere",
-                LostCitiesOverworldCompat.resolveProfile(null, "biosphere")
+                "deceasedcraft_surface",
+                LostCitiesOverworldCompat.resolveProfile(null, "deceasedcraft_surface", true)
         );
     }
 
     @Test
-    void fallsBackToStockProfileWhenNeitherDimensionHasAProfile() {
+    void specialDimensionProfileFallsBackToStandardSurfaceCities() {
         assertEquals(
-                "biosphere",
-                LostCitiesOverworldCompat.resolveProfile(null, null)
+                "default",
+                LostCitiesOverworldCompat.resolveProfile(null, "biosphere", false)
+        );
+    }
+
+    @Test
+    void fallsBackToStandardSurfaceCitiesWhenNoProfileExists() {
+        assertEquals(
+                "default",
+                LostCitiesOverworldCompat.resolveProfile(null, null, false)
         );
     }
 
     @Test
     void blankProfilesAreTreatedAsUnset() {
         assertEquals(
-                "biosphere",
-                LostCitiesOverworldCompat.resolveProfile("  ", " ")
+                "default",
+                LostCitiesOverworldCompat.resolveProfile("  ", " ", false)
         );
     }
 }
