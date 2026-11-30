@@ -39,7 +39,7 @@ The compatibility branch now contains an optional Mixin bridge:
 3. The Mixin targets the `BuildingInfo` constructor immediately after its `waterLevel` field is assigned. This is before the building floor-height checks.
 4. The profile datum is shifted so `groundLevel + cityLevel * 6` equals the sampled RealScale terrain height.
 5. Multi-chunk buildings use the mean height across their complete footprint, so all sections share one ground level.
-6. Lost Cities' bridge generator also reads the profile datum directly; a second optional Mixin redirects those bridge-level reads to the same local city ground while preserving the original profile value in non-RealScale worlds.
+6. Lost Cities' bridge generator also reads the profile datum directly. The bridge Mixin redirects bridge placement and edge connections to the local city ground, and extends support columns down to that same ground. Non-RealScale worlds retain their original profile datum.
 7. If the optional API lookup fails or Lost Cities is absent, the bridge leaves the original behavior unchanged.
 
 This is a source-level first fix, not a finished compatibility release. Unit tests cover the six-block datum calculation, but the Forge build and in-game behavior have not yet been verified.
