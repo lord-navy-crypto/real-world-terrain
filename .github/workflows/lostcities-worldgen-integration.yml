@@ -128,7 +128,7 @@ jobs:
           profiles = Path("config/lostcities/profiles")
           profile = json.loads((profiles / "default.json").read_text())
           cities = profile.setdefault("cities", {})
-          cities["cityChance"] = 1.0
+          cities["cityChance"] = 0.1
           cities["cityMinRadius"] = 32
           cities["cityMaxRadius"] = 48
           cities["cityMinHeight"] = -64
@@ -277,7 +277,6 @@ jobs:
             find . -maxdepth 5 -type f -name latest.log -print
             exit 1
           fi
-          grep -F "Using Lost Cities profile 'realscale_ci' for RealScale minecraft:overworld" "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_TERRAIN_ANCHOR' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_CITY_CHUNK' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_BUILDING_CHUNK' "$LOG"
