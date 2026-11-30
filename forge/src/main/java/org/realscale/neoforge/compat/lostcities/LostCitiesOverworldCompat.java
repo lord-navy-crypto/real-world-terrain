@@ -4,7 +4,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -18,69 +17,79 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /**
- * Enables Lost Cities' existing biome feature in a RealScale Overworld without
- * changing the separate lostcities:lostcity dimension or hard-linking its API.
- *
- * Lost Cities 1.20-7.4.11 already adds its feature to overworld biomes, but its
- * default dimension/profile map only enables that feature in lostcities:lostcity
- * and lostworlds:abyss. This bridge registers the same profile for minecraft:overworld
- * only when that Overworld uses a RealScale dimension type.
+ * Supplies a surface-compatible Lost Cities profile only to RealScale
+ * Overworld world-generation calls. It does not mutate Lost Cities' global
+ * dimension/profile configuration.
  */
 public final class LostCitiesOverworldCompat {
     private static final Logger LOGGER = LogManager.getLogger("RealScale/LostCitiesCompat");
     private static final String DEFAULT_PROFILE = "default";
-    private static final Set<ServerLevel> INITIALIZED = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final ResourceKey<Level> LOST_CITIES_DIMENSION = lostCitiesDimension();
+
+    private static final ThreadLocal<ServerLevel> ACTIVE_REAL_SCALE_OVERWORLD = new ThreadLocal<>();
+    private static final Map<ServerLevel, String> PROFILE_BY_LEVEL =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     private LostCitiesOverworldCompat() {
     }
 
     /**
-     * Called at the head of LostCityFeature.getDimensionInfo, before Lost Cities
-     * checks its dimension/profile map. Registering here avoids server lifecycle
-     * ordering races and runs before the first Lost Cities feature placement.
+     * Marks the current LostCityFeature.getDimensionInfo call as eligible only
+     * when it comes from an actual RealScale Overworld chunk-generation region.
      */
-    public static void ensureOverworldProfile(WorldGenLevel world) {
-        // LostCityFeature.getDimensionInfo is also called during spawn-point
-        // selection with a ServerLevel. Only activate while an actual chunk
-        // feature is being generated inside a WorldGenRegion.
-        if (!(world instanceof WorldGenRegion)
-                || !isRealScaleOverworld(world)
-                || !ModList.get().isLoaded("lostcities")) {
-            return;
+    public static void beginProfileResolution(WorldGenLevel world) {
+        ACTIVE_REAL_SCALE_OVERWORLD.remove();
+        if (world instanceof WorldGenRegion
+                && isRealScaleOverworld(world)
+                && ModList.get().isLoaded("lostcities")) {
+            ACTIVE_REAL_SCALE_OVERWORLD.set(world.getLevel());
+        }
+    }
+
+    /**
+     * Replaces only LostCityFeature's profile lookup for the active RealScale
+     * Overworld call. Other dimensions delegate to Lost Cities' original Config
+     * method. This keeps the integration local and avoids global profile-cache
+     * mutations or cross-world leakage.
+     */
+    public static String profileForDimension(ResourceKey<Level> dimension) {
+        ServerLevel level = ACTIVE_REAL_SCALE_OVERWORLD.get();
+        if (level == null || !Level.OVERWORLD.equals(dimension)) {
+            return readProfileForDimension(dimension);
         }
 
-        ServerLevel level = world.getLevel();
-        synchronized (INITIALIZED) {
-            if (!INITIALIZED.add(level)) {
-                return;
+        synchronized (PROFILE_BY_LEVEL) {
+            String cached = PROFILE_BY_LEVEL.get(level);
+            if (cached != null) {
+                return cached;
             }
 
             try {
-                String currentOverworldProfile = getProfileForDimension(Level.OVERWORLD);
-                String lostCitiesProfile = getProfileForDimension(lostCitiesDimension());
-                boolean lostCitiesProfileIsSurface = isSurfaceProfile(lostCitiesProfile);
-                String profile = resolveProfile(
-                        currentOverworldProfile, lostCitiesProfile, lostCitiesProfileIsSurface);
-
-                registerDimension(Level.OVERWORLD, profile);
-
-                String activeProfile = getProfileForDimension(Level.OVERWORLD);
-                if (!hasText(activeProfile)) {
-                    throw new IllegalStateException(
-                            "Lost Cities did not resolve a valid profile for minecraft:overworld");
-                }
+                String configuredOverworldProfile = readProfileForDimension(Level.OVERWORLD);
+                String lostCitiesProfile = readProfileForDimension(LOST_CITIES_DIMENSION);
+                boolean surfaceProfile = isSurfaceProfile(lostCitiesProfile);
+                String selected = resolveProfile(
+                        configuredOverworldProfile, lostCitiesProfile, surfaceProfile);
+                PROFILE_BY_LEVEL.put(level, selected);
 
                 LOGGER.info(
-                        "Enabled Lost Cities profile '{}' in the RealScale Overworld. "
+                        "Using Lost Cities profile '{}' for RealScale minecraft:overworld world generation. "
                                 + "The separate lostcities:lostcity dimension is unchanged.",
-                        activeProfile);
+                        selected);
+                return selected;
             } catch (ReflectiveOperationException | LinkageError | RuntimeException exception) {
                 LOGGER.error(
-                        "Could not enable Lost Cities in the RealScale Overworld. "
-                                + "Other dimensions and the original Lost Cities profile remain unchanged.",
+                        "Could not resolve a Lost Cities profile for the RealScale Overworld; "
+                                + "falling back to the standard surface-city profile.",
                         exception);
+                PROFILE_BY_LEVEL.put(level, DEFAULT_PROFILE);
+                return DEFAULT_PROFILE;
             }
         }
+    }
+
+    public static void endProfileResolution() {
+        ACTIVE_REAL_SCALE_OVERWORLD.remove();
     }
 
     /**
@@ -117,8 +126,7 @@ public final class LostCitiesOverworldCompat {
     }
 
     private static ResourceKey<Level> lostCitiesDimension() {
-        // Create this key lazily after Minecraft's registry bootstrap. The
-        // profile-selection unit tests intentionally run without registry setup.
+        // Create this key lazily after Minecraft's registry bootstrap.
         return ResourceKey.create(
                 Registries.DIMENSION, new ResourceLocation("lostcities", "lostcity"));
     }
@@ -145,27 +153,17 @@ public final class LostCitiesOverworldCompat {
         return Boolean.TRUE.equals(isDefault.invoke(profile));
     }
 
-    private static String getProfileForDimension(ResourceKey<Level> dimension)
-            throws ReflectiveOperationException {
-        ClassLoader loader = LostCitiesOverworldCompat.class.getClassLoader();
-        Class<?> configClass = Class.forName("mcjty.lostcities.setup.Config", true, loader);
-        Method getProfile = configClass.getMethod("getProfileForDimension", ResourceKey.class);
-        Object value = getProfile.invoke(null, dimension);
-        return value instanceof String profile ? profile : null;
-    }
-
-    private static void registerDimension(ResourceKey<Level> dimension, String profile)
-            throws ReflectiveOperationException {
-        ClassLoader loader = LostCitiesOverworldCompat.class.getClassLoader();
-        Class<?> lostCitiesClass = Class.forName("mcjty.lostcities.LostCities", true, loader);
-        Field apiField = lostCitiesClass.getField("lostCitiesImp");
-        Object api = apiField.get(null);
-        if (api == null) {
-            throw new IllegalStateException("Lost Cities API instance is not initialized");
+    private static String readProfileForDimension(ResourceKey<Level> dimension) {
+        try {
+            ClassLoader loader = LostCitiesOverworldCompat.class.getClassLoader();
+            Class<?> configClass = Class.forName("mcjty.lostcities.setup.Config", true, loader);
+            Method getProfile = configClass.getMethod("getProfileForDimension", ResourceKey.class);
+            Object value = getProfile.invoke(null, dimension);
+            return value instanceof String profile ? profile : null;
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException exception) {
+            throw new IllegalStateException(
+                    "Unable to read Lost Cities profile for " + dimension.location(), exception);
         }
-
-        Method register = api.getClass().getMethod("registerDimension", ResourceKey.class, String.class);
-        register.invoke(api, dimension, profile);
     }
 
     private static boolean hasText(String value) {
