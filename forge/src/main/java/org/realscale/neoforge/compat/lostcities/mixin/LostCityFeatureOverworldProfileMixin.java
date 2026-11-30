@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "mcjty.lostcities.worldgen.LostCityFeature", remap = false)
 public abstract class LostCityFeatureOverworldProfileMixin {
-    @Inject(method = "getDimensionInfo", at = @At("HEAD"), require = 0, remap = false)
+    @Inject(method = "getOrCreateDimensionInfo", at = @At("HEAD"), require = 0, remap = false)
     private void realscale$beginProfileResolution(
             WorldGenLevel world,
             CallbackInfoReturnable<?> callbackInfo
@@ -27,7 +27,7 @@ public abstract class LostCityFeatureOverworldProfileMixin {
     }
 
     @Redirect(
-            method = "getDimensionInfo",
+            method = "getOrCreateDimensionInfo",
             at = @At(
                     value = "INVOKE",
                     target = "Lmcjty/lostcities/setup/Config;getProfileForDimension(Lnet/minecraft/resources/ResourceKey;)Ljava/lang/String;"
@@ -39,7 +39,7 @@ public abstract class LostCityFeatureOverworldProfileMixin {
         return LostCitiesOverworldCompat.profileForDimension(dimension);
     }
 
-    @Inject(method = "getDimensionInfo", at = @At("RETURN"), require = 0, remap = false)
+    @Inject(method = "getOrCreateDimensionInfo", at = @At("RETURN"), require = 0, remap = false)
     private void realscale$endProfileResolution(
             WorldGenLevel world,
             CallbackInfoReturnable<?> callbackInfo
