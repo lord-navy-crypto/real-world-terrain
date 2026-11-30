@@ -150,16 +150,22 @@ jobs:
           ]
           configured_dimensions.insert(0, "lostcities:lostcity=biosphere")
           configured_dimensions.append("minecraft:overworld=realscale_ci")
-          dimensions_pattern = re.compile(
-              r"(?m)^([ \\t]*dimensionsWithProfiles[ \\t]*=[ \\t]*)\\[[^\\r\\n]*\\]([ \\t]*(?:#.*)?)$"
+          common_lines = common.splitlines()
+          dimensions_lines = [
+              i for i, line in enumerate(common_lines)
+              if line.lstrip().startswith("dimensionsWithProfiles") and "=" in line
+          ]
+          if len(dimensions_lines) != 1:
+              raise SystemExit(
+                  f"Expected exactly one dimensionsWithProfiles entry, found {len(dimensions_lines)}"
+              )
+          dimensions_index = dimensions_lines[0]
+          dimensions_line = common_lines[dimensions_index]
+          dimensions_key = dimensions_line.split("=", 1)[0].rstrip()
+          common_lines[dimensions_index] = (
+              f"{dimensions_key} = {json.dumps(configured_dimensions)}"
           )
-          common, common_count = dimensions_pattern.subn(
-              lambda match: f"{match.group(1)}{json.dumps(configured_dimensions)}{match.group(2)}",
-              common,
-              count=1,
-          )
-          if common_count != 1:
-              raise SystemExit("Could not update Lost Cities dimensionsWithProfiles")
+          common = "\n".join(common_lines).rstrip() + "\n"
           verified_dimensions = tomllib.loads(common).get("profiles", {}).get("dimensionsWithProfiles", [])
           if "minecraft:overworld=realscale_ci" not in verified_dimensions:
               raise SystemExit("Lost Cities RealScale Overworld profile mapping did not persist")
