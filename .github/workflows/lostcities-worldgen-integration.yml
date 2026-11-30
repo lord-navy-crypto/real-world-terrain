@@ -109,7 +109,7 @@ jobs:
           motd=RealScale Lost Cities profile bootstrap
           EOF
           ( sleep 45; echo stop ) | timeout --signal=TERM --kill-after=15s 240s bash run.sh nogui > bootstrap.log 2>&1
-          grep -F 'Done (' profile-bootstrap/logs/latest.log
+          grep -F 'Done (' bootstrap.log
           test -s config/lostcities/profiles/default.json
           test -s profile-bootstrap/serverconfig/lostcities-server.toml
 
@@ -130,13 +130,13 @@ jobs:
           cities["cityMaxRadius"] = 48
           cities["cityMinHeight"] = -64
           cities["cityMaxHeight"] = 2048
-          cities["buildingChance"] = 1.0
+          profile.setdefault("lostcity", {})["buildingChance"] = 1.0
           (profiles / "realscale_ci.json").write_text(
               json.dumps(profile, indent=2) + "\n"
           )
 
           import re
-          common_path = Path("config/lostcities-common.toml")
+          common_path = Path("config/lostcities/common.toml")
           common = common_path.read_text()
           common, common_count = re.subn(
               r"lostcities:lostcity=biosphere",
