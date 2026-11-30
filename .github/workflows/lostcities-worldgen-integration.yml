@@ -136,6 +136,7 @@ jobs:
           )
 
           import re
+          import tomllib
           common_path = Path("config/lostcities/common.toml")
           common = common_path.read_text()
           common, common_count = re.subn(
@@ -148,24 +149,59 @@ jobs:
               raise SystemExit("Could not map the Lost Cities dimension to the deterministic surface profile")
           common_path.write_text(common)
 
-          config = Path("profile-bootstrap/serverconfig/lostcities-server.toml").read_text()
-          config, count = re.subn(
-              r'(?m)^selectedProfile\s*=\s*.*$',
-              'selectedProfile = ""',
-              config,
-              count=1,
-          )
-          if count != 1:
-              raise SystemExit("Could not clear selectedProfile; the test must exercise RealScale profile inheritance")
-          config, count = re.subn(
-              r'(?m)^selectedCustomJson\s*=\s*.*$',
-              'selectedCustomJson = ""',
-              config,
-              count=1,
-          )
-          if count != 1:
-              raise SystemExit("Could not clear selectedCustomJson in server config")
+          def set_profiles_value(text, key, value):
+              lines = text.splitlines()
+              table_header = re.compile(r"^[ \\t]*\\[profiles\\][ \\t]*(?:#.*)?$")
+              section_header = re.compile(r"^[ \\t]*\\[[^\\]]+\\][ \\t]*(?:#.*)?$")
+              table_matches = [i for i, line in enumerate(lines) if table_header.match(line)]
+              if len(table_matches) > 1:
+                  raise SystemExit("Duplicate [profiles] tables in Lost Cities server config")
+
+              if table_matches:
+                  table_start = table_matches[0]
+                  table_end = next(
+                      (i for i in range(table_start + 1, len(lines)) if section_header.match(lines[i])),
+                      len(lines),
+                  )
+                  key_pattern = re.compile(rf"^[ \\t]*{re.escape(key)}[ \\t]*=")
+                  matches = [i for i in range(table_start + 1, table_end) if key_pattern.match(lines[i])]
+                  if len(matches) > 1:
+                      raise SystemExit(f"Duplicate profiles.{key} entries in Lost Cities server config")
+                  if matches:
+                      i = matches[0]
+                      indent = re.match(r"^[ \\t]*", lines[i]).group(0)
+                      lines[i] = f"{indent}{key} = {value}"
+                  else:
+                      lines.insert(table_start + 1, f"    {key} = {value}")
+              else:
+                  dotted_pattern = re.compile(rf"^[ \\t]*profiles\\.{re.escape(key)}[ \\t]*=")
+                  dotted_matches = [i for i, line in enumerate(lines) if dotted_pattern.match(line)]
+                  if len(dotted_matches) > 1:
+                      raise SystemExit(f"Duplicate profiles.{key} entries in Lost Cities server config")
+                  if dotted_matches:
+                      i = dotted_matches[0]
+                      indent = re.match(r"^[ \\t]*", lines[i]).group(0)
+                      lines[i] = f"{indent}profiles.{key} = {value}"
+                  else:
+                      if lines and lines[-1].strip():
+                          lines.append("")
+                      lines.extend(["[profiles]", f"{key} = {value}"])
+
+              updated = "\\n".join(lines).rstrip() + "\\n"
+              parsed = tomllib.loads(updated)
+              actual = parsed.get("profiles", {}).get(key)
+              expected = value[1:-1] if value.startswith('"') and value.endswith('"') else value
+              if actual != expected:
+                  raise SystemExit(f"Lost Cities profiles.{key} verification failed: {actual!r}")
+              return updated
+
+          config_path = Path("profile-bootstrap/serverconfig/lostcities-server.toml")
+          config = config_path.read_text()
+          config = set_profiles_value(config, "selectedProfile", '""')
+          config = set_profiles_value(config, "selectedCustomJson", '""')
+          config_path.write_text(config)
           Path("defaultconfigs/lostcities-server.toml").write_text(config)
+          print("LOST_CITIES_SERVER_PROFILE_SETTINGS_OK selectedProfile='' selectedCustomJson=''")
           PY
           cat > server.properties <<'EOF'
           level-name=lostcities-worldgen-smoke
@@ -234,4 +270,6 @@ jobs:
             forge-lostcities-smoke/lostcities-worldgen-smoke/logs/
             forge-lostcities-smoke/config/lostcities/profiles/realscale_ci.json
             forge-lostcities-smoke/defaultconfigs/lostcities-server.toml
+            forge-lostcities-smoke/profile-bootstrap/serverconfig/lostcities-server.toml
+            forge-lostcities-smoke/config/lostcities/common.toml
           if-no-files-found: ignore
