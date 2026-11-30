@@ -3,7 +3,10 @@ package org.realscale.neoforge.compat.lostcities;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.world.level.WorldGenLevel;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Runtime bridge to Lost Cities without a hard dependency on its classes.
@@ -18,6 +21,10 @@ import net.minecraft.world.level.WorldGenLevel;
  * Any unsupported API shape safely falls back to unmodified Lost Cities.
  */
 public final class LostCitiesTerrainAnchor {
+    private static final Logger LOGGER = LogManager.getLogger("RealScale/LostCitiesCompat");
+    private static final AtomicInteger TEST_ANCHOR_LOGS = new AtomicInteger();
+    private static final AtomicInteger TEST_CITY_CHUNK_LOGS = new AtomicInteger();
+    private static final AtomicInteger TEST_BUILDING_CHUNK_LOGS = new AtomicInteger();
     private static final int LOST_CITIES_FLOOR_HEIGHT = 6;
     private static final int MAX_MULTI_BUILDING_CHUNKS = 64;
     private static final ThreadLocal<Integer> BRIDGE_GROUND_LEVEL = new ThreadLocal<>();
@@ -68,9 +75,55 @@ public final class LostCitiesTerrainAnchor {
             // level so coastlines and city water handling share one datum.
             Field waterLevel = findField(type, "waterLevel");
             waterLevel.setInt(buildingInfo, world.getLevel().getSeaLevel());
+
+            if (Boolean.getBoolean("realscale.lostcities.test")
+                    && TEST_ANCHOR_LOGS.incrementAndGet() <= 64) {
+                LOGGER.info(
+                        "REALSCALE_LOSTCITIES_TERRAIN_ANCHOR surfaceY={} cityGroundY={} cityLevel={} seaLevel={}",
+                        surfaceY, anchoredGroundLevel + cityLevel * LOST_CITIES_FLOOR_HEIGHT,
+                        cityLevel, world.getLevel().getSeaLevel());
+            }
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             // Optional compatibility must never prevent a world from loading.
             // A failed bridge leaves the original Lost Cities profile untouched.
+        }
+    }
+
+    /**
+     * CI-only probe called at the head of LostCityTerrainFeature.doCityChunk.
+     * It is inert in normal play unless the explicit test JVM property is set.
+     */
+    public static void recordCityChunk(Object buildingInfo) {
+        if (!Boolean.getBoolean("realscale.lostcities.test") || buildingInfo == null) {
+            return;
+        }
+        try {
+            Class<?> type = buildingInfo.getClass();
+            Object provider = readField(type, buildingInfo, "provider");
+            Object worldObject = invoke(provider, "getWorld");
+            if (!(worldObject instanceof WorldGenLevel world) || !isRealScaleOverworld(world)) {
+                return;
+            }
+
+            boolean isCity = Boolean.TRUE.equals(readField(type, buildingInfo, "isCity"));
+            boolean hasBuilding = Boolean.TRUE.equals(readField(type, buildingInfo, "hasBuilding"));
+            int groundLevel = readIntField(type, buildingInfo, "groundLevel");
+            int cityLevel = readIntField(type, buildingInfo, "cityLevel");
+            int cityGroundY = groundLevel + cityLevel * LOST_CITIES_FLOOR_HEIGHT;
+
+            int count = TEST_CITY_CHUNK_LOGS.incrementAndGet();
+            if (count <= 64) {
+                LOGGER.info(
+                        "REALSCALE_LOSTCITIES_CITY_CHUNK count={} isCity={} hasBuilding={} cityGroundY={}",
+                        count, isCity, hasBuilding, cityGroundY);
+            }
+            if (hasBuilding && TEST_BUILDING_CHUNK_LOGS.incrementAndGet() <= 32) {
+                LOGGER.info(
+                        "REALSCALE_LOSTCITIES_BUILDING_CHUNK isCity={} cityGroundY={}",
+                        isCity, cityGroundY);
+            }
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            LOGGER.warn("REALSCALE_LOSTCITIES_CITY_PROBE_FAILED", exception);
         }
     }
 
