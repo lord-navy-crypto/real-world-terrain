@@ -120,7 +120,7 @@ public abstract class LostCityTerrainPreservationMixin {
             int y2,
             BlockState state
     ) {
-        LostCitiesTerrainAnchor.setBlockRangeForCityChunk(this, driver, x, y, z, y2, state);
+        LostCitiesTerrainAnchor.setBlockRangeForCityChunk(driver, x, y, z, y2, state);
     }
 
     @Redirect(
