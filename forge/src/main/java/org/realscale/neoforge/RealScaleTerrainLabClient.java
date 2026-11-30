@@ -18,6 +18,12 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.common.MinecraftForge;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 
 import java.io.IOException;
@@ -40,13 +46,46 @@ public final class RealScaleTerrainLabClient {
     private static final Path CONFIG = Path.of("config", "realscale-terrain-lab.json");
     private static final Path PERFORMANCE_CONFIG = Path.of("config", "realscale-performance.json");
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Logger LOGGER = LogManager.getLogger("RealScale/TerrainLabClient");
+    private static final java.util.concurrent.atomic.AtomicBoolean CLIENT_SMOKE_RENDERED =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static volatile Screen clientSmokeScreen;
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> ModLoadingContext.get().registerExtensionPoint(
-            ConfigScreenHandler.ConfigScreenFactory.class,
-            () -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> createScreen(parent))
-        ));
+        event.enqueueWork(() -> {
+            ModLoadingContext.get().registerExtensionPoint(
+                ConfigScreenHandler.ConfigScreenFactory.class,
+                () -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> createScreen(parent))
+            );
+
+            // The CI probe opens the real YACL screen from the title-screen
+            // transition and verifies that Minecraft actually renders it.
+            // This is deliberately inert during normal gameplay.
+            if ("client".equals(System.getenv("REALSCALE_FORGE_CI_SMOKE"))) {
+                CLIENT_SMOKE_RENDERED.set(false);
+                clientSmokeScreen = null;
+                MinecraftForge.EVENT_BUS.addListener(RealScaleTerrainLabClient::onSmokeScreenOpening);
+                MinecraftForge.EVENT_BUS.addListener(RealScaleTerrainLabClient::onSmokeScreenRendered);
+                LOGGER.info("FORGE_CLIENT_CONFIG_SCREEN_REGISTERED");
+            }
+        });
+    }
+
+    private static void onSmokeScreenOpening(ScreenEvent.Opening event) {
+        if (clientSmokeScreen == null && event.getNewScreen() instanceof TitleScreen titleScreen) {
+            clientSmokeScreen = createScreen(titleScreen);
+            event.setNewScreen(clientSmokeScreen);
+        }
+    }
+
+    private static void onSmokeScreenRendered(ScreenEvent.Render.Post event) {
+        if (clientSmokeScreen != null
+                && event.getScreen() == clientSmokeScreen
+                && CLIENT_SMOKE_RENDERED.compareAndSet(false, true)) {
+            LOGGER.info("FORGE_CLIENT_UI_SMOKE_OK");
+            Minecraft.getInstance().execute(() -> Minecraft.getInstance().stop());
+        }
     }
 
     // These THREE editable presets keep their tuning in independent slots.
