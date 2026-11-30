@@ -22,6 +22,7 @@ import net.minecraft.world.level.WorldGenLevel;
 public final class LostCitiesTerrainAnchor {
     private static final int LOST_CITIES_FLOOR_HEIGHT = 6;
     private static final int MAX_MULTI_BUILDING_CHUNKS = 64;
+    private static final ThreadLocal<Integer> BRIDGE_GROUND_LEVEL = new ThreadLocal<>();
 
     private LostCitiesTerrainAnchor() {
     }
@@ -84,6 +85,53 @@ public final class LostCitiesTerrainAnchor {
         return level.dimensionTypeRegistration().unwrapKey()
                 .map(key -> "realscale".equals(key.location().getNamespace()))
                 .orElse(false);
+    }
+
+    /**
+     * Bridges has a few direct profile.GROUNDLEVEL reads rather than using
+     * BuildingInfo. Scope those reads to the current bridge generation call.
+     */
+    public static void beginBridge(Object buildingInfo) {
+        BRIDGE_GROUND_LEVEL.remove();
+        if (buildingInfo == null) {
+            return;
+        }
+        try {
+            Class<?> type = buildingInfo.getClass();
+            Object provider = readField(type, buildingInfo, "provider");
+            if (provider == null) {
+                return;
+            }
+            Object worldObject = invoke(provider, "getWorld");
+            if (!(worldObject instanceof WorldGenLevel world) || !isRealScaleOverworld(world)) {
+                return;
+            }
+            int groundLevel = readIntField(type, buildingInfo, "groundLevel");
+            int cityLevel = readIntField(type, buildingInfo, "cityLevel");
+            BRIDGE_GROUND_LEVEL.set(groundLevel + cityLevel * LOST_CITIES_FLOOR_HEIGHT);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            BRIDGE_GROUND_LEVEL.remove();
+        }
+    }
+
+    /**
+     * Returns the anchored city ground for RealScale, otherwise the original
+     * profile datum. The fallback preserves vanilla Lost Cities worlds.
+     */
+    public static int bridgeGroundLevel(Object profile) {
+        Integer anchored = BRIDGE_GROUND_LEVEL.get();
+        if (anchored != null) {
+            return anchored;
+        }
+        try {
+            return readIntField(profile.getClass(), profile, "GROUNDLEVEL");
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Unable to read Lost Cities profile ground level", exception);
+        }
+    }
+
+    public static void endBridge() {
+        BRIDGE_GROUND_LEVEL.remove();
     }
 
     private static Integer sampleBuildingSurface(Object provider, Object coord, Object multiPos)
