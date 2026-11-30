@@ -41,11 +41,11 @@ The uploaded `latest(9).log` confirms that both RealScale and Lost Cities 7.4.11
 
 The registration logic:
 
-1. Runs only for `minecraft:overworld` when its registered dimension-type key uses the `realscale` namespace.
+1. Runs only for a `WorldGenRegion` belonging to `minecraft:overworld` whose registered dimension-type key uses the `realscale` namespace. This avoids activating the profile during Lost Cities' early spawn-position query, which receives a `ServerLevel`.
 2. Reads any profile already configured for `minecraft:overworld`. A valid explicit Overworld profile takes precedence and is not overwritten.
-3. If the Overworld has no profile, inherits the profile assigned to `lostcities:lostcity` (normally `biosphere` in the supplied 7.4.11 default mapping).
-4. Uses the stock `biosphere` profile only as a fallback when neither dimension has a valid profile.
-5. Registers the profile through Lost Cities' public `registerDimension(ResourceKey, String)` API, using reflection so RealScale has no hard compile-time dependency on Lost Cities.
+3. If the Overworld has no profile, reads the profile assigned to `lostcities:lostcity`. It inherits that profile only when its landscape type is the normal surface type (`LandscapeType.DEFAULT`).
+4. Dimension-specific profiles for spheres, caverns, space, or floating islands fall back to Lost Cities' standard `default` surface-city profile. This prevents a profile designed for a separate world type from imposing its own fixed-height landscape on RealScale.
+5. Registers the selected profile through Lost Cities' public `registerDimension(ResourceKey, String)` API, using reflection so RealScale has no hard compile-time dependency on Lost Cities.
 
 This enables Lost Cities' existing Overworld biome feature without changing the separate `lostcities:lostcity` dimension. Vanilla Overworlds and other non-RealScale dimensions are not enabled by this bridge.
 
@@ -63,9 +63,11 @@ cityGroundY         = anchoredGroundLevel + cityLevel * 6
 
 Multi-chunk buildings use the mean sampled height across their footprint so all sections share one datum. The active world's min/max build heights are queried rather than hard-coded.
 
-### 3. Keep bridges on the same datum
+### 3. Keep bridges and floor conditions on the same datum
 
-For the verified 7.4.11 binary, the bridge Mixin redirects all five direct profile-ground reads and the single `BuildingInfo.groundLevel` read. Bridge placement and support endpoints use the anchored city-ground datum in the RealScale Overworld. Other dimensions retain their original Lost Cities values.
+For the verified 7.4.11 binary, the bridge Mixin redirects all five direct profile-ground reads and the single `BuildingInfo.groundLevel` read. Bridge placement and support endpoints use the anchored city-ground datum in the RealScale Overworld.
+
+The condition Mixin also redirects the profile-ground reads used by Lost Cities' spawner and loot floor checks. Those checks use the current `BuildingInfo.groundLevel` in the RealScale Overworld, keeping floor-relative conditions consistent with the local terrain anchor. Other dimensions retain their original Lost Cities values.
 
 ### 4. Optional dependency behavior
 
@@ -84,7 +86,7 @@ Before the new Overworld-profile registration change, the Forge matrix confirmed
 - Forge 47.2.0, 47.3.0, and 47.4.0: module build and JAR audit passed.
 - The 47.4.28 and 47.1.0 matrix jobs failed only in the final client-render smoke step because the Linux runner lacked the native `libflite.so` narrator library. That is a CI environment issue, not a demonstrated terrain-generation failure.
 
-The new profile-registration Mixin and profile-inheritance tests must pass a fresh CI run. A newly built JAR must then be installed in the DeceasedCraft instance for actual Overworld chunk-generation validation.
+The profile-registration, surface-profile selection, and local floor-condition Mixins must pass a fresh CI run. A newly built JAR must then be installed in the DeceasedCraft instance for actual Overworld chunk-generation validation.
 
 ## Remaining in-game acceptance checks
 
