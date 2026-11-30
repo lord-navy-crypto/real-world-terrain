@@ -35,7 +35,7 @@ This is a world-generation integration problem, not a Distant Horizons rendering
 The compatibility branch now contains an optional Mixin bridge:
 
 1. `LostCitiesTerrainAnchor` reads Lost Cities' provider and cached `ChunkHeightmap` through reflection. RealScale therefore has no hard compile-time dependency on Lost Cities.
-2. The bridge checks that the current dimension is the Overworld and that its registered dimension type or generator settings use the `realscale` namespace. Other world generators are left untouched.
+2. The bridge checks the current dimension and its registered dimension-type key using mapped Minecraft APIs; only the RealScale Overworld namespace is eligible. Other world generators are left untouched.
 3. The Mixin targets the `BuildingInfo` constructor immediately after its `waterLevel` field is assigned. This is before the building floor-height checks.
 4. The profile datum is shifted so `groundLevel + cityLevel * 6` equals the sampled RealScale terrain height.
 5. Multi-chunk buildings use the mean height across their complete footprint, so all sections share one ground level.
