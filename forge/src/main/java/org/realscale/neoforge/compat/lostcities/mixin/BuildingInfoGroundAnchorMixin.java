@@ -26,6 +26,7 @@ public abstract class BuildingInfoGroundAnchorMixin {
                     opcode = Opcodes.PUTFIELD,
                     shift = At.Shift.AFTER
             ),
+            require = 0,
             remap = false
     )
     private void realscale$anchorGroundToTerrain(CallbackInfo callbackInfo) {
