@@ -37,18 +37,18 @@ The uploaded `latest(9).log` confirms that both RealScale and Lost Cities 7.4.11
 
 ### 1. Enable Lost Cities in the RealScale Overworld
 
-`LostCityFeatureOverworldProfileMixin` injects at the head of `LostCityFeature.getDimensionInfo`. This is deliberately lazy: the profile is registered immediately before Lost Cities checks whether the current dimension is enabled, avoiding server-start ordering races.
+`LostCityFeatureOverworldProfileMixin` brackets `LostCityFeature.getDimensionInfo` and redirects its single `Config.getProfileForDimension` lookup. The selected profile is supplied only to the active RealScale Overworld world-generation call; Lost Cities' global dimension/profile map is not modified.
 
-The registration logic:
+The profile-resolution logic:
 
 1. Runs only for a `WorldGenRegion` belonging to `minecraft:overworld` whose registered dimension-type key uses the `realscale` namespace. This avoids activating the profile during Lost Cities' early spawn-position query, which receives a `ServerLevel`.
 2. `LostCitiesSpawnPointMixin` also skips Lost Cities' profile-based spawn search for the RealScale Overworld, leaving the initial spawn selection to Minecraft/RealScale.
 3. Reads any profile already configured for `minecraft:overworld`. A valid explicit Overworld profile takes precedence and is not overwritten.
 4. If the Overworld has no profile, reads the profile assigned to `lostcities:lostcity`. It inherits that profile only when its landscape type is the normal surface type (`LandscapeType.DEFAULT`).
 5. Dimension-specific profiles for spheres, caverns, space, or floating islands fall back to Lost Cities' standard `default` surface-city profile. This prevents a profile designed for a separate world type from imposing its own fixed-height landscape on RealScale.
-6. Registers the selected profile through Lost Cities' public `registerDimension(ResourceKey, String)` API, using reflection so RealScale has no hard compile-time dependency on Lost Cities.
+6. Returns the selected profile only for the current `LostCityFeature.getDimensionInfo` call. Other dimensions continue to use Lost Cities' original `Config.getProfileForDimension` result, avoiding global cache changes and cross-world leakage.
 
-This enables Lost Cities' existing Overworld biome feature without changing the separate `lostcities:lostcity` dimension. Vanilla Overworlds and other non-RealScale dimensions are not enabled by this bridge.
+This enables Lost Cities' existing Overworld biome feature without changing the separate `lostcities:lostcity` dimension. Vanilla Overworlds and other non-RealScale dimensions continue to use Lost Cities' original profile lookup.
 
 ### 2. Anchor city ground to RealScale terrain
 
@@ -87,11 +87,11 @@ Before the new Overworld-profile registration change, the Forge matrix confirmed
 - Forge 47.2.0, 47.3.0, and 47.4.0: module build and JAR audit passed.
 - The 47.4.28 and 47.1.0 matrix jobs failed only in the final client-render smoke step because the Linux runner lacked the native `libflite.so` narrator library. That is a CI environment issue, not a demonstrated terrain-generation failure.
 
-The profile-registration, surface-profile selection, and local floor-condition Mixins must pass a fresh CI run. A newly built JAR must then be installed in the DeceasedCraft instance for actual Overworld chunk-generation validation.
+The profile-resolution, surface-profile selection, local floor-condition, and spawn-point Mixins must pass a fresh CI run. A newly built JAR must then be installed in the DeceasedCraft instance for actual Overworld chunk-generation validation.
 
 ## Remaining in-game acceptance checks
 
-- Confirm the log reports the selected profile being enabled for the RealScale Overworld.
+- Confirm the log reports the selected surface profile being used for RealScale Overworld world generation.
 - Generate fresh chunks in plains, rolling hills, steep slopes, mountain shoulders, valleys, and coastal terrain.
 - Verify cities, buildings, streets, roads, and bridges appear in `minecraft:overworld`.
 - Verify the separate `lostcities:lostcity` dimension remains unchanged.
