@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "mcjty.lostcities.worldgen.LostCityTerrainFeature", remap = false)
 public abstract class LostCityConditionGroundAnchorMixin {
-    @Inject(method = "getRandomSpawnerMob", at = @At("HEAD"), remap = false)
+    @Inject(method = "getRandomSpawnerMob", at = @At("HEAD"), require = 0, remap = false)
     private static void realscale$beginSpawnerCondition(
             @Coerce Object level,
             @Coerce Object random,
@@ -46,12 +46,12 @@ public abstract class LostCityConditionGroundAnchorMixin {
         return LostCitiesTerrainAnchor.conditionGroundLevel(profile);
     }
 
-    @Inject(method = "getRandomSpawnerMob", at = @At("RETURN"), remap = false)
+    @Inject(method = "getRandomSpawnerMob", at = @At("RETURN"), require = 0, remap = false)
     private static void realscale$endSpawnerCondition(CallbackInfoReturnable<?> callbackInfo) {
         LostCitiesTerrainAnchor.endConditionGround();
     }
 
-    @Inject(method = "createLoot", at = @At("HEAD"), remap = false)
+    @Inject(method = "createLoot", at = @At("HEAD"), require = 0, remap = false)
     private static void realscale$beginLootCondition(
             @Coerce Object buildingInfo,
             @Coerce Object random,
@@ -79,7 +79,7 @@ public abstract class LostCityConditionGroundAnchorMixin {
         return LostCitiesTerrainAnchor.conditionGroundLevel(profile);
     }
 
-    @Inject(method = "createLoot", at = @At("RETURN"), remap = false)
+    @Inject(method = "createLoot", at = @At("RETURN"), require = 0, remap = false)
     private static void realscale$endLootCondition(CallbackInfo callbackInfo) {
         LostCitiesTerrainAnchor.endConditionGround();
     }
