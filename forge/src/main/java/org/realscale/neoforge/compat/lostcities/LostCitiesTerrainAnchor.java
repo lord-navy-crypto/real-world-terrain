@@ -34,58 +34,49 @@ public final class LostCitiesTerrainAnchor {
     }
 
     /**
-     * Called from the BuildingInfo constructor immediately after waterLevel is
-     * assigned and before floor/cellar height checks are performed.
+     * Called by a redirect on BuildingInfo's groundLevel PUTFIELD in its
+     * constructor. The original assignment is replaced, so this method always
+     * writes either the terrain-anchored value or the original profile value.
      */
-    public static void apply(Object buildingInfo) {
+    public static void setGroundLevel(Object buildingInfo, int originalGroundLevel) {
         if (buildingInfo == null) {
             return;
         }
 
+        int resolvedGroundLevel = originalGroundLevel;
+        Class<?> type = buildingInfo.getClass();
         try {
-            Class<?> type = buildingInfo.getClass();
             Object provider = readField(type, buildingInfo, "provider");
             Object worldObject = invoke(provider, "getWorld");
-            if (provider == null || !(worldObject instanceof WorldGenLevel world)
-                    || !isRealScaleOverworld(world)) {
-                return;
+            if (provider != null && worldObject instanceof WorldGenLevel world
+                    && isRealScaleOverworld(world)) {
+                Object coord = readField(type, buildingInfo, "coord");
+                Object multiPos = readField(type, buildingInfo, "multiBuildingPos");
+                int cityLevel = readIntField(type, buildingInfo, "cityLevel");
+                Integer surfaceY = sampleBuildingSurface(provider, coord, multiPos);
+
+                if (surfaceY != null
+                        && surfaceY > world.getMinBuildHeight()
+                        && surfaceY < world.getMaxBuildHeight()) {
+                    resolvedGroundLevel = computeGroundLevel(surfaceY, cityLevel);
+                    if (Boolean.getBoolean("realscale.lostcities.test")
+                            && TEST_ANCHOR_LOGS.incrementAndGet() <= 64) {
+                        LOGGER.info(
+                                "REALSCALE_LOSTCITIES_TERRAIN_ANCHOR surfaceY={} cityGroundY={} cityLevel={}",
+                                surfaceY, resolvedGroundLevel + cityLevel * LOST_CITIES_FLOOR_HEIGHT,
+                                cityLevel);
+                    }
+                }
             }
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            LOGGER.warn("Could not sample RealScale terrain for Lost Cities ground level; preserving profile datum",
+                    exception);
+        }
 
-            Object coord = readField(type, buildingInfo, "coord");
-            Object multiPos = readField(type, buildingInfo, "multiBuildingPos");
-            int cityLevel = readIntField(type, buildingInfo, "cityLevel");
-
-            Integer surfaceY = sampleBuildingSurface(provider, coord, multiPos);
-            if (surfaceY == null) {
-                return;
-            }
-
-            int minBuildHeight = world.getMinBuildHeight();
-            int maxBuildHeight = world.getMaxBuildHeight();
-            if (surfaceY <= minBuildHeight || surfaceY >= maxBuildHeight) {
-                return;
-            }
-
-            int anchoredGroundLevel = computeGroundLevel(surfaceY, cityLevel);
-            Field groundLevel = findField(type, "groundLevel");
-            groundLevel.setInt(buildingInfo, anchoredGroundLevel);
-
-            // Lost Cities normally takes this from the selected profile. The
-            // RealScale Overworld must instead use the active generator's sea
-            // level so coastlines and city water handling share one datum.
-            Field waterLevel = findField(type, "waterLevel");
-            waterLevel.setInt(buildingInfo, world.getLevel().getSeaLevel());
-
-            if (Boolean.getBoolean("realscale.lostcities.test")
-                    && TEST_ANCHOR_LOGS.incrementAndGet() <= 64) {
-                LOGGER.info(
-                        "REALSCALE_LOSTCITIES_TERRAIN_ANCHOR surfaceY={} cityGroundY={} cityLevel={} seaLevel={}",
-                        surfaceY, anchoredGroundLevel + cityLevel * LOST_CITIES_FLOOR_HEIGHT,
-                        cityLevel, world.getLevel().getSeaLevel());
-            }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // Optional compatibility must never prevent a world from loading.
-            // A failed bridge leaves the original Lost Cities profile untouched.
+        try {
+            findField(type, "groundLevel").setInt(buildingInfo, resolvedGroundLevel);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Unable to set Lost Cities BuildingInfo.groundLevel", exception);
         }
     }
 
