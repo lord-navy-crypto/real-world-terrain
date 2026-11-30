@@ -9,6 +9,7 @@ import net.minecraftforge.registries.RegisterEvent;
 import net.minecraftforge.common.MinecraftForge;
 import org.realscale.neoforge.compat.dhchunky.DhChunkyGuardCommands;
 import org.realscale.neoforge.compat.lostcities.LostCitiesCompatibilityConfig;
+import org.realscale.neoforge.compat.lostcities.TerrainReliefProbe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 
@@ -24,6 +25,7 @@ public final class RealScaleMod {
         bus.addListener(RealScaleStructurePacks::register);
         bus.addListener(this::registerDensity);
         MinecraftForge.EVENT_BUS.addListener(DhChunkyGuardCommands::registerCommands);
+        MinecraftForge.EVENT_BUS.addListener(TerrainReliefProbe::onServerStarted);
     }
     private void registerDensity(RegisterEvent event) {
         event.register(Registries.DENSITY_FUNCTION_TYPE, helper -> {
