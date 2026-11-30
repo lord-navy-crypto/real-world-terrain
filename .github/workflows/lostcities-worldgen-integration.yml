@@ -151,43 +151,57 @@ jobs:
 
           def set_profiles_value(text, key, value):
               lines = text.splitlines()
-              table_header = re.compile(r"^[ \\t]*\\[profiles\\][ \\t]*(?:#.*)?$")
-              section_header = re.compile(r"^[ \\t]*\\[[^\\]]+\\][ \\t]*(?:#.*)?$")
-              table_matches = [i for i, line in enumerate(lines) if table_header.match(line)]
+
+              def uncommented(line):
+                  return line.split("#", 1)[0].strip()
+
+              def is_table_header(line):
+                  stripped = uncommented(line)
+                  return stripped.startswith("[") and stripped.endswith("]")
+
+              table_matches = [
+                  i for i, line in enumerate(lines)
+                  if uncommented(line) == "[profiles]"
+              ]
               if len(table_matches) > 1:
                   raise SystemExit("Duplicate [profiles] tables in Lost Cities server config")
 
               if table_matches:
                   table_start = table_matches[0]
                   table_end = next(
-                      (i for i in range(table_start + 1, len(lines)) if section_header.match(lines[i])),
+                      (i for i in range(table_start + 1, len(lines)) if is_table_header(lines[i])),
                       len(lines),
                   )
-                  key_pattern = re.compile(rf"^[ \\t]*{re.escape(key)}[ \\t]*=")
-                  matches = [i for i in range(table_start + 1, table_end) if key_pattern.match(lines[i])]
+                  matches = [
+                      i for i in range(table_start + 1, table_end)
+                      if "=" in lines[i] and lines[i].split("=", 1)[0].strip() == key
+                  ]
                   if len(matches) > 1:
                       raise SystemExit(f"Duplicate profiles.{key} entries in Lost Cities server config")
                   if matches:
                       i = matches[0]
-                      indent = re.match(r"^[ \\t]*", lines[i]).group(0)
+                      indent = lines[i][:len(lines[i]) - len(lines[i].lstrip(" \t"))]
                       lines[i] = f"{indent}{key} = {value}"
                   else:
                       lines.insert(table_start + 1, f"    {key} = {value}")
               else:
-                  dotted_pattern = re.compile(rf"^[ \\t]*profiles\\.{re.escape(key)}[ \\t]*=")
-                  dotted_matches = [i for i, line in enumerate(lines) if dotted_pattern.match(line)]
-                  if len(dotted_matches) > 1:
+                  dotted = f"profiles.{key}"
+                  matches = [
+                      i for i, line in enumerate(lines)
+                      if "=" in line and line.split("=", 1)[0].strip() == dotted
+                  ]
+                  if len(matches) > 1:
                       raise SystemExit(f"Duplicate profiles.{key} entries in Lost Cities server config")
-                  if dotted_matches:
-                      i = dotted_matches[0]
-                      indent = re.match(r"^[ \\t]*", lines[i]).group(0)
-                      lines[i] = f"{indent}profiles.{key} = {value}"
+                  if matches:
+                      i = matches[0]
+                      indent = lines[i][:len(lines[i]) - len(lines[i].lstrip(" \t"))]
+                      lines[i] = f"{indent}{dotted} = {value}"
                   else:
                       if lines and lines[-1].strip():
                           lines.append("")
                       lines.extend(["[profiles]", f"{key} = {value}"])
 
-              updated = "\\n".join(lines).rstrip() + "\\n"
+              updated = "\n".join(lines).rstrip() + "\n"
               parsed = tomllib.loads(updated)
               actual = parsed.get("profiles", {}).get(key)
               expected = value[1:-1] if value.startswith('"') and value.endswith('"') else value
