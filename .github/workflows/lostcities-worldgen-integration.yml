@@ -1,0 +1,225 @@
+name: RealScale x Lost Cities 1.20.1 Worldgen Integration
+
+on:
+  push:
+    branches:
+      - feature/deceasedcraft-lostcities-compat
+    paths:
+      - "forge/**"
+      - ".github/workflows/lostcities-worldgen-integration.yml"
+  pull_request:
+    branches:
+      - feature/forge-1.20.1-port
+    paths:
+      - "forge/**"
+      - ".github/workflows/lostcities-worldgen-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lostcities-worldgen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lostcities-worldgen:
+    name: Forge 47.4.28 + Lost Cities 7.4.11
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      FORGE_VERSION: "47.4.28"
+      JAVA_TOOL_OPTIONS: "-Drealscale.lostcities.test=true"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.8
+        uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: "8.8"
+
+      - name: Build RealScale Forge JAR
+        run: |
+          gradle --no-daemon -p forge clean build
+          python3 forge/tools/audit_jar.py forge/build/libs/RealScale-Forge-1.20.1-*.jar
+
+      - name: Download the exact Lost Cities 7.4.11 Forge release
+        run: |
+          set -euo pipefail
+          mkdir -p forge-lostcities-smoke/mods
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import urllib.request
+          from pathlib import Path
+
+          version_id = "D43m5aav"
+          metadata = json.load(urllib.request.urlopen(
+              f"https://api.modrinth.com/v2/version/{version_id}", timeout=30
+          ))
+          assert "1.20.1" in metadata["game_versions"], metadata["game_versions"]
+          assert "forge" in metadata["loaders"], metadata["loaders"]
+          files = metadata["files"]
+          primary = next((item for item in files if item.get("primary")), files[0])
+          data = urllib.request.urlopen(primary["url"], timeout=60).read()
+          actual = hashlib.sha512(data).hexdigest()
+          expected = primary["hashes"]["sha512"]
+          if actual != expected:
+              raise SystemExit(f"Lost Cities SHA-512 mismatch: {actual} != {expected}")
+          target = Path("forge-lostcities-smoke/mods/lostcities-1.20-7.4.11.jar")
+          target.write_bytes(data)
+          print(f"Downloaded {primary['filename']} ({len(data)} bytes), SHA-512 verified.")
+          PY
+          cp forge/build/libs/RealScale-Forge-1.20.1-*.jar forge-lostcities-smoke/mods/
+
+      - name: Install standalone Forge server
+        working-directory: forge-lostcities-smoke
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 -o forge-installer.jar \
+            "https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-${FORGE_VERSION}/forge-1.20.1-${FORGE_VERSION}-installer.jar"
+          java -jar forge-installer.jar --installServer > installer.log 2>&1 || {
+            tail -150 installer.log
+            exit 1
+          }
+          printf 'eula=true\n' > eula.txt
+          printf '%s\n' '-Xmx4G' > user_jvm_args.txt
+
+      - name: Bootstrap Lost Cities default profile files
+        working-directory: forge-lostcities-smoke
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          cat > server.properties <<'EOF'
+          level-name=profile-bootstrap
+          level-type=realscale:natural_automate_three_realms
+          level-seed=41820731
+          online-mode=false
+          view-distance=2
+          simulation-distance=2
+          spawn-protection=0
+          max-tick-time=120000
+          motd=RealScale Lost Cities profile bootstrap
+          EOF
+          ( sleep 45; echo stop ) | timeout --signal=TERM --kill-after=15s 240s bash run.sh nogui > bootstrap.log 2>&1
+          grep -F 'Done (' profile-bootstrap/logs/latest.log
+          test -s config/lostcities/profiles/default.json
+          test -s profile-bootstrap/serverconfig/lostcities-server.toml
+
+      - name: Prepare deterministic city-generation profile
+        working-directory: forge-lostcities-smoke
+        run: |
+          set -euo pipefail
+          mkdir -p config/lostcities/profiles defaultconfigs
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          profiles = Path("config/lostcities/profiles")
+          profile = json.loads((profiles / "default.json").read_text())
+          cities = profile.setdefault("cities", {})
+          cities["cityChance"] = 1.0
+          cities["cityMinRadius"] = 32
+          cities["cityMaxRadius"] = 48
+          cities["cityMinHeight"] = -64
+          cities["cityMaxHeight"] = 2048
+          cities["buildingChance"] = 1.0
+          (profiles / "realscale_ci.json").write_text(
+              json.dumps(profile, indent=2) + "\n"
+          )
+
+          import re
+          config = Path("profile-bootstrap/serverconfig/lostcities-server.toml").read_text()
+          config, count = re.subn(
+              r'(?m)^selectedProfile\\s*=\\s*.*$',
+              'selectedProfile = "realscale_ci"',
+              config,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not set Lost Cities selectedProfile in server config")
+          config, count = re.subn(
+              r'(?m)^selectedCustomJson\\s*=\\s*.*$',
+              'selectedCustomJson = ""',
+              config,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("Could not clear selectedCustomJson in server config")
+          Path("defaultconfigs/lostcities-server.toml").write_text(config)
+          PY
+          cat > server.properties <<'EOF'
+          level-name=lostcities-worldgen-smoke
+          level-type=realscale:natural_automate_three_realms
+          level-seed=41820731
+          online-mode=false
+          view-distance=2
+          simulation-distance=2
+          spawn-protection=0
+          max-tick-time=120000
+          motd=RealScale x Lost Cities worldgen smoke
+          EOF
+
+      - name: Generate and verify actual RealScale city chunks
+        working-directory: forge-lostcities-smoke
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          ( sleep 45; echo "forceload add 0 0 127 127"; sleep 120; echo stop ) \
+            | timeout --signal=TERM --kill-after=15s 240s bash run.sh nogui > lostcities-worldgen.log 2>&1
+          LOG="lostcities-worldgen-smoke/logs/latest.log"
+          test -s "$LOG"
+          grep -F "Using Lost Cities profile 'realscale_ci' for RealScale minecraft:overworld" "$LOG"
+          grep -F 'REALSCALE_LOSTCITIES_TERRAIN_ANCHOR' "$LOG"
+          grep -F 'REALSCALE_LOSTCITIES_CITY_CHUNK' "$LOG"
+          grep -F 'REALSCALE_LOSTCITIES_BUILDING_CHUNK' "$LOG"
+          if grep -E 'Error generating chunk|REALSCALE_LOSTCITIES_CITY_PROBE_FAILED|Mixin apply failed' "$LOG"; then
+            echo "Lost Cities world generation reported an error."
+            exit 1
+          fi
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          log = Path("lostcities-worldgen-smoke/logs/latest.log").read_text(errors="replace")
+          anchors = re.findall(
+              r"REALSCALE_LOSTCITIES_TERRAIN_ANCHOR surfaceY=(-?\\d+) cityGroundY=(-?\\d+)",
+              log,
+          )
+          if not anchors:
+              raise SystemExit("No RealScale/Lost Cities terrain anchor samples were recorded")
+          mismatches = [(surface, ground) for surface, ground in anchors if surface != ground]
+          if mismatches:
+              raise SystemExit(f"Terrain anchor mismatch samples: {mismatches[:8]}")
+          city_chunks = len(re.findall(r"REALSCALE_LOSTCITIES_CITY_CHUNK", log))
+          building_chunks = len(re.findall(r"REALSCALE_LOSTCITIES_BUILDING_CHUNK", log))
+          if city_chunks < 1 or building_chunks < 1:
+              raise SystemExit(
+                  f"Insufficient city evidence: city_chunks={city_chunks}, building_chunks={building_chunks}"
+              )
+          print(
+              f"PASS: {len(anchors)} terrain anchors, {city_chunks} city-chunk samples, "
+              f"{building_chunks} building-chunk samples; all sampled city grounds match terrain."
+          )
+          PY
+
+      - name: Upload Lost Cities world-generation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RealScale-LostCities-7.4.11-worldgen-evidence
+          path: |
+            forge-lostcities-smoke/installer.log
+            forge-lostcities-smoke/bootstrap.log
+            forge-lostcities-smoke/lostcities-worldgen.log
+            forge-lostcities-smoke/lostcities-worldgen-smoke/logs/
+            forge-lostcities-smoke/config/lostcities/profiles/realscale_ci.json
+            forge-lostcities-smoke/defaultconfigs/lostcities-server.toml
+          if-no-files-found: ignore
