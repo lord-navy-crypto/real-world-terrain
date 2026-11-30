@@ -158,6 +158,24 @@ public final class LostCitiesTerrainAnchor {
         return true;
     }
 
+    public static int moveDownForCityChunk(
+            Object feature, int x, int z, int height, int maxBuildLimit) {
+        if (skipCitySurfaceLeveling()) {
+            // A non-sentinel result prevents Lost Cities from calling moveUp.
+            return 0;
+        }
+        return ((Number) invokeUnchecked(
+                feature, "moveDown", x, z, height, maxBuildLimit)).intValue();
+    }
+
+    public static int moveUpForCityChunk(
+            Object feature, int x, int z, int height, boolean doWater) {
+        if (skipCitySurfaceLeveling()) {
+            return 0;
+        }
+        return ((Number) invokeUnchecked(feature, "moveUp", x, z, height, doWater)).intValue();
+    }
+
     /**
      * The two setBlockRange calls in doCityChunk rewrite the bottom bedrock
      * layer and may fill a profile-wide high-water column. Preserve the blocks
@@ -218,9 +236,9 @@ public final class LostCitiesTerrainAnchor {
         }
     }
 
-    private static void invokeUnchecked(Object receiver, String method, Object... arguments) {
+    private static Object invokeUnchecked(Object receiver, String method, Object... arguments) {
         try {
-            invoke(receiver, method, arguments);
+            return invoke(receiver, method, arguments);
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException(
                     "Unable to invoke Lost Cities method " + method, exception);
