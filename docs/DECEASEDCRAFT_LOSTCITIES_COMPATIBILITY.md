@@ -79,15 +79,16 @@ The condition Mixin also redirects the profile-ground reads used by Lost Cities'
 
 ## Validation status
 
-The constructor injection point and bridge read counts were checked against the exact uploaded Lost Cities 7.4.11 binary.
+The constructor injection point and bridge read counts were checked against the exact Lost Cities 7.4.11 binary.
 
-Before the new Overworld-profile registration change, the Forge matrix confirmed:
-- Forge 47.4.28: module build, JAR audit, dedicated-server smoke test, and standalone distributable test passed.
-- Forge 47.1.0: the same build, JAR audit, dedicated-server smoke test, and standalone distributable test passed.
-- Forge 47.2.0, 47.3.0, and 47.4.0: module build and JAR audit passed.
-- The 47.4.28 and 47.1.0 matrix jobs failed only in the final client-render smoke step because the Linux runner lacked the native `libflite.so` narrator library. That is a CI environment issue, not a demonstrated terrain-generation failure.
+The target environment is the DeceasedCraft 1.20.1 Forge pack. Broad Forge-version coverage is intentionally out of scope: CI now targets **Forge 47.4.28 only**.
 
-The profile-resolution, surface-profile selection, local floor-condition, and spawn-point Mixins must pass a fresh CI run. A newly built JAR must then be installed in the DeceasedCraft instance for actual Overworld chunk-generation validation.
+Two focused workflows are used:
+
+- `Forge 47.4.28 Build and Smoke Test`: builds and audits the exact target Forge JAR, then runs the standalone server/client smoke checks.
+- `RealScale x Lost Cities 1.20.1 Worldgen Integration`: installs Forge 47.4.28 with the exact Lost Cities 7.4.11 Forge release, bootstraps the profile, and generates a deterministic RealScale Overworld for city-chunk and terrain-anchor checks.
+
+A successful compile or ordinary Forge startup is not city-generation acceptance. The integration workflow must confirm that the RealScale Overworld resolves the intended Lost Cities profile, reaches actual city and building chunks, and records terrain-anchor samples where city ground equals the sampled RealScale surface. A newly built JAR must then be installed in the DeceasedCraft instance for visual and gameplay validation.
 
 ## Remaining in-game acceptance checks
 
