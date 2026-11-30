@@ -3,7 +3,9 @@ package org.realscale.neoforge.compat.lostcities;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import java.util.Optional;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.WorldGenLevel;
 
 /**
  * Runtime bridge to Lost Cities without a hard dependency on its classes.
@@ -36,8 +38,9 @@ public final class LostCitiesTerrainAnchor {
         try {
             Class<?> type = buildingInfo.getClass();
             Object provider = readField(type, buildingInfo, "provider");
-            Object world = invoke(provider, "getWorld");
-            if (provider == null || world == null || !isRealScaleOverworld(world)) {
+            Object worldObject = invoke(provider, "getWorld");
+            if (provider == null || !(worldObject instanceof WorldGenLevel world)
+                    || !isRealScaleOverworld(world)) {
                 return;
             }
 
@@ -50,8 +53,8 @@ public final class LostCitiesTerrainAnchor {
                 return;
             }
 
-            int minBuildHeight = ((Number) invoke(world, "getMinBuildHeight")).intValue();
-            int maxBuildHeight = ((Number) invoke(world, "getMaxBuildHeight")).intValue();
+            int minBuildHeight = world.getMinBuildHeight();
+            int maxBuildHeight = world.getMaxBuildHeight();
             if (surfaceY <= minBuildHeight || surfaceY >= maxBuildHeight) {
                 return;
             }
@@ -73,55 +76,14 @@ public final class LostCitiesTerrainAnchor {
         return surfaceY - cityLevel * LOST_CITIES_FLOOR_HEIGHT;
     }
 
-    private static boolean isRealScaleOverworld(Object world) throws ReflectiveOperationException {
-        Object dimensionKey = invoke(world, "dimension");
-        Object dimensionLocation = invoke(dimensionKey, "location");
-        if (!"overworld".equals(invoke(dimensionLocation, "getPath"))) {
+    private static boolean isRealScaleOverworld(WorldGenLevel world) {
+        if (!Level.OVERWORLD.equals(world.dimension())) {
             return false;
         }
-
-        Object level = invoke(world, "getLevel");
-
-        // RealScale world presets use a realscale:* DimensionType. Prefer that
-        // stable world-preset identity over testing only whether the mod is loaded.
-        try {
-            Object dimensionTypeHolder = invoke(level, "dimensionTypeRegistration");
-            if (hasNamespace(dimensionTypeHolder, "realscale")) {
-                return true;
-            }
-        } catch (ReflectiveOperationException ignored) {
-            // Some WorldGenLevel implementations do not expose the holder.
-        }
-
-        // Fallback for saved worlds whose dimension type holder has no registry
-        // key: inspect the active NoiseBasedChunkGenerator settings holder.
-        Object chunkSource = invoke(level, "getChunkSource");
-        Object generator = invoke(chunkSource, "getGenerator");
-        for (Method method : generator.getClass().getMethods()) {
-            if (method.getParameterCount() == 0
-                    && method.getName().toLowerCase().contains("setting")) {
-                try {
-                    Object holder = invokeMethod(generator, method);
-                    if (holder != null && hasNamespace(holder, "realscale")) {
-                        return true;
-                    }
-                } catch (ReflectiveOperationException ignored) {
-                    // Try the next settings accessor, if present.
-                }
-            }
-        }
-        return false;
-    }
-
-    private static boolean hasNamespace(Object holder, String namespace)
-            throws ReflectiveOperationException {
-        Object unwrapped = invoke(holder, "unwrapKey");
-        if (!(unwrapped instanceof Optional<?> optional) || optional.isEmpty()) {
-            return false;
-        }
-        Object key = optional.get();
-        Object location = invoke(key, "location");
-        return namespace.equals(invoke(location, "getNamespace"));
+        ServerLevel level = world.getLevel();
+        return level.dimensionTypeRegistration().unwrapKey()
+                .map(key -> "realscale".equals(key.location().getNamespace()))
+                .orElse(false);
     }
 
     private static Integer sampleBuildingSurface(Object provider, Object coord, Object multiPos)
