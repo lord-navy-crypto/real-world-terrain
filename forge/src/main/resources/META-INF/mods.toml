@@ -31,6 +31,13 @@ ordering="NONE"
 side="CLIENT"
 
 [[dependencies.realscale]]
+modId="lostcities"
+mandatory=false
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.realscale]]
 modId="distanthorizons"
 mandatory=false
 versionRange="[0,)"
