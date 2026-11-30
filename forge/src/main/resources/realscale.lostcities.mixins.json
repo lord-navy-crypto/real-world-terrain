@@ -5,6 +5,7 @@
   "package": "org.realscale.neoforge.compat.lostcities.mixin",
   "mixins": [
     "LostCityFeatureOverworldProfileMixin",
+    "LostCityConditionGroundAnchorMixin",
     "BuildingInfoGroundAnchorMixin",
     "BridgesGroundAnchorMixin"
   ],
