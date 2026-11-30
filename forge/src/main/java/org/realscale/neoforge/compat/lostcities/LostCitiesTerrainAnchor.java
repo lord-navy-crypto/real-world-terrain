@@ -3,8 +3,6 @@ package org.realscale.neoforge.compat.lostcities;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 
 /**
@@ -78,13 +76,7 @@ public final class LostCitiesTerrainAnchor {
     }
 
     private static boolean isRealScaleOverworld(WorldGenLevel world) {
-        ServerLevel level = world.getLevel();
-        if (!Level.OVERWORLD.equals(level.dimension())) {
-            return false;
-        }
-        return level.dimensionTypeRegistration().unwrapKey()
-                .map(key -> "realscale".equals(key.location().getNamespace()))
-                .orElse(false);
+        return LostCitiesOverworldCompat.isRealScaleOverworld(world);
     }
 
     /**
