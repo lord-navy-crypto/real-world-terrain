@@ -134,6 +134,18 @@ public final class LostCitiesTerrainAnchor {
         BRIDGE_GROUND_LEVEL.remove();
     }
 
+    public static int bridgeSupportGroundLevel(Object buildingInfo) {
+        Integer anchored = BRIDGE_GROUND_LEVEL.get();
+        if (anchored != null) {
+            return anchored;
+        }
+        try {
+            return readIntField(buildingInfo.getClass(), buildingInfo, "groundLevel");
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Unable to read Lost Cities chunk ground level", exception);
+        }
+    }
+
     private static Integer sampleBuildingSurface(Object provider, Object coord, Object multiPos)
             throws ReflectiveOperationException {
         boolean isMulti = Boolean.TRUE.equals(invoke(multiPos, "isMulti"));
