@@ -38,14 +38,48 @@ In Lost Cities 1.20 source, `LostCityTerrainFeature.doCityChunk` performs city-s
 
 This is the primary compatibility defect to solve. It is not a Distant Horizons rendering problem.
 
-## Proposed integration
+## First implementation committed (not yet runtime-verified)
 
-Build an optional RealScale ↔ Lost Cities compatibility layer. It should activate only when both mods are loaded and the active Overworld generator is a RealScale generator.
+The compatibility branch now contains an optional Mixin bridge:
 
-1. **Dynamic city datum**
-   - Sample the active RealScale generator's surface for the city chunk.
-   - Derive a per-chunk Lost Cities baseline so the computed city ground is anchored to the sampled local terrain, rather than the fixed Y=71 datum.
-   - Apply the anchor before Lost Cities calculates building floors, cellars, street parts, highways, and related vertical positions.
+- `LostCitiesTerrainAnchor` reads the active Lost Cities provider and its cached `ChunkHeightmap` through reflection, so RealScale has no hard compile-time dependency on Lost Cities.
+- The bridge checks that the current dimension is the Overworld and that its registered dimension type or generator settings use the `realscale` namespace. Other world generators are left untouched.
+- The Mixin targets the `BuildingInfo` constructor immediately after its `waterLevel` field is assigned. At this point the chunk coordinate, city level, profile and provider are available, and the floor/cellar height checks have not yet run.
+- The fixed profile datum is shifted so `groundLevel + cityLevel * 6` equals the sampled RealScale terrain height.
+- For multi-chunk buildings, the anchor is the mean terrain height across the whole building footprint, so every section shares one level.
+- If the optional API lookup or target class is unavailable, the bridge falls back to the original Lost Cities behavior.
+
+This is the first necessary source-level fix. It has not yet passed a Forge build or a real DeceasedCraft world-generation test. The exact installed Lost Cities JAR is still needed to verify that the target constructor and injection point match the modpack binary.
+
+## Remaining integration work
+
+1. **Bounded terrain adaptation**
+   - Verify how the active Lost Cities version levels city chunks and transitions to non-city chunks.
+   - Preserve large-scale RealScale landforms around city districts.
+   - Add controlled local grading and slope transitions only after the first anchor passes in-game tests.
+   - Use consistent shared-edge samples so adjacent city chunks do not create arbitrary seams.
+
+2. **Infrastructure**
+   - Verify road continuity across chunk borders.
+   - Adapt bridges and highway supports to local terrain.
+   - Keep tunnels and underground sections below the local surface.
+   - Preserve the existing DeceasedCraft city profile, district assets, loot configuration, and gameplay behavior.
+
+3. **Compatibility boundaries**
+   - Do not copy DeceasedCraft city-generation code or its custom structures.
+   - Keep the optional Mixin isolated to the Lost Cities integration.
+   - Do not alter the NeoForge 1.21.1 branch.
+   - Do not rewrite RealScale density functions or world presets to fit the city system.
+
+4. **Test plan**
+   - Build the Forge 1.20.1 compatibility matrix.
+   - Run RealScale alone, DeceasedCraft alone, unmodified combined generation, and combined generation with the compatibility layer.
+   - Verify mountains/valleys, foundations, roads, bridges, tunnels, chunk borders, and server stability.
+   - Check Distant Horizons LOD separately after near-field generation passes.
+
+## Required exact dependency input
+
+Before claiming binary compatibility, record the exact Lost Cities JAR version used by the target DeceasedCraft DH Edition and inspect its profile/config files. The 1.20 source branch is a reference, but the actual installed JAR remains authoritative for method signatures and injection points.
 
 2. **Bounded terrain adaptation**
    - Replace unrestricted cut/fill with a bounded correction envelope.
