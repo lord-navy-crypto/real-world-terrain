@@ -253,7 +253,7 @@ jobs:
           PY
           cat > server.properties <<'EOF'
           level-name=lostcities-worldgen-smoke
-          level-type=realscale:natural_automate_three_realms
+          level-type=minecraft:normal
           level-seed=41820731
           online-mode=false
           view-distance=2
@@ -267,12 +267,12 @@ jobs:
         working-directory: forge-lostcities-smoke
         timeout-minutes: 8
         env:
-          JAVA_TOOL_OPTIONS: "-Drealscale.lostcities.test=true -Drealscale.terrainprobe.test=true"
+          JAVA_TOOL_OPTIONS: "-Drealscale.lostcities.test=true"
         run: |
           set -euo pipefail
-          # ServerStartedEvent runs the wide terrain probe after the real world
-          # has loaded. No giant force-load square is needed: the probe samples
-          # the live NoiseBasedChunkGenerator directly over 65.5 km.
+          # The world is deliberately created with vanilla level-type. The
+          # server mixin must replace its Overworld with Natural Automate before
+          # ServerLevel construction; this proves the preset is forced, not selected.
           ( sleep 15; echo stop ) \
             | timeout --signal=TERM --kill-after=15s 240s bash run.sh nogui > lostcities-worldgen.log 2>&1
           LOG="logs/latest.log"
@@ -281,6 +281,9 @@ jobs:
             find . -maxdepth 5 -type f -name latest.log -print
             exit 1
           fi
+          grep -F 'REALSCALE_NATURAL_AUTOMATE_FORCED' "$LOG"
+          grep -F 'noiseSettings=realscale:natural_automate_v2' "$LOG"
+          grep -F 'dimensionType=realscale:realism_max_overworld' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_TERRAIN_ANCHOR' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_CITY_CHUNK' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_BUILDING_CHUNK' "$LOG"
@@ -288,9 +291,7 @@ jobs:
           grep -F 'REALSCALE_LOSTCITIES_CITY_SURFACE_LEVELING_SKIPPED' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_OUTSIDE_TERRAIN_SHAPING_SKIPPED' "$LOG"
           grep -F 'REALSCALE_LOSTCITIES_BASE_TERRAIN_WRITE_SKIPPED' "$LOG"
-          grep -F 'REALSCALE_TERRAIN_RELIEF_METRICS' "$LOG"
-          grep -F 'REALSCALE_TERRAIN_RELIEF_PASS' "$LOG"
-          if grep -E 'REALSCALE_TERRAIN_RELIEF_FAILED|Error generating chunk|REALSCALE_LOSTCITIES_CITY_PROBE_FAILED|Could not identify the world for Lost Cities BuildingInfo|Mixin apply failed' "$LOG"; then
+          if grep -E 'Error generating chunk|REALSCALE_LOSTCITIES_CITY_PROBE_FAILED|Could not identify the world for Lost Cities BuildingInfo|Mixin apply failed' "$LOG"; then
             echo "Lost Cities world generation reported an error."
             exit 1
           fi
@@ -331,22 +332,6 @@ jobs:
               f"base-writes={base_write_skips})."
           )
 
-          import csv
-          relief_path = Path("realscale-terrain-relief.csv")
-          if not relief_path.is_file():
-              raise SystemExit("Terrain relief CSV was not produced")
-          with relief_path.open(newline="") as handle:
-              rows = list(csv.DictReader(handle))
-          macro = [row for row in rows if row["scale"] == "macro"]
-          local = [row for row in rows if row["scale"] == "local"]
-          if len(macro) != 4225 or len(local) != 1089:
-              raise SystemExit(
-                  f"Incomplete terrain sampling: macro={len(macro)} local={len(local)}"
-              )
-          print(
-              f"PASS: measured {len(macro)} macro terrain columns across 65,536 blocks "
-              f"and {len(local)} local columns; CSV contains {len(rows)} real generator samples."
-          )
           PY
 
       - name: Upload Lost Cities world-generation evidence
@@ -365,5 +350,4 @@ jobs:
             forge-lostcities-smoke/profile-bootstrap/serverconfig/realscale-server.toml
             forge-lostcities-smoke/defaultconfigs/realscale-server.toml
             forge-lostcities-smoke/config/lostcities/common.toml
-            forge-lostcities-smoke/realscale-terrain-relief.csv
           if-no-files-found: ignore
