@@ -112,10 +112,20 @@ public abstract class ForceNaturalAutomateWorldgenMixin {
 
         RegistryAccess.Frozen forcedDimensionLayer =
                 new RegistryAccess.ImmutableRegistryAccess(List.of(forcedStems)).freeze();
+        RegistryAccess.Frozen existingReloadableLayer =
+                this.registries.getLayer(RegistryLayer.RELOADABLE);
 
+        // replaceFrom replaces every layer from DIMENSIONS onward. Pass the
+        // original RELOADABLE layer explicitly so recipes, functions, and
+        // other data-driven registries remain intact.
         this.registries = this.registries.replaceFrom(
                 RegistryLayer.DIMENSIONS,
-                forcedDimensionLayer);
+                forcedDimensionLayer,
+                existingReloadableLayer);
+        if (this.registries.getLayer(RegistryLayer.RELOADABLE) != existingReloadableLayer) {
+            throw new IllegalStateException(
+                    "Natural Automate installation unexpectedly changed the RELOADABLE registry layer.");
+        }
 
         Registry<LevelStem> verifiedStems = this.registries.compositeAccess()
                 .registryOrThrow(Registries.LEVEL_STEM);
