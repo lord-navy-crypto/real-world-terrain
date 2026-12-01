@@ -45,7 +45,17 @@ public record GrandOverworldCaverns(DensityFunction base, DensityFunction warp,
         return RealScaleDomainComposition.compose(original,tiny,strength);
     }
 
-    @Override public double compute(DensityFunction.FunctionContext ctx) {
+    private static final boolean AUTHORITY_TEST = Boolean.getBoolean("realscale.lostcities.test");
+    private static final java.util.concurrent.atomic.AtomicBoolean AUTHORITY_LOGGED =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
+    @Override
+    public double compute(DensityFunction.FunctionContext ctx) {
+        if (AUTHORITY_TEST && galleryV2 && !AUTHORITY_LOGGED.get()
+                && AUTHORITY_LOGGED.compareAndSet(false, true)) {
+            org.apache.logging.log4j.LogManager.getLogger("RealScale/TerrainAuthority").info(
+                    "REALSCALE_CUSTOM_FINAL_DENSITY_EXECUTED x={} y={} z={}", ctx.blockX(), ctx.blockY(), ctx.blockZ());
+        }
         if(!DensityPerfSampler.ENABLED)
             return galleryV2?computeExpanded(ctx):computeUnprofiled(ctx);
         long start=DensityPerfSampler.begin(DensityPerfSampler.Stage.OVERWORLD_CAVE);

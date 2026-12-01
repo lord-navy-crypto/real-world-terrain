@@ -194,8 +194,17 @@ public final class TerrainArchetypeDensity implements DensityFunction.SimpleFunc
     private static final KeyDispatchDataCodec<TerrainArchetypeDensity> DISPATCH =
             KeyDispatchDataCodec.of(MAP_CODEC);
 
+    private static final boolean AUTHORITY_TEST = Boolean.getBoolean("realscale.lostcities.test");
+    private static final java.util.concurrent.atomic.AtomicBoolean AUTHORITY_LOGGED =
+            new java.util.concurrent.atomic.AtomicBoolean();
+
     @Override
     public double compute(DensityFunction.FunctionContext ctx) {
+        if (AUTHORITY_TEST && "natural_automate".equals(family) && !AUTHORITY_LOGGED.get()
+                && AUTHORITY_LOGGED.compareAndSet(false, true)) {
+            org.apache.logging.log4j.LogManager.getLogger("RealScale/TerrainAuthority").info(
+                    "REALSCALE_CUSTOM_NATURAL_ARCHETYPE_EXECUTED x={} y={} z={}", ctx.blockX(), ctx.blockY(), ctx.blockZ());
+        }
         if(!DensityPerfSampler.ENABLED)return computeUnprofiled(ctx);
         long started=DensityPerfSampler.begin(DensityPerfSampler.Stage.TERRAIN_ARCHETYPE);
         try{return computeUnprofiled(ctx);}

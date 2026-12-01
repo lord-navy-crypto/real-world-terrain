@@ -5,6 +5,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.world.level.WorldGenLevel;
+import org.realscale.neoforge.RealScaleTerrainAuthority;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -15,10 +16,10 @@ import org.apache.logging.log4j.Logger;
  * profile groundLevel is a fixed world-space datum (commonly Y=71). On a
  * RealScale world this can make the city terrain pass flatten an entire
  * mountain down to the stock datum. We move the profile datum so that the
- * resulting city ground is anchored to Lost Cities' own cached terrain sample.
+ * resulting city ground is anchored to RealScale's live seed-bound generator.
  *
  * All access is reflective so RealScale remains loadable without Lost Cities.
- * Any unsupported API shape safely falls back to unmodified Lost Cities.
+ * A recognized RealScale Overworld never falls back to a Lost Cities profile datum.
  */
 public final class LostCitiesTerrainAnchor {
     private static final Logger LOGGER = LogManager.getLogger("RealScale/LostCitiesCompat");
@@ -48,33 +49,39 @@ public final class LostCitiesTerrainAnchor {
         }
 
         int resolvedGroundLevel = originalGroundLevel;
+        boolean authoritativeOverworld = false;
         Class<?> type = buildingInfo.getClass();
         try {
             Object provider = readField(type, buildingInfo, "provider");
             Object worldObject = invoke(provider, "getWorld");
             if (provider != null && worldObject instanceof WorldGenLevel world
                     && isRealScaleOverworld(world)) {
+                authoritativeOverworld = true;
                 Object coord = readField(type, buildingInfo, "coord");
                 Object multiPos = readField(type, buildingInfo, "multiBuildingPos");
                 int cityLevel = readIntField(type, buildingInfo, "cityLevel");
-                Integer surfaceY = sampleBuildingSurface(provider, coord, multiPos);
+                Integer surfaceY = sampleBuildingSurface(world, coord, multiPos);
 
-                if (surfaceY != null
-                        && surfaceY > world.getMinBuildHeight()
-                        && surfaceY < world.getMaxBuildHeight()) {
+                if (surfaceY == null || surfaceY < world.getMinBuildHeight()
+                        || surfaceY >= world.getMaxBuildHeight()) {
+                    throw new IllegalStateException("REALSCALE_TERRAIN_AUTHORITY_FAILED: invalid city anchor");
+                }
+                {
                     resolvedGroundLevel = computeGroundLevel(surfaceY, cityLevel);
                     if (Boolean.getBoolean("realscale.lostcities.test")
                             && TEST_ANCHOR_LOGS.incrementAndGet() <= 64) {
                         LOGGER.info(
-                                "REALSCALE_LOSTCITIES_TERRAIN_ANCHOR surfaceY={} cityGroundY={} cityLevel={}",
+                                "REALSCALE_LOSTCITIES_TERRAIN_ANCHOR surfaceY={} cityGroundY={} cityLevel={} source=RealScaleTerrainAuthority",
                                 surfaceY, resolvedGroundLevel + cityLevel * LOST_CITIES_FLOOR_HEIGHT,
                                 cityLevel);
                     }
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            LOGGER.warn("Could not sample RealScale terrain for Lost Cities ground level; preserving profile datum",
-                    exception);
+            if (authoritativeOverworld) {
+                throw new IllegalStateException("REALSCALE_TERRAIN_AUTHORITY_FAILED: refusing Lost Cities height fallback", exception);
+            }
+            LOGGER.warn("Could not resolve non-RealScale Lost Cities ground level", exception);
         }
 
         try {
@@ -375,11 +382,11 @@ public final class LostCitiesTerrainAnchor {
         BRIDGE_GROUND_LEVEL.remove();
     }
 
-    private static Integer sampleBuildingSurface(Object provider, Object coord, Object multiPos)
+    private static Integer sampleBuildingSurface(WorldGenLevel world, Object coord, Object multiPos)
             throws ReflectiveOperationException {
         boolean isMulti = Boolean.TRUE.equals(invoke(multiPos, "isMulti"));
         if (!isMulti) {
-            return sampleSurface(provider, coord);
+            return sampleSurface(world, coord);
         }
 
         int offsetX = ((Number) invoke(multiPos, "x")).intValue();
@@ -387,7 +394,7 @@ public final class LostCitiesTerrainAnchor {
         int width = ((Number) invoke(multiPos, "w")).intValue();
         int depth = ((Number) invoke(multiPos, "h")).intValue();
         if (width <= 0 || depth <= 0 || (long) width * depth > MAX_MULTI_BUILDING_CHUNKS) {
-            return sampleSurface(provider, invoke(coord, "offset", -offsetX, -offsetZ));
+            return sampleSurface(world, invoke(coord, "offset", -offsetX, -offsetZ));
         }
 
         Object topLeft = invoke(coord, "offset", -offsetX, -offsetZ);
@@ -396,7 +403,7 @@ public final class LostCitiesTerrainAnchor {
         for (int dx = 0; dx < width; dx++) {
             for (int dz = 0; dz < depth; dz++) {
                 Object sampleCoord = invoke(topLeft, "offset", dx, dz);
-                Integer height = sampleSurface(provider, sampleCoord);
+                Integer height = sampleSurface(world, sampleCoord);
                 if (height == null) {
                     return null;
                 }
@@ -407,11 +414,11 @@ public final class LostCitiesTerrainAnchor {
         return samples == 0 ? null : (int) Math.round((double) sum / samples);
     }
 
-    private static Integer sampleSurface(Object provider, Object coord)
+    private static Integer sampleSurface(WorldGenLevel world, Object coord)
             throws ReflectiveOperationException {
-        Object heightmap = invoke(provider, "getHeightmap", coord);
-        Object height = invoke(heightmap, "getHeight");
-        return height instanceof Number number ? number.intValue() : null;
+        int chunkX = ((Number) invoke(coord, "chunkX")).intValue();
+        int chunkZ = ((Number) invoke(coord, "chunkZ")).intValue();
+        return RealScaleTerrainAuthority.surfaceY(world.getLevel(), chunkX * 16 + 8, chunkZ * 16 + 8);
     }
 
     private static Object readField(Class<?> type, Object instance, String name)
