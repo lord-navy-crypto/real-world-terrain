@@ -52,17 +52,41 @@ def start_worldgen_jfr(pid):
 
 
 def dump_worldgen_jfr(root,pid):
+    """Best-effort profiling only; never fail terrain QA if JFR cannot dump."""
     recording=root/"build"/"realscale_worldgen_cpu.jfr"
     recording.parent.mkdir(parents=True,exist_ok=True)
-    result=subprocess.run(
-        ["jcmd",pid,"JFR.dump","name=realscale_worldgen",
-         "filename="+str(recording)],
-        capture_output=True,text=True,timeout=45,check=True)
+    try:
+        result=subprocess.run(
+            ["jcmd",pid,"JFR.dump","name=realscale_worldgen",
+             "filename="+str(recording)],
+            capture_output=True,text=True,timeout=45,check=False)
+    except (OSError,subprocess.SubprocessError) as exc:
+        print("REALSCALE_JFR_DUMP_UNAVAILABLE:",repr(exc),flush=True)
+        return False
+    if result.returncode!=0:
+        print("REALSCALE_JFR_DUMP_UNAVAILABLE:",
+              "pid=",pid,"exit=",result.returncode,
+              "stdout=",result.stdout.strip()[-1200:],
+              "stderr=",result.stderr.strip()[-1200:],flush=True)
+        return False
+    if not recording.is_file() or recording.stat().st_size==0:
+        print("REALSCALE_JFR_DUMP_UNAVAILABLE:",
+              "jcmd reported success but no non-empty recording was written",
+              flush=True)
+        return False
     print("REALSCALE_JFR_DUMP:",recording,
           "bytes=",recording.stat().st_size,flush=True)
     print("REALSCALE_JFR_CAPTURE_MESSAGE:",result.stdout.strip(),flush=True)
-    subprocess.run(["jcmd",pid,"JFR.stop","name=realscale_worldgen"],
-                   capture_output=True,text=True,timeout=30,check=True)
+    try:
+        stopped=subprocess.run(
+            ["jcmd",pid,"JFR.stop","name=realscale_worldgen"],
+            capture_output=True,text=True,timeout=30,check=False)
+        if stopped.returncode!=0:
+            print("REALSCALE_JFR_STOP_WARNING:",
+                  stopped.stderr.strip()[-1200:],flush=True)
+    except (OSError,subprocess.SubprocessError) as exc:
+        print("REALSCALE_JFR_STOP_WARNING:",repr(exc),flush=True)
+    return True
 
 
 def capture_worldgen_thread_diagnostics(root,profile,pid):
