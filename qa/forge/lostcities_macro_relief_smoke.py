@@ -544,10 +544,10 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
     print("MOUNTAIN_COARSE_GRID_4096M", " ".join(coarse_rows), sep="\n", flush=True)
     print("VALLEY_GRID_512M", " ".join(valley_rows), sep="\n", flush=True)
     compact = {k: v for k, v in report.items() if k not in (
-        "mountain_fine_grid_512m", "mountain_coarse_grid_1024m", "valley_grid_512m"
+        "mountain_fine_grid_512m", "mountain_coarse_grid_4096m", "valley_grid_512m"
     )}
     compact["mountain_fine_metrics"] = report["mountain_fine_grid_512m"]["metrics"]
-    compact["mountain_coarse_metrics"] = report["mountain_coarse_grid_1024m"]["metrics"]
+    compact["mountain_coarse_metrics"] = report["mountain_coarse_grid_4096m"]["metrics"]
     compact["valley_metrics"] = report["valley_grid_512m"]["metrics"]
     print("REALSCALE_MACRO_RELIEF_REPORT " + json.dumps(compact, sort_keys=True), flush=True)
     print("REALSCALE_MACRO_RELIEF_REPORT_FILE", report_path, flush=True)
