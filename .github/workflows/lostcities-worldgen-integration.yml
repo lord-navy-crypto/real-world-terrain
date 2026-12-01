@@ -351,3 +351,12 @@ jobs:
             forge-lostcities-smoke/defaultconfigs/realscale-server.toml
             forge-lostcities-smoke/config/lostcities/common.toml
           if-no-files-found: ignore
+
+      - name: Upload verified RealScale Forge JAR
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RealScale-Forge-1.20.1-LostCities-Verified
+          path: forge/build/libs/RealScale-Forge-1.20.1-*.jar
+          if-no-files-found: error
+          retention-days: 30
