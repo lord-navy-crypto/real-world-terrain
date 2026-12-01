@@ -438,7 +438,7 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
 
     coarse_valley_cells = {
         key for key, height in coarse.items()
-        if height >= 40 and coarse_tpi.get(key, 999) <= -18
+        if height >= 65 and coarse_tpi.get(key, 999) <= -18
     }
     coarse_valley_components = connected_components(coarse_valley_cells)
 
