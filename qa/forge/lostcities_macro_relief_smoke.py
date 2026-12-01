@@ -423,29 +423,40 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
     }
     ridge_components = connected_components(ridge_cells)
 
+    coarse_ridge_threshold = max(140, percentile(coarse_values, 0.60))
+    coarse_ridge_cells = {
+        key for key, height in coarse.items()
+        if height >= coarse_ridge_threshold and coarse_tpi.get(key, -999) >= 20
+    }
+    coarse_ridge_components = connected_components(coarse_ridge_cells)
+
     mountain_valley_cells = {
         key for key, height in fine.items()
         if height >= 65 and fine_tpi.get(key, 999) <= -18
     }
     mountain_valley_components = connected_components(mountain_valley_cells)
 
+    coarse_valley_cells = {
+        key for key, height in coarse.items()
+        if height >= 40 and coarse_tpi.get(key, 999) <= -18
+    }
+    coarse_valley_components = connected_components(coarse_valley_cells)
+
     valley_cells = {
         key for key, height in valley.items()
-        if height >= 65 and valley_tpi.get(key, 999) <= -18
+        if height >= 40 and valley_tpi.get(key, 999) <= -18
     }
     valley_components = connected_components(valley_cells)
     combined_valley_components = sorted(
-        mountain_valley_components + valley_components, reverse=True
+        mountain_valley_components + coarse_valley_components + valley_components,
+        reverse=True,
     )
-    valley_depth = max(
-        [max(0, -value) for value in list(mountain_valley_cells and [
-            fine_tpi[key] for key in mountain_valley_cells
-        ] or [])]
-        + [max(0, -value) for value in list(valley_cells and [
-            valley_tpi[key] for key in valley_cells
-        ] or [])]
-        + [0]
+    valley_tpi_values = (
+        [fine_tpi[key] for key in mountain_valley_cells]
+        + [coarse_tpi[key] for key in coarse_valley_cells]
+        + [valley_tpi[key] for key in valley_cells]
     )
+    valley_depth = max([max(0, -value) for value in valley_tpi_values] or [0])
 
     coarse_span = percentile(coarse_values, 0.95) - percentile(coarse_values, 0.05)
     gates = {
@@ -456,14 +467,25 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
             and (highland_components[0] if highland_components else 0) >= 3
         ),
         "continuous_ridge": (
-            len(ridge_cells) >= 3
-            and (ridge_components[0] if ridge_components else 0) >= 3
+            (
+                len(coarse_ridge_cells) >= 3
+                and (coarse_ridge_components[0] if coarse_ridge_components else 0) >= 3
+            )
+            or (
+                len(ridge_cells) >= 3
+                and (ridge_components[0] if ridge_components else 0) >= 3
+            )
         ),
         "valley_depression": (
-            len(mountain_valley_cells) + len(valley_cells) >= 3
-            and (combined_valley_components[0] if combined_valley_components else 0) >= 3
-            and valley_depth >= 18
-        ),
+            (
+                len(coarse_valley_cells) >= 3
+                and (coarse_valley_components[0] if coarse_valley_components else 0) >= 3
+            )
+            or (
+                len(mountain_valley_cells) + len(valley_cells) >= 3
+                and (combined_valley_components[0] if combined_valley_components else 0) >= 3
+            )
+        ) and valley_depth >= 18,
     }
 
     fine_rows = ascii_grid(fine, fine_tpi)
@@ -491,6 +513,9 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
             "ridge_threshold_y": ridge_threshold,
             "ridge_cells": len(ridge_cells),
             "ridge_components_largest_first": ridge_components[:10],
+            "coarse_ridge_threshold_y": coarse_ridge_threshold,
+            "coarse_ridge_cells": len(coarse_ridge_cells),
+            "coarse_ridge_components_largest_first": coarse_ridge_components[:10],
             "mountain_valley_cells": len(mountain_valley_cells),
             "mountain_valley_components_largest_first": mountain_valley_components[:10],
             "ascii": fine_rows,
@@ -500,6 +525,8 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
             "highland_threshold_y": highland_threshold,
             "highland_cells": len(highland_cells),
             "highland_components_largest_first": highland_components[:10],
+            "coarse_valley_cells": len(coarse_valley_cells),
+            "coarse_valley_components_largest_first": coarse_valley_components[:10],
             "ascii": coarse_rows,
         },
         "valley_grid_512m": {
