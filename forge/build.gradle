@@ -1,6 +1,23 @@
+buildscript {
+    repositories {
+        maven {
+            url = 'https://repo.spongepowered.org/repository/maven-public/'
+        }
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7.38'
+    }
+}
+
 plugins {
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
     id 'eclipse'
+}
+
+apply plugin: 'org.spongepowered.mixin'
+
+mixin {
+    add sourceSets.main, 'realscale.refmap.json'
 }
 
 group = 'org.realscale'
@@ -66,6 +83,7 @@ dependencies {
 
     // Forge supplies Mixin at runtime. Compile against it, but do not bundle it.
     compileOnly 'org.spongepowered:mixin:0.8.5'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
