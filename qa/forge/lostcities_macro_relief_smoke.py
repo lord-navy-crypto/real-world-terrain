@@ -295,7 +295,11 @@ def read_saved_samples(workspace: Path, world_name: str, points: list[tuple[int,
     for region in regions:
         if region.stat().st_size <= 8192:
             continue
-        for chunk in iter_region_chunks(region):
+        for root in iter_region_chunks(region):
+            # Minecraft 1.20.1 stores chunk coordinates and heightmaps under
+            # the legacy Level compound. Newer Anvil versions moved them to
+            # the root. Normalize both layouts before auditing saved terrain.
+            chunk = root.get("Level", root)
             key = (chunk.get("xPos"), chunk.get("zPos"))
             if key not in targets:
                 continue
