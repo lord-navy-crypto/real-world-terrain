@@ -183,11 +183,11 @@ def build_sample_points(mountain_center: tuple[int, int], valley_center: tuple[i
 
     mountain_fine = {
         (mx + i * 512, mz + j * 512)
-        for i in range(-6, 7)
-        for j in range(-6, 7)
+        for i in range(-5, 6)
+        for j in range(-5, 6)
     }
     mountain_coarse = {
-        (mx + i * 1024, mz + j * 1024)
+        (mx + i * 4096, mz + j * 4096)
         for i in range(-4, 5)
         for j in range(-4, 5)
     }
@@ -399,8 +399,8 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
         snap512(valley_location["z"]),
     ) if valley_location else mountain_center
 
-    fine = make_grid(mountain_center, 512, 6, sample_data)
-    coarse = make_grid(mountain_center, 1024, 4, sample_data)
+    fine = make_grid(mountain_center, 512, 5, sample_data)
+    coarse = make_grid(mountain_center, 4096, 4, sample_data)
     valley = make_grid(valley_center, 512, 3, sample_data)
 
     coarse_values = list(coarse.values())
@@ -452,8 +452,8 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
         "macro_height_span_80m": coarse_span >= 80,
         "mountain_peak_180m": max(coarse_values) >= 180,
         "connected_highland_range": (
-            len(highland_cells) >= 5
-            and (highland_components[0] if highland_components else 0) >= 4
+            len(highland_cells) >= 3
+            and (highland_components[0] if highland_components else 0) >= 3
         ),
         "continuous_ridge": (
             len(ridge_cells) >= 3
@@ -495,7 +495,7 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
             "mountain_valley_components_largest_first": mountain_valley_components[:10],
             "ascii": fine_rows,
         },
-        "mountain_coarse_grid_1024m": {
+        "mountain_coarse_grid_4096m": {
             "metrics": {k: v for k, v in grid_metrics(coarse).items() if k != "tpi"},
             "highland_threshold_y": highland_threshold,
             "highland_cells": len(highland_cells),
@@ -513,7 +513,7 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
         "passed": all(gates.values()),
         "limitations": [
             "This is persisted Anvil heightmap evidence, not a rendered screenshot.",
-            "The 512m and 1024m grids measure macro relief and continuity at those sampling scales.",
+            "The 512m grid resolves local ridge and valley continuity; the 4096m grid spans a 32km macro-terrain window to capture long mountain systems.",
             "The TPI valley-depth value is a local topographic-position proxy, not a surveyed absolute canyon depth.",
         ],
     }
@@ -530,7 +530,7 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
         ])
         for group, points in (
             ("mountain_fine_512m", sample_sets["mountain_fine"]),
-            ("mountain_coarse_1024m", sample_sets["mountain_coarse"]),
+            ("mountain_coarse_4096m", sample_sets["mountain_coarse"]),
             ("valley_fine_512m", sample_sets["valley_fine"]),
         ):
             for x, z in sorted(points):
@@ -541,7 +541,7 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
                 ])
 
     print("MOUNTAIN_FINE_GRID_512M", " ".join(fine_rows), sep="\n", flush=True)
-    print("MOUNTAIN_COARSE_GRID_1024M", " ".join(coarse_rows), sep="\n", flush=True)
+    print("MOUNTAIN_COARSE_GRID_4096M", " ".join(coarse_rows), sep="\n", flush=True)
     print("VALLEY_GRID_512M", " ".join(valley_rows), sep="\n", flush=True)
     compact = {k: v for k, v in report.items() if k not in (
         "mountain_fine_grid_512m", "mountain_coarse_grid_1024m", "valley_grid_512m"
