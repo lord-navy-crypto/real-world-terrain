@@ -6,12 +6,14 @@ on:
       - feature/deceasedcraft-lostcities-compat
     paths:
       - "forge/**"
+      - "qa/forge/**"
       - ".github/workflows/lostcities-worldgen-integration.yml"
   pull_request:
     branches:
       - feature/forge-1.20.1-port
     paths:
       - "forge/**"
+      - "qa/forge/**"
       - ".github/workflows/lostcities-worldgen-integration.yml"
   workflow_dispatch:
 
@@ -259,80 +261,26 @@ jobs:
           view-distance=2
           simulation-distance=2
           spawn-protection=0
-          max-tick-time=120000
+          max-tick-time=600000
+          server-ip=127.0.0.1
+          enable-rcon=true
+          rcon.password=realscale-ci-macro-20261201
+          rcon.port=25575
           motd=RealScale x Lost Cities worldgen smoke
           EOF
 
-      - name: Generate and verify actual RealScale city chunks
+      - name: Generate cities and audit saved macro-scale terrain relief
         working-directory: forge-lostcities-smoke
-        timeout-minutes: 8
+        timeout-minutes: 18
         env:
           JAVA_TOOL_OPTIONS: "-Drealscale.lostcities.test=true"
+          REALSCALE_RCON_PASSWORD: "realscale-ci-macro-20261201"
+          REALSCALE_RCON_PORT: "25575"
+          REALSCALE_WORLD_NAME: "lostcities-worldgen-smoke"
+          REALSCALE_WORLD_SEED: "41820731"
         run: |
           set -euo pipefail
-          # The world is deliberately created with vanilla level-type. The
-          # server mixin must replace its Overworld with Natural Automate before
-          # ServerLevel construction; this proves the preset is forced, not selected.
-          ( sleep 15; echo stop ) \
-            | timeout --signal=TERM --kill-after=15s 240s bash run.sh nogui > lostcities-worldgen.log 2>&1
-          LOG="logs/latest.log"
-          if [[ ! -s "$LOG" ]]; then
-            echo "Expected Forge log at $LOG was not found. Available latest.log files:"
-            find . -maxdepth 5 -type f -name latest.log -print
-            exit 1
-          fi
-          grep -F 'REALSCALE_NATURAL_AUTOMATE_FORCED' "$LOG"
-          grep -F 'noiseSettings=realscale:natural_automate_v2' "$LOG"
-          grep -F 'dimensionType=realscale:realism_max_overworld' "$LOG"
-          grep -F 'REALSCALE_LOSTCITIES_TERRAIN_ANCHOR' "$LOG"
-          grep -F 'REALSCALE_LOSTCITIES_CITY_CHUNK' "$LOG"
-          grep -F 'REALSCALE_LOSTCITIES_BUILDING_CHUNK' "$LOG"
-          grep -F 'REALSCALE_LOSTCITIES_STRUCTURE_ONLY_ENABLED' "$LOG"
-          grep -F 'REALSCALE_LOSTCITIES_CITY_SURFACE_LEVELING_SKIPPED' "$LOG"
-          grep -F 'REALSCALE_LOSTCITIES_OUTSIDE_TERRAIN_SHAPING_SKIPPED' "$LOG"
-          grep -F 'REALSCALE_LOSTCITIES_BASE_TERRAIN_WRITE_SKIPPED' "$LOG"
-          if grep -E 'Error generating chunk|REALSCALE_LOSTCITIES_CITY_PROBE_FAILED|Could not identify the world for Lost Cities BuildingInfo|Mixin apply failed' "$LOG"; then
-            echo "Lost Cities world generation reported an error."
-            exit 1
-          fi
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-
-          log = Path("logs/latest.log").read_text(errors="replace")
-          anchors = re.findall(
-              r"REALSCALE_LOSTCITIES_TERRAIN_ANCHOR surfaceY=(-?\d+) cityGroundY=(-?\d+)",
-              log,
-          )
-          if not anchors:
-              raise SystemExit("No RealScale/Lost Cities terrain anchor samples were recorded")
-          mismatches = [(surface, ground) for surface, ground in anchors if surface != ground]
-          if mismatches:
-              raise SystemExit(f"Terrain anchor mismatch samples: {mismatches[:8]}")
-          city_chunks = len(re.findall(r"REALSCALE_LOSTCITIES_CITY_CHUNK", log))
-          building_chunks = len(re.findall(r"REALSCALE_LOSTCITIES_BUILDING_CHUNK", log))
-          structure_only = len(re.findall(r"REALSCALE_LOSTCITIES_STRUCTURE_ONLY_ENABLED", log))
-          leveling_skips = len(re.findall(r"REALSCALE_LOSTCITIES_CITY_SURFACE_LEVELING_SKIPPED", log))
-          outside_shape_skips = len(re.findall(r"REALSCALE_LOSTCITIES_OUTSIDE_TERRAIN_SHAPING_SKIPPED", log))
-          base_write_skips = len(re.findall(r"REALSCALE_LOSTCITIES_BASE_TERRAIN_WRITE_SKIPPED", log))
-          if city_chunks < 1 or building_chunks < 1:
-              raise SystemExit(
-                  f"Insufficient city evidence: city_chunks={city_chunks}, building_chunks={building_chunks}"
-              )
-          if min(structure_only, leveling_skips, outside_shape_skips, base_write_skips) < 1:
-              raise SystemExit(
-                  "Structure-only terrain preservation did not execute: "
-                  f"enabled={structure_only}, leveling={leveling_skips}, "
-                  f"outside_shape={outside_shape_skips}, base_writes={base_write_skips}"
-              )
-          print(
-              f"PASS: {len(anchors)} terrain anchors, {city_chunks} city-chunk samples, "
-              f"{building_chunks} building-chunk samples; structure-only mode preserved "
-              f"RealScale terrain (leveling={leveling_skips}, outside-shape={outside_shape_skips}, "
-              f"base-writes={base_write_skips})."
-          )
-
-          PY
+          python3 ../qa/forge/lostcities_macro_relief_smoke.py
 
       - name: Upload Lost Cities world-generation evidence
         if: always()
@@ -342,7 +290,11 @@ jobs:
           path: |
             forge-lostcities-smoke/installer.log
             forge-lostcities-smoke/bootstrap.log
-            forge-lostcities-smoke/lostcities-worldgen.log
+            forge-lostcities-smoke/lostcities-macro-relief-server.log
+            forge-lostcities-smoke/lostcities-macro-relief-report.json
+            forge-lostcities-smoke/lostcities-macro-relief-grid.csv
+            forge-lostcities-smoke/lostcities-worldgen-smoke/level.dat
+            forge-lostcities-smoke/lostcities-worldgen-smoke/region/*.mca
             forge-lostcities-smoke/logs/
             forge-lostcities-smoke/config/lostcities/profiles/realscale_ci.json
             forge-lostcities-smoke/defaultconfigs/lostcities-server.toml
