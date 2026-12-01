@@ -152,49 +152,69 @@ def connect_rcon(proc: subprocess.Popen) -> Rcon:
     raise RuntimeError("Could not connect to Minecraft RCON: " + repr(last_error))
 
 
-def locate_biome(rcon: Rcon, origin: tuple[int, int], candidates: list[str]):
-    ox, oz = origin
-    for biome in candidates:
-        command = (
-            f"execute in minecraft:overworld positioned {ox} 128 {oz} "
-            f"run locate biome {biome}"
-        )
-        try:
-            response = rcon.send(command)
-        except RuntimeError as exc:
-            print("BIOME_LOCATE_REJECTED", biome, repr(exc), flush=True)
-            continue
-        match = re.search(r"\[\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*\]", response)
-        if match:
-            x, _y, z = map(int, match.groups())
-            print("BIOME_LOCATED", biome, "at", x, z, flush=True)
-            return {"biome": biome, "x": x, "z": z, "response": response}
-        print("BIOME_NOT_FOUND", biome, response[:240], flush=True)
-    return None
+def sample_base_height(rcon: Rcon, x: int, z: int) -> int:
+    """Bounded one-column generator query; not persisted terrain evidence."""
+    previous = rcon.sock.gettimeout()
+    rcon.sock.settimeout(45)
+    try:
+        reply = rcon.send(f"realscale_macro_height {x + 8} {z + 8}")
+    finally:
+        rcon.sock.settimeout(previous)
+    match = re.search(r"REALSCALE_MACRO_BASE_HEIGHT x=(-?\d+) z=(-?\d+) y=(-?\d+)", reply)
+    if not match:
+        raise RuntimeError("Missing generator height response at " + repr((x, z)) + ": " + reply)
+    px, pz, y = map(int, match.groups())
+    if (px, pz) != (x + 8, z + 8) or not MIN_Y <= y < MIN_Y + WORLD_HEIGHT:
+        raise RuntimeError("Invalid generator height response: " + reply)
+    return y
+
+
+def select_sample_centers(rcon: Rcon):
+    # Predetermined 32 km window, independent of biome IDs and their search cost.
+    origin = (0, 0)
+    coarse = {(i, j): sample_base_height(rcon, i * 4096, j * 4096)
+              for i in range(-4, 5) for j in range(-4, 5)}
+    tpi = topographic_position(coarse)
+    interior = [k for k in tpi if abs(k[0]) < 4 and abs(k[1]) < 4]
+    if not interior:
+        raise RuntimeError("No interior prescan points")
+    peak = max(interior, key=lambda k: (coarse[k], tpi[k]))
+    inland = [k for k in interior if coarse[k] >= SEA_LEVEL + 2 and k != peak]
+    # A missing inland valley is NOT silently accepted: use the lowest TPI
+    # candidate, then let the persisted-terrain gates decide the result.
+    low = min(inland or [k for k in interior if k != peak],
+              key=lambda k: (tpi[k], coarse[k]))
+    def location(k):
+        return {"x": k[0] * 4096, "z": k[1] * 4096,
+                "base_y": coarse[k], "tpi": tpi[k],
+                "source": "generator_prescan_only"}
+    base = {(i * 4096, j * 4096): h for (i, j), h in coarse.items()}
+    return origin, location(peak), location(low), base
 
 
 def snap512(value: int) -> int:
     return math.floor(value / 512) * 512
 
 
-def build_sample_points(mountain_center: tuple[int, int], valley_center: tuple[int, int]):
+def build_sample_points(mountain_center: tuple[int, int], valley_center: tuple[int, int], macro_center=(0, 0)):
     mx, mz = map(snap512, mountain_center)
     vx, vz = map(snap512, valley_center)
+    cx, cz = macro_center
 
     mountain_fine = {
         (mx + i * 512, mz + j * 512)
-        for i in range(-5, 6)
-        for j in range(-5, 6)
+        for i in range(-2, 3)
+        for j in range(-2, 3)
     }
     mountain_coarse = {
-        (mx + i * 4096, mz + j * 4096)
+        (cx + i * 4096, cz + j * 4096)
         for i in range(-4, 5)
         for j in range(-4, 5)
     }
     valley_fine = {
         (vx + i * 512, vz + j * 512)
-        for i in range(-3, 4)
-        for j in range(-3, 4)
+        for i in range(-2, 3)
+        for j in range(-2, 3)
     }
     points = sorted(mountain_fine | mountain_coarse | valley_fine)
     if len(points) > 256:
@@ -213,7 +233,12 @@ def await_chunk_loaded(rcon: Rcon, block_x: int, block_z: int) -> None:
         f"execute in minecraft:overworld if loaded {block_x} 128 {block_z} run seed"
     )
     while time.monotonic() < deadline:
-        response = rcon.send(command)
+        previous = rcon.sock.gettimeout()
+        rcon.sock.settimeout(min(previous, max(0.1, deadline - time.monotonic())))
+        try:
+            response = rcon.send(command)
+        finally:
+            rcon.sock.settimeout(previous)
         if "Seed:" in response:
             return
         time.sleep(0.5)
@@ -229,11 +254,11 @@ def generate_sample_chunks(rcon: Rcon, points: list[tuple[int, int]]) -> None:
         block_x, block_z = x + 8, z + 8
         rcon.send(f"forceload add {block_x} {block_z}")
         await_chunk_loaded(rcon, block_x, block_z)
+        if index % 8 == 0:
+            rcon.send("save-all flush")
         rcon.send(f"forceload remove {block_x} {block_z}")
         if index % 10 == 0 or index == total:
             print(f"MACRO_TERRAIN_CHUNK_PROGRESS {index}/{total}", flush=True)
-        if index % 40 == 0:
-            rcon.send("save-all flush")
     rcon.send("save-all flush")
     print("MACRO_TERRAIN_ALL_CHUNKS_REQUESTED", total, flush=True)
 
@@ -393,7 +418,7 @@ def ascii_grid(grid, tpi, highland=None):
 
 
 def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_data, regions: int,
-                       mountain_location, valley_location, seed: int):
+                       mountain_location, valley_location, seed: int, macro_center, base_heights):
     mountain_center = (
         snap512(mountain_location["x"]),
         snap512(mountain_location["z"]),
@@ -403,9 +428,9 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
         snap512(valley_location["z"]),
     ) if valley_location else mountain_center
 
-    fine = make_grid(mountain_center, 512, 5, sample_data)
-    coarse = make_grid(mountain_center, 4096, 4, sample_data)
-    valley = make_grid(valley_center, 512, 3, sample_data)
+    fine = make_grid(mountain_center, 512, 2, sample_data)
+    coarse = make_grid(macro_center, 4096, 4, sample_data)
+    valley = make_grid(valley_center, 512, 2, sample_data)
 
     coarse_values = list(coarse.values())
     fine_values = list(fine.values())
@@ -448,7 +473,7 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
 
     valley_cells = {
         key for key, height in valley.items()
-        if height >= 40 and valley_tpi.get(key, 999) <= -18
+        if height >= 65 and valley_tpi.get(key, 999) <= -18
     }
     valley_components = connected_components(valley_cells)
     combined_valley_components = sorted(
@@ -463,7 +488,13 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
     valley_depth = max([max(0, -value) for value in valley_tpi_values] or [0])
 
     coarse_span = percentile(coarse_values, 0.95) - percentile(coarse_values, 0.05)
+    # A building roof or other feature can raise OCEAN_FLOOR. Require the
+    # persisted center column to agree with the pre-feature generator at most
+    # sample sites, and retain individual deltas for audit. This is a proxy,
+    # not a second world with Lost Cities disabled.
+    deltas = [abs(sample_data[p]["center_y"] - base_heights[p]) for p in sample_sets["all"]]
     gates = {
+        "generator_to_saved_center_p90_within_24_blocks": percentile(deltas, 0.90) <= 24,
         "macro_height_span_80m": coarse_span >= 80,
         "mountain_peak_180m": max(coarse_values) >= 180,
         "connected_highland_range": (
@@ -512,6 +543,9 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
         "sampled_columns": sum(value["columns"] for value in sample_data.values()),
         "mountain_location": mountain_location,
         "valley_location": valley_location,
+        "macro_center": list(macro_center),
+        "generator_to_saved_center_abs_delta_p90": percentile(deltas, 0.90),
+        "generator_to_saved_center_abs_delta_max": max(deltas),
         "mountain_fine_grid_512m": {
             "metrics": {k: v for k, v in grid_metrics(fine).items() if k != "tpi"},
             "ridge_threshold_y": ridge_threshold,
@@ -544,7 +578,8 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
         "passed": all(gates.values()),
         "limitations": [
             "This is persisted Anvil heightmap evidence, not a rendered screenshot.",
-            "The 512m grid resolves local ridge and valley continuity; the 4096m grid spans a 32km macro-terrain window to capture long mountain systems.",
+            "The 512m and 4096m grids are sparse observations; connected sampled cells are proxies and do not prove continuity between sampled locations.",
+            "OCEAN_FLOOR can include structures; generator-to-saved deltas are reported, not a full Lost Cities-off A/B comparison.",
             "The TPI valley-depth value is a local topographic-position proxy, not a surveyed absolute canyon depth.",
         ],
     }
@@ -557,7 +592,7 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
         writer = csv.writer(stream)
         writer.writerow([
             "group", "x", "z", "chunk_x", "chunk_z", "median_ocean_floor_y",
-            "center_ocean_floor_y", "p05_y", "p95_y", "sampled_columns",
+            "center_ocean_floor_y", "p05_y", "p95_y", "sampled_columns", "generator_base_y", "saved_minus_base_y",
         ])
         for group, points in (
             ("mountain_fine_512m", sample_sets["mountain_fine"]),
@@ -569,6 +604,7 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
                 writer.writerow([
                     group, x, z, x // 16, z // 16, value["median_y"],
                     value["center_y"], value["p05_y"], value["p95_y"], value["columns"],
+                    base_heights[(x, z)], value["center_y"] - base_heights[(x, z)],
                 ])
 
     print("MOUNTAIN_FINE_GRID_512M", " ".join(fine_rows), sep="\n", flush=True)
@@ -663,38 +699,15 @@ def main() -> int:
         proc, reader, lines = start_server(workspace)
         rcon = connect_rcon(proc)
 
-        search_origin = (16384, 16384)
-        mountain_location = locate_biome(
-            rcon,
-            search_origin,
-            [
-                "realscale:rocky_alpine_meadow",
-                "realscale:montane_spruce_meadow",
-                "minecraft:jagged_peaks",
-                "minecraft:stony_peaks",
-            ],
-        )
-        mountain_center = (
-            (mountain_location["x"], mountain_location["z"])
-            if mountain_location else search_origin
-        )
-
-        valley_location = locate_biome(
-            rcon,
-            mountain_center,
-            [
-                "realscale:mountain_wetland",
-                "realscale:riverine_woodland",
-                "realscale:floodplain_margin",
-                "minecraft:river",
-            ],
-        )
-        valley_center = (
-            (valley_location["x"], valley_location["z"])
-            if valley_location else mountain_center
-        )
-
-        sample_sets = build_sample_points(mountain_center, valley_center)
+        macro_center, mountain_location, valley_location, base_heights = select_sample_centers(rcon)
+        mountain_center = (mountain_location["x"], mountain_location["z"])
+        valley_center = (valley_location["x"], valley_location["z"])
+        sample_sets = build_sample_points(mountain_center, valley_center, macro_center)
+        for x, z in sample_sets["all"]:
+            if (x, z) not in base_heights:
+                base_heights[(x, z)] = sample_base_height(rcon, x, z)
+        print("MACRO_TERRAIN_PRESCAN_COMPLETE", len(base_heights),
+              mountain_location, valley_location, flush=True)
         print(
             "MACRO_TERRAIN_SAMPLE_PLAN",
             json.dumps({
@@ -741,13 +754,10 @@ def main() -> int:
         raise run_error
 
     integration = verify_lostcities_logs(workspace)
-    mountain_location = mountain_location if "mountain_location" in locals() else None
-    valley_location = valley_location if "valley_location" in locals() else None
-    sample_sets = sample_sets if "sample_sets" in locals() else build_sample_points((16384, 16384), (16384, 16384))
     sample_data, region_count = read_saved_samples(workspace, world_name, sample_sets["all"])
     report = audit_macro_relief(
         workspace, world_name, sample_sets, sample_data, region_count,
-        mountain_location, valley_location, seed,
+        mountain_location, valley_location, seed, macro_center, base_heights,
     )
     report["lostcities_integration"] = integration
     report_path = workspace / "lostcities-macro-relief-report.json"
