@@ -1,5 +1,9 @@
 name: RealScale multi-seed 5-profile real terrain and cave quality QA
 on:
+  push:
+    branches:
+      - feature/deceasedcraft-lostcities-compat
+    paths: ['neoforge/**', 'qa/**', '.github/workflows/multi-seed-server.yml']
   pull_request:
     paths: ['neoforge/**', 'qa/**', '.github/workflows/multi-seed-server.yml']
   workflow_dispatch:
