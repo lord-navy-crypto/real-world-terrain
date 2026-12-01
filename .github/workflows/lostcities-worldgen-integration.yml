@@ -109,7 +109,7 @@ jobs:
           max-tick-time=120000
           motd=RealScale Lost Cities profile bootstrap
           EOF
-          ( sleep 45; echo stop ) | timeout --signal=TERM --kill-after=15s 240s bash run.sh nogui > bootstrap.log 2>&1
+          ( sleep 45; echo stop || true ) | timeout --signal=TERM --kill-after=15s 240s bash run.sh nogui > bootstrap.log 2>&1
           grep -F 'Done (' bootstrap.log
           test -s config/lostcities/profiles/default.json
           test -s profile-bootstrap/serverconfig/lostcities-server.toml

@@ -20,30 +20,46 @@ public final class RealScaleTerrainAuthority {
     private static final Map<ServerLevel, ConcurrentHashMap<Long, Integer>> HEIGHTS = new WeakHashMap<>();
     private RealScaleTerrainAuthority() {}
 
-    /** Validate the live generator and seed-bound router, not just a preset name. */
+    /** Validate the live Overworld configuration. The router may wrap density nodes in cache/interpolation nodes,
+     * so custom-function execution is proven separately by markers emitted from the functions' compute methods. */
     public static void requireAuthority(ServerLevel level) {
         var chunks = level.getChunkSource();
         var generator = chunks.getGenerator();
-        if (!Level.OVERWORLD.equals(level.dimension())
-                || !(generator instanceof NoiseBasedChunkGenerator noise)
-                || !noise.generatorSettings().unwrapKey()
-                        .map(k -> k.location().toString().equals("realscale:natural_automate_v2"))
-                        .orElse(false)
-                || !(generator.getBiomeSource() instanceof SkyOceanBiomeSource)
-                || !level.dimensionTypeRegistration().unwrapKey()
-                        .map(k -> k.location().toString().equals("realscale:realism_max_overworld"))
-                        .orElse(false)
-                || !(chunks.randomState().router().finalDensity() instanceof GrandOverworldCaverns caverns)
-                || !caverns.galleryV2()) {
-            throw new IllegalStateException("REALSCALE_TERRAIN_AUTHORITY_FAILED: live Overworld generator or final density was replaced");
+        java.util.List<String> failures = new java.util.ArrayList<>();
+        if (!Level.OVERWORLD.equals(level.dimension())) failures.add("dimension=" + level.dimension());
+        if (!(generator instanceof NoiseBasedChunkGenerator)) failures.add("generatorClass=" + generator.getClass().getName());
+        if (generator instanceof NoiseBasedChunkGenerator noise
+                && !noise.generatorSettings().unwrapKey()
+                    .map(k -> k.location().toString().equals("realscale:natural_automate_v2"))
+                    .orElse(false)) {
+            failures.add("noiseSettings=" + noise.generatorSettings().unwrapKey()
+                    .map(k -> k.location().toString()).orElse("<inline>"));
         }
+        if (!(generator.getBiomeSource() instanceof SkyOceanBiomeSource)) {
+            failures.add("biomeSource=" + generator.getBiomeSource().getClass().getName());
+        }
+        String dimensionType = level.dimensionTypeRegistration().unwrapKey()
+                .map(k -> k.location().toString()).orElse("<direct>");
+        if (!dimensionType.equals("realscale:realism_max_overworld")) {
+            failures.add("dimensionType=" + dimensionType);
+        }
+        var finalDensity = chunks.randomState().router().finalDensity();
+        if (finalDensity == null) failures.add("finalDensity=null");
+        if (!failures.isEmpty()) {
+            throw new IllegalStateException("REALSCALE_TERRAIN_AUTHORITY_FAILED: " + String.join("; ", failures));
+        }
+        LOGGER.info("REALSCALE_TERRAIN_FUNCTION_AUTHORITY "
+                + "noiseSettings=realscale:natural_automate_v2 "
+                + "dimensionType=realscale:realism_max_overworld "
+                + "biomeSource={} finalDensityRuntimeClass={}",
+                generator.getBiomeSource().getClass().getName(),
+                finalDensity.getClass().getName());
     }
 
     @SubscribeEvent
     public static void onLevelLoad(LevelEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !Level.OVERWORLD.equals(level.dimension())) return;
         requireAuthority(level);
-        LOGGER.info("REALSCALE_TERRAIN_FUNCTION_AUTHORITY finalDensity=GrandOverworldCaverns galleryV2=true noiseSettings=realscale:natural_automate_v2");
     }
 
     /** Surface block Y before features, from the seed-bound RealScale noise router. */

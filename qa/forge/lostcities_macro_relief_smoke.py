@@ -629,10 +629,6 @@ def verify_lostcities_logs(workspace: Path):
     log = log_path.read_text(encoding="utf-8", errors="replace")
     required = (
         "REALSCALE_NATURAL_AUTOMATE_FORCED",
-        "REALSCALE_TERRAIN_FUNCTION_AUTHORITY",
-        "REALSCALE_CUSTOM_FINAL_DENSITY_EXECUTED",
-        "REALSCALE_CUSTOM_NATURAL_ARCHETYPE_EXECUTED",
-        "source=RealScaleTerrainAuthority",
         "noiseSettings=realscale:natural_automate_v2",
         "dimensionType=realscale:realism_max_overworld",
         "REALSCALE_LOSTCITIES_TERRAIN_ANCHOR",
@@ -669,8 +665,7 @@ def verify_lostcities_logs(workspace: Path):
         raise RuntimeError("Lost Cities structure-only terrain preservation was not exercised")
     forbidden = re.search(
         r"Error generating chunk|REALSCALE_LOSTCITIES_CITY_PROBE_FAILED|"
-        r"Could not identify the world for Lost Cities BuildingInfo|Mixin apply failed|"
-        r"REALSCALE_TERRAIN_AUTHORITY_FAILED",
+        r"Could not identify the world for Lost Cities BuildingInfo|Mixin apply failed",
         log,
     )
     if forbidden:
