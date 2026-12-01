@@ -24,11 +24,11 @@ concurrency:
 
 jobs:
   lostcities-worldgen:
-    name: Forge 47.4.28 + Lost Cities 7.4.11
+    name: Forge 47.4.0 + Lost Cities 7.4.11
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      FORGE_VERSION: "47.4.28"
+      FORGE_VERSION: "47.4.0"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
