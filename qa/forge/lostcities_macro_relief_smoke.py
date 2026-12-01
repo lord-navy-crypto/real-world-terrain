@@ -457,11 +457,11 @@ def audit_macro_relief(workspace: Path, world_name: str, sample_sets, sample_dat
         ),
         "continuous_ridge": (
             len(ridge_cells) >= 3
-            and (ridge_components[0] if ridge_components else 0) >= 2
+            and (ridge_components[0] if ridge_components else 0) >= 3
         ),
         "valley_depression": (
-            len(mountain_valley_cells) + len(valley_cells) >= 2
-            and (combined_valley_components[0] if combined_valley_components else 0) >= 2
+            len(mountain_valley_cells) + len(valley_cells) >= 3
+            and (combined_valley_components[0] if combined_valley_components else 0) >= 3
             and valley_depth >= 18
         ),
     }
