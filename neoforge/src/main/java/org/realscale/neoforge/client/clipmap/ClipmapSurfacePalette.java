@@ -10,8 +10,9 @@ package org.realscale.neoforge.client.clipmap;
 public final class ClipmapSurfacePalette {
     // Keep broad regional character while damping the mid-frequency mottling
     // that becomes visible as repeated speckle under distant Iris/PBR views.
-    private static final float REGIONAL_LIGHTNESS_AMPLITUDE = 0.035f;
-    private static final float LOCAL_LIGHTNESS_AMPLITUDE = 0.012f;
+    private static final float MACRO_LIGHTNESS_AMPLITUDE = 0.04f;
+    private static final float REGIONAL_LIGHTNESS_AMPLITUDE = 0.030f;
+    private static final float LOCAL_LIGHTNESS_AMPLITUDE = 0.0075f;
     private static final int GRASS = 0x789052;
     private static final int ROCK = 0x85857F;
     private static final int SAND = 0xC1AC7F;
@@ -116,11 +117,15 @@ public final class ClipmapSurfacePalette {
         blue = mix(blue, 0.91f, snowCover);
 
         // Keep subpixel mottling only while the active LOD can represent it.
+        // Preserve broad terrain character while reducing the 256/512-block
+        // bands that appeared as mid-frequency stipple in Iris screenshots.
+        float macroLightness = 1.0f
+                + (macro - 0.5f) * MACRO_LIGHTNESS_AMPLITUDE;
         float variation = 1.0f
                 + (regional - 0.5f) * REGIONAL_LIGHTNESS_AMPLITUDE;
         float mottling = 1.0f
                 + (local - 0.5f) * LOCAL_LIGHTNESS_AMPLITUDE;
-        float lightness = variation * mottling;
+        float lightness = macroLightness * variation * mottling;
         return pack(red * lightness * 255.0f,
                 green * lightness * 255.0f,
                 blue * lightness * 255.0f);
@@ -153,8 +158,9 @@ public final class ClipmapSurfacePalette {
 
         float slope = 1.0f - clamp(normalY, 0.0f, 1.0f);
         float rock = smoothstep(0.18f, 0.58f, slope);
+        float macro = valueNoise(worldX, worldZ, 2048);
         float snow = smoothstep(seaLevel + 677.0f, seaLevel + 1157.0f,
-                height + (valueNoise(worldX, worldZ, 2048) - 0.5f) * 130.0f);
+                height + (macro - 0.5f) * 130.0f);
         float red = mix(channel(base, 16), channel(ROCK, 16), rock);
         float green = mix(channel(base, 8), channel(ROCK, 8), rock);
         float blue = mix(channel(base, 0), channel(ROCK, 0), rock);
@@ -165,8 +171,10 @@ public final class ClipmapSurfacePalette {
                 valueNoise(worldX, worldZ, 512), 512, sampleSpacingBlocks);
         float local = lodFilteredNoise(
                 valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks);
-        float lightness = (1.0f
-                + (regional - 0.5f) * REGIONAL_LIGHTNESS_AMPLITUDE)
+        float macroLightness = 1.0f
+                + (macro - 0.5f) * MACRO_LIGHTNESS_AMPLITUDE;
+        float lightness = macroLightness
+                * (1.0f + (regional - 0.5f) * REGIONAL_LIGHTNESS_AMPLITUDE)
                 * (1.0f + (local - 0.5f) * LOCAL_LIGHTNESS_AMPLITUDE);
         return pack(red * lightness, green * lightness, blue * lightness);
     }

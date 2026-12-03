@@ -48,8 +48,8 @@ final class GeometryClipmapRenderer {
             uniform float uCameraY;
             uniform float uSpacing[6];
             uniform float uGridCells;
-            uniform float uHeightMin;
-            uniform float uHeightMax;
+            uniform float uHeightMin[6];
+            uniform float uHeightMax[6];
             uniform float uSeaLevel;
             uniform float uSkirtDepth[6];
             uniform float uMorphBandCells[6];
@@ -64,9 +64,9 @@ final class GeometryClipmapRenderer {
             out vec3 vSmoothNormal;
             out float vNormalBlend;
 
-            float surfaceHeightAt(vec2 sampleUv) {
+            float surfaceHeightAt(vec2 sampleUv, int levelIndex) {
                 float encoded = texture(uHeightMap, sampleUv).r;
-                return max(mix(uHeightMin, uHeightMax, encoded), uSeaLevel);
+                return max(mix(uHeightMin[levelIndex], uHeightMax[levelIndex], encoded), uSeaLevel);
             }
 
             void main() {
@@ -81,7 +81,8 @@ final class GeometryClipmapRenderer {
                 float side = uGridCells + 1.0;
                 vec2 textureGrid = mod(grid + levelTextureOffset, side);
                 vec2 uv = (textureGrid + vec2(0.5)) / side;
-                float h = mix(uHeightMin, uHeightMax, texture(uHeightMap, uv).r);
+                float h = mix(uHeightMin[levelIndex], uHeightMax[levelIndex],
+                    texture(uHeightMap, uv).r);
                 float edgeCells = min(min(grid.x, grid.y),
                     min(uGridCells - grid.x, uGridCells - grid.y));
                 float holeEdgeCells = max(abs(grid.x - uGridCells * 0.5),
@@ -90,10 +91,10 @@ final class GeometryClipmapRenderer {
                 // hole and outer perimeter are excluded because wrapped
                 // neighbors at those boundaries are not reliable.
                 vec2 texel = vec2(1.0 / side);
-                float hLeft = surfaceHeightAt(uv - vec2(texel.x, 0.0));
-                float hRight = surfaceHeightAt(uv + vec2(texel.x, 0.0));
-                float hDown = surfaceHeightAt(uv - vec2(0.0, texel.y));
-                float hUp = surfaceHeightAt(uv + vec2(0.0, texel.y));
+                float hLeft = surfaceHeightAt(uv - vec2(texel.x, 0.0), levelIndex);
+                float hRight = surfaceHeightAt(uv + vec2(texel.x, 0.0), levelIndex);
+                float hDown = surfaceHeightAt(uv - vec2(0.0, texel.y), levelIndex);
+                float hUp = surfaceHeightAt(uv + vec2(0.0, texel.y), levelIndex);
                 vSmoothNormal = normalize(vec3(
                     hLeft - hRight, 2.0 * levelSpacing, hDown - hUp));
                 float normalSafeCells = min(holeEdgeCells,
@@ -118,7 +119,8 @@ final class GeometryClipmapRenderer {
                         parentUV + vec2(pixelStep, pixelStep)).r;
                     float parentHeight = mix(mix(h00, h10, blend.x),
                         mix(h01, h11, blend.x), blend.y);
-                    parentHeight = mix(uHeightMin, uHeightMax, parentHeight);
+                    parentHeight = mix(uHeightMin[levelIndex],
+                        uHeightMax[levelIndex], parentHeight);
                     float morph = 1.0 - smoothstep(0.0,
                         levelMorphBand, edgeCells);
                     h = mix(h, parentHeight, morph);
@@ -248,6 +250,8 @@ final class GeometryClipmapRenderer {
     private static final FloatBuffer NOISE_ORIGIN_UPLOAD = BufferUtils.createFloatBuffer(LEVEL_COUNT * 2);
     private static final FloatBuffer TEXTURE_OFFSET_UPLOAD = BufferUtils.createFloatBuffer(LEVEL_COUNT * 2);
     private static final FloatBuffer SPACING_UPLOAD = BufferUtils.createFloatBuffer(LEVEL_COUNT);
+    private static final FloatBuffer HEIGHT_MIN_UPLOAD = BufferUtils.createFloatBuffer(LEVEL_COUNT);
+    private static final FloatBuffer HEIGHT_MAX_UPLOAD = BufferUtils.createFloatBuffer(LEVEL_COUNT);
     private static final FloatBuffer SKIRT_DEPTH_UPLOAD = BufferUtils.createFloatBuffer(LEVEL_COUNT);
     private static final FloatBuffer MORPH_BAND_UPLOAD = BufferUtils.createFloatBuffer(LEVEL_COUNT);
     private static final FloatBuffer INNER_HALF_CELLS_UPLOAD = BufferUtils.createFloatBuffer(LEVEL_COUNT);
@@ -625,9 +629,6 @@ final class GeometryClipmapRenderer {
                 (float) cameraY);
         GL20.glUniform1f(uniforms.gridCells(),
                 gridCells);
-        var heightRange = tiles.get(0);
-        GL20.glUniform1f(uniforms.heightMin(), heightRange.minHeight());
-        GL20.glUniform1f(uniforms.heightMax(), heightRange.maxHeight());
         GL20.glUniform1f(uniforms.seaLevel(), environment.seaLevel());
         GL20.glUniform3f(uniforms.sunDirection(),
                 environment.sunX(), environment.sunY(), environment.sunZ());
@@ -644,6 +645,8 @@ final class GeometryClipmapRenderer {
         FloatBuffer noiseOriginUpload = NOISE_ORIGIN_UPLOAD;
         FloatBuffer textureOffsetUpload = TEXTURE_OFFSET_UPLOAD;
         FloatBuffer spacingUpload = SPACING_UPLOAD;
+        FloatBuffer heightMinUpload = HEIGHT_MIN_UPLOAD;
+        FloatBuffer heightMaxUpload = HEIGHT_MAX_UPLOAD;
         FloatBuffer skirtDepthUpload = SKIRT_DEPTH_UPLOAD;
         FloatBuffer morphBandUpload = MORPH_BAND_UPLOAD;
         FloatBuffer innerHalfCellsUpload = INNER_HALF_CELLS_UPLOAD;
@@ -651,6 +654,8 @@ final class GeometryClipmapRenderer {
         noiseOriginUpload.clear();
         textureOffsetUpload.clear();
         spacingUpload.clear();
+        heightMinUpload.clear();
+        heightMaxUpload.clear();
         skirtDepthUpload.clear();
         morphBandUpload.clear();
         innerHalfCellsUpload.clear();
@@ -659,6 +664,7 @@ final class GeometryClipmapRenderer {
             if (tile == null) {
                 originUpload.put(0).put(0); noiseOriginUpload.put(0).put(0);
                 textureOffsetUpload.put(0).put(0); spacingUpload.put(1);
+                heightMinUpload.put(-64.0f); heightMaxUpload.put(2032.0f);
                 skirtDepthUpload.put(0); morphBandUpload.put(0);
                 innerHalfCellsUpload.put(0);
                 continue;
@@ -671,6 +677,8 @@ final class GeometryClipmapRenderer {
             textureOffsetUpload.put(textureWindow.offsetX())
                     .put(textureWindow.offsetZ());
             spacingUpload.put(tile.cellSpacingBlocks());
+            heightMinUpload.put(tile.minHeight());
+            heightMaxUpload.put(tile.maxHeight());
             skirtDepthUpload.put(Math.min(32.0f, Math.max(4.0f,
                     tile.cellSpacingBlocks() * 0.125f)));
             morphBandUpload.put(level == tiles.size() - 1 ? 0.0f : 8.0f);
@@ -680,6 +688,8 @@ final class GeometryClipmapRenderer {
         noiseOriginUpload.flip();
         textureOffsetUpload.flip();
         spacingUpload.flip();
+        heightMinUpload.flip();
+        heightMaxUpload.flip();
         skirtDepthUpload.flip();
         morphBandUpload.flip();
         innerHalfCellsUpload.flip();
@@ -687,6 +697,8 @@ final class GeometryClipmapRenderer {
         GL20.glUniform2fv(uniforms.noiseOrigin(), noiseOriginUpload);
         GL20.glUniform2fv(uniforms.textureOffset(), textureOffsetUpload);
         GL20.glUniform1fv(uniforms.spacing(), spacingUpload);
+        GL20.glUniform1fv(uniforms.heightMin(), heightMinUpload);
+        GL20.glUniform1fv(uniforms.heightMax(), heightMaxUpload);
         GL20.glUniform1fv(uniforms.skirtDepth(), skirtDepthUpload);
         GL20.glUniform1fv(uniforms.morphBandCells(), morphBandUpload);
         GL20.glUniform1fv(uniforms.innerHalfCells(), innerHalfCellsUpload);
@@ -789,8 +801,8 @@ final class GeometryClipmapRenderer {
                     GL20.glGetUniformLocation(program, "uViewProjection"),
                     GL20.glGetUniformLocation(program, "uCameraY"),
                     GL20.glGetUniformLocation(program, "uGridCells"),
-                    GL20.glGetUniformLocation(program, "uHeightMin"),
-                    GL20.glGetUniformLocation(program, "uHeightMax"),
+                    GL20.glGetUniformLocation(program, "uHeightMin[0]"),
+                    GL20.glGetUniformLocation(program, "uHeightMax[0]"),
                     GL20.glGetUniformLocation(program, "uSeaLevel"),
                     GL20.glGetUniformLocation(program, "uSunDirection"),
                     GL20.glGetUniformLocation(program, "uAmbientLight"),

@@ -23,6 +23,10 @@ neoForge {
             // Keep expensive renderer diagnostics enabled only in this isolated
             // screenshot run; normal players default to the quiet fast path.
             systemProperty 'realscale.experimental.geometryclipmap.debug', 'true'
+            programArgument '--width'
+            programArgument '1280'
+            programArgument '--height'
+            programArgument '720'
             programArgument '--quickPlaySingleplayer'
             programArgument 'iris-clipmap-smoke'
         }

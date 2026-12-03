@@ -319,11 +319,13 @@ public final class GeometryClipmapServer {
                             if (live == null) return;
                             session.cachedHeightPayloads.add(payload);
                         PacketDistributor.sendToPlayer(live, payload);
+                        double heightStep = (payload.maxHeight() - payload.minHeight())
+                                / (double) ClipmapHeightQuantizer.MAX_UNSIGNED_SHORT;
                         String detail = String.format(java.util.Locale.ROOT,
-                                "LOD %d/6 sent; %d new vertices; %.1fms; %.0f vertices/s; cancelled=%d",
+                                "LOD %d/6 sent; %d new vertices; %.1fms; %.0f vertices/s; R16 step=%.5f blocks; cancelled=%d",
                                 completedLevels, newVertices, elapsedMs,
                                 newVertices * 1000.0 / Math.max(0.001, elapsedMs),
-                                session.cancelledTasks);
+                                heightStep, session.cancelledTasks);
                         sendStatus(live, session, completedLevels == MAX_LEVELS
                                 ? ClipmapStatusPayload.SNAPSHOT_SENT : ClipmapStatusPayload.SAMPLING,
                                 completedLevels, detail);
@@ -444,31 +446,66 @@ public final class GeometryClipmapServer {
         }
     }
 
-    private static ClipmapHeightTilePayload toPayload(String dimension,long requestId,
-            int nearChunks,GeometryClipmapLayout.Layout layout,int levelIndex,
-            ClipmapHeightGrid grid,BiomeSource biomeSource,Climate.Sampler climateSampler){
-        int side=grid.gridSide(),spacing=grid.cellSpacingBlocks();
-        float[] heights=grid.copyHeights();short[] encoded=new short[heights.length];
-        byte[] materials=new byte[heights.length];
-        for(int z=0;z<side;z++){
-            long worldZ=grid.originZ()+(long)z*spacing;
-            for(int x=0;x<side;x++){
-                int index=z*side+x;float height=heights[index];
-                if(!Float.isFinite(height)){
-                    encoded[index]=(short)ClipmapHeightQuantizer.encode(MIN_HEIGHT,MIN_HEIGHT,MAX_HEIGHT);
-                    materials[index]=ClipmapBiomeMaterial.UNKNOWN;continue;
+    private static ClipmapHeightTilePayload toPayload(String dimension, long requestId,
+            int nearChunks, GeometryClipmapLayout.Layout layout, int levelIndex,
+            ClipmapHeightGrid grid, BiomeSource biomeSource,
+            Climate.Sampler climateSampler) {
+        int side = grid.gridSide();
+        int spacing = grid.cellSpacingBlocks();
+        float[] heights = grid.copyHeights();
+        short[] encoded = new short[heights.length];
+        byte[] materials = new byte[heights.length];
+
+        // Quantize each LOD tile against its own real elevation span instead of
+        // wasting most of R16 precision on the global -64..2032 world envelope.
+        // One block of padding prevents extrema from sitting on the clamp edge.
+        float sampledMin = Float.POSITIVE_INFINITY;
+        float sampledMax = Float.NEGATIVE_INFINITY;
+        for (float height : heights) {
+            if (!Float.isFinite(height)) continue;
+            sampledMin = Math.min(sampledMin, height);
+            sampledMax = Math.max(sampledMax, height);
+        }
+        if (!Float.isFinite(sampledMin) || !Float.isFinite(sampledMax)) {
+            throw new IllegalStateException("clipmap tile contains no finite terrain samples");
+        }
+        int tileMinHeight = Math.max(MIN_HEIGHT, (int) Math.floor(sampledMin) - 1);
+        int tileMaxHeight = Math.min(MAX_HEIGHT, (int) Math.ceil(sampledMax) + 1);
+        if (tileMaxHeight <= tileMinHeight) {
+            if (tileMinHeight > MIN_HEIGHT) tileMinHeight--;
+            else tileMaxHeight++;
+        }
+
+        for (int z = 0; z < side; z++) {
+            long worldZ = grid.originZ() + (long) z * spacing;
+            for (int x = 0; x < side; x++) {
+                int index = z * side + x;
+                float height = heights[index];
+                if (!Float.isFinite(height)) {
+                    encoded[index] = (short) ClipmapHeightQuantizer.encode(
+                            tileMinHeight, tileMinHeight, tileMaxHeight);
+                    materials[index] = ClipmapBiomeMaterial.UNKNOWN;
+                    continue;
                 }
-                long worldX=grid.originX()+(long)x*spacing;
-                int bx=Math.toIntExact(worldX),bz=Math.toIntExact(worldZ),by=Math.round(height);
-                encoded[index]=(short)ClipmapHeightQuantizer.encode(height,MIN_HEIGHT,MAX_HEIGHT);
-                String path=biomeSource.getNoiseBiome(QuartPos.fromBlock(bx),QuartPos.fromBlock(by),
-                        QuartPos.fromBlock(bz),climateSampler).unwrapKey()
-                        .map(ResourceKey::location).map(ResourceLocation::getPath).orElse("");
-                materials[index]=ClipmapBiomeMaterial.fromBiomePath(path);
+
+                long worldX = grid.originX() + (long) x * spacing;
+                int bx = Math.toIntExact(worldX);
+                int bz = Math.toIntExact(worldZ);
+                int by = Math.round(height);
+                encoded[index] = (short) ClipmapHeightQuantizer.encode(
+                        height, tileMinHeight, tileMaxHeight);
+                String path = biomeSource.getNoiseBiome(
+                        QuartPos.fromBlock(bx), QuartPos.fromBlock(by),
+                        QuartPos.fromBlock(bz), climateSampler).unwrapKey()
+                        .map(ResourceKey::location)
+                        .map(ResourceLocation::getPath).orElse("");
+                materials[index] = ClipmapBiomeMaterial.fromBiomePath(path);
             }
         }
-        return new ClipmapHeightTilePayload(dimension,requestId,nearChunks,layout.gridCells(),
-                levelIndex,spacing,grid.originX(),grid.originZ(),MIN_HEIGHT,MAX_HEIGHT,encoded,materials);
+
+        return new ClipmapHeightTilePayload(dimension, requestId, nearChunks,
+                layout.gridCells(), levelIndex, spacing, grid.originX(), grid.originZ(),
+                tileMinHeight, tileMaxHeight, encoded, materials);
     }
 
     private static void sendStatus(ServerPlayer player, Session session,

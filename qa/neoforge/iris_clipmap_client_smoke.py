@@ -151,7 +151,7 @@ def install_iris_stack() -> str:
         "renderDistance:10\n"
         "simulationDistance:6\n"
         "guiScale:2\n"
-        "fullscreen:false\n"
+        "fullscreen:true\n"
         "maxFps:60\n"
         "lang:en_us\n",
         encoding="utf-8",
@@ -821,11 +821,11 @@ def validate_screenshot(path: pathlib.Path | None, min_width: int = 1280, min_he
 
 
 def terrain_contrast(path: pathlib.Path) -> float:
-    # Fixed 854x480 centered client viewport in the 1280x720 CI display.
-    # Exclude desktop margins and upper sky; neither proves visible terrain.
+    # The client now renders at the full 1280x720 Xvfb viewport. Measure the
+    # lower half only, excluding the sky while retaining native pixel detail.
     result = subprocess.run(
-        ["convert", str(path), "-gravity", "center", "-crop", "854x480+0+0", "+repage",
-         "-gravity", "south", "-crop", "854x240+0+0", "+repage", "-colorspace", "Gray",
+        ["convert", str(path), "-gravity", "center", "-crop", "1280x720+0+0", "+repage",
+         "-gravity", "south", "-crop", "1280x360+0+0", "+repage", "-colorspace", "Gray",
          "-format", "%[fx:standard_deviation]", "info:"],
         check=True, capture_output=True, text=True, timeout=30,
     )
@@ -839,9 +839,9 @@ def terrain_high_frequency_metrics(path: pathlib.Path) -> tuple[float, float]:
     # high-pass energy as well as its contrast-normalized ratio: the ratio
     # alone can falsely improve when overall terrain contrast increases.
     args = [
-        "convert", str(path), "-gravity", "center", "-crop", "854x480+0+0", "+repage",
-        "-gravity", "south", "-crop", "854x240+0+0", "+repage", "-colorspace", "Gray",
-        "(", "+clone", "-blur", "0x2", ")", "-compose", "difference", "-composite",
+        "convert", str(path), "-gravity", "center", "-crop", "1280x720+0+0", "+repage",
+        "-gravity", "south", "-crop", "1280x360+0+0", "+repage", "-colorspace", "Gray",
+        "(", "+clone", "-blur", "0x3", ")", "-compose", "difference", "-composite",
         "-format", "%[fx:standard_deviation]", "info:",
     ]
     high = float(subprocess.run(
@@ -860,10 +860,10 @@ def terrain_mid_frequency_metrics(path: pathlib.Path) -> tuple[float, float]:
     # projects to roughly 10-20 screen pixels, which the existing 2px high-pass
     # metric does not identify reliably on its own.
     args = [
-        "convert", str(path), "-gravity", "center", "-crop", "854x480+0+0", "+repage",
-        "-gravity", "south", "-crop", "854x240+0+0", "+repage", "-colorspace", "Gray",
-        "(", "+clone", "-blur", "0x2", ")",
-        "(", "+clone", "-blur", "0x8", ")",
+        "convert", str(path), "-gravity", "center", "-crop", "1280x720+0+0", "+repage",
+        "-gravity", "south", "-crop", "1280x360+0+0", "+repage", "-colorspace", "Gray",
+        "(", "+clone", "-blur", "0x3", ")",
+        "(", "+clone", "-blur", "0x12", ")",
         "-delete", "0", "-compose", "difference", "-composite",
         "-format", "%[fx:standard_deviation]", "info:",
     ]
@@ -969,6 +969,10 @@ def move_camera_to_baseline(
     vertical_delta = abs(current[1] - baseline[1])
     pulse_count = 0
     no_progress_count = 0
+    # Screenshots and OCR can leave focus on the root window under Xvfb.
+    # Explicitly reacquire Minecraft before the reverse movement phase.
+    focus_minecraft_window()
+    time.sleep(0.2)
     while (remaining > tolerance or vertical_delta > 2.5) and proc.poll() is None:
         if time.monotonic() >= deadline:
             break
@@ -984,11 +988,13 @@ def move_camera_to_baseline(
         else:
             pulse_seconds = 0.04
 
+        subprocess.run(["xdotool", "keydown", "Control_L"], check=True, timeout=10)
         subprocess.run(["xdotool", "keydown", "a"], check=True, timeout=10)
         try:
             time.sleep(pulse_seconds)
         finally:
             subprocess.run(["xdotool", "keyup", "a"], check=False, timeout=10)
+            subprocess.run(["xdotool", "keyup", "Control_L"], check=False, timeout=10)
 
         # Allow at least one telemetry interval after key release so the
         # accepted sample cannot describe motion during the key hold.
@@ -1159,8 +1165,8 @@ def wait_for_settled_window(proc, lines, start: int, minimum_seconds: float = 30
 
 def terrain_color_count(path: pathlib.Path) -> int:
     result = subprocess.run(
-        ["convert", str(path), "-gravity", "center", "-crop", "854x480+0+0", "+repage",
-         "-gravity", "south", "-crop", "854x240+0+0", "+repage", "-colors", "64",
+        ["convert", str(path), "-gravity", "center", "-crop", "1280x720+0+0", "+repage",
+         "-gravity", "south", "-crop", "1280x360+0+0", "+repage", "-colors", "64",
          "-format", "%k", "info:"],
         check=True, capture_output=True, text=True, timeout=30,
     )
