@@ -87,7 +87,9 @@ public final class GeoMorphDrainage {
     /** Local stream-power proposal in meters; caller supplies physical calibration
      * and downstream-safe channel constraints before applying to a heightfield. */
     public static double erosionMeters(double runoff,double slope,double erodibility,double duration,double cap){
-        for(double v:new double[]{runoff,slope,erodibility,duration,cap})if(!Double.isFinite(v)||v<0)throw new IllegalArgumentException("invalid erosion input");
+        if(!Double.isFinite(runoff)||runoff<0||!Double.isFinite(slope)||slope<0
+                ||!Double.isFinite(erodibility)||erodibility<0||!Double.isFinite(duration)||duration<0
+                ||!Double.isFinite(cap)||cap<0)throw new IllegalArgumentException("invalid erosion input");
         return Math.min(cap,erodibility*Math.sqrt(runoff)*slope*duration);
     }
 }

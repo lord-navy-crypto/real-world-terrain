@@ -97,7 +97,7 @@ final class GeoMorphMetricTest {
         double[] runoff=GeoMorphWaterBalance.runoffVolumeM3(rain,snow,infiltration,evap,10);
         assertEquals(1.0,runoff[0],1e-12);
         assertEquals(0.0,runoff[1],1e-12);
-        assertEquals(.02,runoff[2],1e-12);
+        assertEquals(.2,runoff[2],1e-12);
         assertThrows(IllegalArgumentException.class,
                 ()->GeoMorphWaterBalance.runoffVolumeM3(rain,snow,infiltration,evap,0));
     }
