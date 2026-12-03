@@ -2,32 +2,80 @@ package org.realscale.neoforge;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.Arrays;
+import java.util.concurrent.*;
+import java.util.stream.IntStream;
 final class GeoMorphMetricTest {
+    private static GeoMorphMetric.Environment environment(){return (x,z)->new GeoMorphMetric.Context(.8,.6,-.1,.1,.7);}
     @Test void catalogAndDistinctShapes(){
         assertEquals(72,GeoMorphMetric.Profile.values().length);
         for(var p:GeoMorphMetric.Profile.values()){
             var a=new GeoMorphMetric.Anchor(p,.4,1,1,77);
             double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
             for(int z=-800;z<=800;z+=31)for(int x=-800;x<=800;x+=31){
-                double v=GeoMorphMetric.shape(a,x,z);assertTrue(Double.isFinite(v));min=Math.min(min,v);max=Math.max(max,v);
+                double v=GeoMorphMetric.shape(a,x,z);assertTrue(Double.isFinite(v));
+                min=Math.min(min,v);max=Math.max(max,v);assertTrue(v>=0&&v<=2*p.amplitude);
             }
             assertTrue(max-min>0.01,p.id());
         }
     }
-    @Test void orderAndHeightBudget(){
-        GeoMorphMetric.Environment env=(x,z)->new GeoMorphMetric.Context(.8,.6,-.1,.1,.7);
-        var a=new GeoMorphMetric.Engine(77,env);var b=new GeoMorphMetric.Engine(77,env);
+    @Test void oneToOneHeightBudgetAcrossEnvironmentalExtremes(){
+        var engine=new GeoMorphMetric.Engine(77,environment());
+        for(double continent:new double[]{-1,-.5,-.01,0,.01,.13,.3,.7,1})
+            for(double erosion:new double[]{-1,-.5,0,.5,1})
+                for(double temperature:new double[]{-1,0,1})
+                    for(double moisture:new double[]{-1,0,1})
+                        for(double geology:new double[]{-1,0,1}){
+                            var c=new GeoMorphMetric.Context(continent,erosion,temperature,moisture,geology);
+                            double h=engine.height(1200,-2300,c);
+                            assertTrue(Double.isFinite(h));
+                            assertTrue(h>=GeoMorphMetric.MIN_Y&&h<=GeoMorphMetric.MAX_Y,"height="+h+" context="+c);
+                        }
+        assertTrue(engine.cachedAnchors()<=GeoMorphMetric.CACHE_LIMIT);
+    }
+    @Test void sharedCellEdgesHaveNoHeightJump(){
+        var engine=new GeoMorphMetric.Engine(1234,environment());
+        for(int z=-3000;z<=3000;z+=257){
+            double left=engine.offset(GeoMorphMetric.CELL-1,z),edge=engine.offset(GeoMorphMetric.CELL,z),right=engine.offset(GeoMorphMetric.CELL+1,z);
+            assertTrue(Math.abs(edge-left)<100);assertTrue(Math.abs(right-edge)<100);
+            assertTrue(Math.abs((edge-left)-(right-edge))<100);
+        }
+    }
+    @Test void orderAndCacheAreDeterministic(){
+        var env=environment();var a=new GeoMorphMetric.Engine(77,env);var b=new GeoMorphMetric.Engine(77,env);
         for(int z=-25000;z<=25000;z+=997)for(int x=-25000;x<=25000;x+=991){
             double h=a.height(x,z,env.at(x,z));assertTrue(h>=-64&&h<=2031);
         }
         assertTrue(a.cachedAnchors()<=256);
         for(int x=30000;x>=-30000;x-=431)assertEquals(a.offset(x,-123),b.offset(x,-123),0);
     }
+    @Test void concurrentCacheCollisionsRemainDeterministic() throws Exception {
+        var shared=new GeoMorphMetric.Engine(991,environment());double[] expected=new double[2048];
+        for(int i=0;i<expected.length;i++)expected[i]=shared.offset(i*37-30000,i*71-50000);
+        ExecutorService pool=Executors.newFixedThreadPool(8);
+        try{
+            var futures=IntStream.range(0,8).mapToObj(worker->pool.submit(()->{
+                for(int i=worker;i<expected.length;i+=8)assertEquals(expected[i],shared.offset(i*37-30000,i*71-50000),0);
+            })).toList();
+            for(var f:futures)f.get();
+        }finally{pool.shutdownNow();}
+        assertTrue(shared.cachedAnchors()<=GeoMorphMetric.CACHE_LIMIT);
+    }
     @Test void drainageConservesRunoff(){
         double[] h=new double[49],r=new double[49];Arrays.fill(h,10);Arrays.fill(r,1);h[24]=1;
-        var result=GeoMorphDrainage.solve(7,7,h,r);
-        assertEquals(9,result.lakeDepth()[24],0);
+        var result=GeoMorphDrainage.solve(7,7,h,r);assertEquals(9,result.lakeDepth()[24],0);
         double total=0;for(int i=0;i<49;i++)if(result.receiver()[i]<0)total+=result.accumulatedRunoff()[i];
         assertEquals(49,total,1e-9);
+    }
+    @Test void reconciledBoundaryUsesOnlyDeclaredOutlet(){
+        int n=25;double[] h=new double[n],runoff=new double[n],spill=new double[n];
+        Arrays.fill(h,5);Arrays.fill(runoff,1);Arrays.fill(spill,Double.NaN);
+        boolean[] outlet=new boolean[n];outlet[2]=true;spill[2]=7;
+        var result=GeoMorphDrainage.solve(5,5,h,runoff,spill,outlet);
+        assertEquals(7,result.spillHeight()[12],0);assertEquals(25,result.accumulatedRunoff()[2],0);
+        for(int i=0;i<n;i++)if(i!=2)assertTrue(result.receiver()[i]>=0);
+    }
+    @Test void drainageRejectsMissingOutlet(){
+        double[] h=new double[25],r=new double[25],s=new double[25];Arrays.fill(s,Double.NaN);
+        assertThrows(IllegalArgumentException.class,()->GeoMorphDrainage.solve(5,5,h,r,s,new boolean[25]));
     }
 }

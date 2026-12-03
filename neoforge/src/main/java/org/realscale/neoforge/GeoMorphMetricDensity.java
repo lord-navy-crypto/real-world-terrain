@@ -4,39 +4,53 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Opt-in codec: explicitly metre-native height signal. Not wired into any
  * existing world preset. All input functions must be Y invariant and callable
  * with SinglePointContext, as enforced by the experimental exporter. */
 public final class GeoMorphMetricDensity implements DensityFunction.SimpleFunction {
-    private final DensityFunction continent,relief,temperature,humidity,geology;
-    private volatile GeoMorphMetric.Engine engine;
+    private final DensityFunction continent,erosion,temperature,humidity,geologyProxy;
+    private final AtomicReference<GeoMorphMetric.Engine> engine=new AtomicReference<>();
     private final ThreadLocal<MeasuredColumnMemo> memo=ThreadLocal.withInitial(MeasuredColumnMemo::new);
-    public GeoMorphMetricDensity(DensityFunction continent,DensityFunction relief,DensityFunction temperature,DensityFunction humidity,DensityFunction geology){
-        this.continent=continent;this.relief=relief;this.temperature=temperature;this.humidity=humidity;this.geology=geology;
+    public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction geologyProxy){
+        this.continent=continent;this.erosion=erosion;this.temperature=temperature;this.humidity=humidity;this.geologyProxy=geologyProxy;
     }
     public static final MapCodec<GeoMorphMetricDensity> MAP_CODEC=RecordCodecBuilder.mapCodec(i->i.group(
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("continent").forGetter(d->d.continent),
-        DensityFunction.HOLDER_HELPER_CODEC.fieldOf("relief").forGetter(d->d.relief),
+        DensityFunction.HOLDER_HELPER_CODEC.fieldOf("erosion").forGetter(d->d.erosion),
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("temperature").forGetter(d->d.temperature),
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("humidity").forGetter(d->d.humidity),
-        DensityFunction.HOLDER_HELPER_CODEC.fieldOf("geology").forGetter(d->d.geology)
+        DensityFunction.HOLDER_HELPER_CODEC.fieldOf("geology_proxy").forGetter(d->d.geologyProxy)
     ).apply(i,GeoMorphMetricDensity::new));
     private static final KeyDispatchDataCodec<GeoMorphMetricDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
     private GeoMorphMetric.Context at(int x,int z){
         var c=new DensityFunction.SinglePointContext(x,0,z);
-        return new GeoMorphMetric.Context(continent.compute(c),relief.compute(c),temperature.compute(c),humidity.compute(c),geology.compute(c));
+        return new GeoMorphMetric.Context(continent.compute(c),erosion.compute(c),temperature.compute(c),humidity.compute(c),geologyProxy.compute(c));
     }
     private GeoMorphMetric.Engine engine(){
-        var e=engine;
-        if(e==null)synchronized(this){
-            e=engine;
-            if(e==null){
-                long seed=Double.doubleToLongBits(at(1793,-2489).geology())^Long.rotateLeft(Double.doubleToLongBits(at(-7301,1091).geology()),17);
-                engine=e=new GeoMorphMetric.Engine(seed,this::at);
-            }
+        GeoMorphMetric.Engine current=engine.get();
+        if(current!=null)return current;
+        GeoMorphMetric.Engine created=new GeoMorphMetric.Engine(fingerprint(),this::at);
+        if(engine.compareAndSet(null,created))return created;
+        return engine.get();
+    }
+    /** Density codecs do not expose RandomState directly. Fingerprint several
+     * world-seeded climate/continental samples rather than one noise channel. */
+    private long fingerprint(){
+        long hash=0x6a09e667f3bcc909L;
+        int[][] points={{1793,-2489},{-7301,1091},{45113,17003},{-33107,-59021},
+                {8129,44017},{-91001,2203},{60013,-77009},{-17011,93001}};
+        for(int[] point:points){
+            GeoMorphMetric.Context c=at(point[0],point[1]);
+            hash=GeoMorphMetric.mix(hash^Double.doubleToLongBits(c.continent())
+                    ^Long.rotateLeft(Double.doubleToLongBits(c.erosion()),7)
+                    ^Long.rotateLeft(Double.doubleToLongBits(c.temperature()),17)
+                    ^Long.rotateLeft(Double.doubleToLongBits(c.moisture()),29)
+                    ^Long.rotateLeft(Double.doubleToLongBits(c.geologyProxy()),41)
+                    ^(((long)point[0])<<32)^(point[1]&0xffffffffL));
         }
-        return e;
+        return hash;
     }
     @Override public double compute(DensityFunction.FunctionContext ctx){
         int x=ctx.blockX(),z=ctx.blockZ();
@@ -47,7 +61,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         m.store(value);return value;
     }
     @Override public DensityFunction mapAll(DensityFunction.Visitor visitor){
-        return visitor.apply(new GeoMorphMetricDensity(continent.mapAll(visitor),relief.mapAll(visitor),temperature.mapAll(visitor),humidity.mapAll(visitor),geology.mapAll(visitor)));
+        return visitor.apply(new GeoMorphMetricDensity(continent.mapAll(visitor),erosion.mapAll(visitor),temperature.mapAll(visitor),humidity.mapAll(visitor),geologyProxy.mapAll(visitor)));
     }
     @Override public double minValue(){return (GeoMorphMetric.MIN_Y-GeoMorphMetric.SEA_Y)/128.0;}
     @Override public double maxValue(){return (GeoMorphMetric.MAX_Y-GeoMorphMetric.SEA_Y)/128.0;}

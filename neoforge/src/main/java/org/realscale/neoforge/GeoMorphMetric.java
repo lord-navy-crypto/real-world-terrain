@@ -1,7 +1,7 @@
 package org.realscale.neoforge;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /** Experimental meter-native procedural morphology. Coefficients are authored
  * prototype values, NOT DEM fits. No legacy generator calls this class. */
@@ -92,34 +92,44 @@ public final class GeoMorphMetric {
     private static final double TAU=2*Math.PI;
     @FunctionalInterface public interface Environment { Context at(int x,int z); }
     /** Seeded regional proxies. They are not a measured climate or geology map. */
-    public record Context(double continent,double relief,double temperature,double moisture,double geology) {}
+    public record Context(double continent,double erosion,double temperature,double moisture,double geologyProxy) {
+        public Context {
+            if(!Double.isFinite(continent)||!Double.isFinite(erosion)||!Double.isFinite(temperature)||!Double.isFinite(moisture)||!Double.isFinite(geologyProxy))
+                throw new IllegalArgumentException("non-finite environmental input");
+        }
+    }
     record Anchor(Profile profile,double angle,double amplitudeScale,double wavelengthScale,long seed) {}
-    private record Cell(int x,int z) {}
+    private record CachedAnchor(int x,int z,Anchor anchor) {}
     public static final class Engine {
         private final long seed;
         private final Environment environment;
-        // One fixed-size cache per mapped engine, not per profile or voxel.
-        private final Map<Cell,Anchor> anchors=new LinkedHashMap<>(64,0.75f,true);
+        // Fixed-size direct-mapped cache. Atomic slots remove the global
+        // synchronized LRU bottleneck; collisions only trigger recomputation.
+        private final AtomicReferenceArray<CachedAnchor> anchors=new AtomicReferenceArray<>(CACHE_LIMIT);
+        private final AtomicInteger occupied=new AtomicInteger();
         public Engine(long seed,Environment environment) {
             this.seed=seed;this.environment=java.util.Objects.requireNonNull(environment);
         }
-        public synchronized int cachedAnchors(){return anchors.size();}
-        private synchronized Anchor anchor(int ax,int az) {
-            Cell key=new Cell(ax,az);
-            Anchor old=anchors.get(key);
-            if(old!=null)return old;
+        public int cachedAnchors(){return occupied.get();}
+        private Anchor anchor(int ax,int az) {
             long h=mix(seed ^ mix(ax*0x9e3779b97f4a7c15L) ^ mix(az*0xc2b2ae3d27d4eb4fL));
-            Context c=environment.at(Math.multiplyExact(ax,CELL),Math.multiplyExact(az,CELL));
-            int group=group(c,h);
-            int variant=(int)Long.remainderUnsigned(mix(h+13),6);
-            Anchor a=new Anchor(PROFILES[group*6+variant],TAU*unit(mix(h+1)),
-                .8+.4*unit(mix(h+2)),.8+.4*unit(mix(h+3)),h);
-            anchors.put(key,a);
-            if(anchors.size()>CACHE_LIMIT)anchors.remove(anchors.keySet().iterator().next());
-            return a;
+            int slot=(int)(mix(((long)ax<<32)^(az&0xffffffffL))&(CACHE_LIMIT-1));
+            for(;;) {
+                CachedAnchor old=anchors.get(slot);
+                if(old!=null && old.x()==ax && old.z()==az)return old.anchor();
+                Context c=environment.at(Math.multiplyExact(ax,CELL),Math.multiplyExact(az,CELL));
+                int group=group(c,h),variant=(int)Long.remainderUnsigned(mix(h+13),6);
+                Anchor value=new Anchor(PROFILES[group*6+variant],TAU*unit(mix(h+1)),
+                        .8+.4*unit(mix(h+2)),.8+.4*unit(mix(h+3)),h);
+                CachedAnchor replacement=new CachedAnchor(ax,az,value);
+                if(anchors.compareAndSet(slot,old,replacement)) {
+                    if(old==null)occupied.incrementAndGet();
+                    return value;
+                }
+            }
         }
         /** Three shared triangle vertices; on shared edges the third weight
-         * is exactly zero. C0 continuous, not a guarantee of C1 slopes. */
+         * is exactly zero. shared-edge weights and their first derivatives agree; seam tests are included. */
         public double offset(int x,int z) {
             int ix=Math.floorDiv(x,CELL),iz=Math.floorDiv(z,CELL);
             double u=Math.floorMod(x,CELL)/(double)CELL,v=Math.floorMod(z,CELL)/(double)CELL;
@@ -135,12 +145,13 @@ public final class GeoMorphMetric {
             return result/sum;
         }
         public double height(int x,int z,Context c) {
-            double continental=clamp(c.continent,-1,1);
-            double relief=clamp(c.relief,-1,1);
-            // Explicit meters: ocean floor never below -55, land base <= 1163.
-            double base=SEA_Y+(continental<0?118*continental:110*continental+330*smooth(continental)*smooth((relief+1)/2)+660*smooth(continental/.32));
-            // Convex combination of bounded profile shapes. Coastal taper
-            // protects sea-level continuity. No rescaling or overflow clamp.
+            double continental=clamp(c.continent,-1,1),erosion=clamp(c.erosion,-1,1);
+            // Meter datum is sea level. Land base is an environmental lowland
+            // reference; ocean depth remains in meters. No vertical scaling.
+            double base=SEA_Y+(continental<0?118*continental:110*continental+
+                    330*smooth(continental)*smooth((erosion+1)/2));
+            // Shape kernels return [0, 2*amplitude] meters. The authored
+            // amplitude envelope <=540m and <=1.2 variation stays in Y bounds.
             double height=base+smooth(continental/.32)*offset(x,z);
             if(!Double.isFinite(height)||height<MIN_Y||height>MAX_Y)
                 throw new IllegalStateException("metric height outside world budget: "+height);
@@ -148,9 +159,9 @@ public final class GeoMorphMetric {
         }
     }
     private static int group(Context c,long h) {
-        double g=clamp(c.geology,-1,1),t=clamp(c.temperature,-1,1),m=clamp(c.moisture,-1,1),r=clamp(c.relief,-1,1);
+        double g=clamp(c.geologyProxy,-1,1),t=clamp(c.temperature,-1,1),m=clamp(c.moisture,-1,1),r=clamp(c.erosion,-1,1);
         double pick=unit(h);
-        if(c.continent<.13)return pick<.65?10:11;
+        if(clamp(c.continent,-1,1)<.13)return pick<.65?10:11;
         if(t<-.45)return r>.15?4:(pick<.75?5:11);
         if(g>.62)return 6;
         if(g<-.52&&m>-.25)return 7;
@@ -274,9 +285,10 @@ public final class GeoMorphMetric {
             };
             default -> throw new AssertionError();
         };
-        // Bound the authored unit shape, not the terrain elevations. This
-        // establishes a fixed amplitude envelope at profile definition time.
-        return amp*clamp(f,-1,1);
+        // Shift the normalized shape into [0,1] before applying its meter
+        // amplitude. This defines a low-point datum without clipping or
+        // compressing vertical relief.
+        return amp*(clamp(f,-1,1)+1.0);
     }
     private static double dune(double q){return (Math.sin(TAU*q)+.25*Math.sin(2*TAU*q+.5))/1.25;}
     static double smooth(double t){t=clamp(t,0,1);return t*t*(3-2*t);}

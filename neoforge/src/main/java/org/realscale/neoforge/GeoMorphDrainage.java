@@ -17,15 +17,40 @@ public final class GeoMorphDrainage {
         if(width<3||height<3||count>65536||elevation.length!=count||runoff.length!=count)
             throw new IllegalArgumentException("bounded drainage grid");
         int n=(int)count;
+        boolean[] outlets=new boolean[n];double[] spill=new double[n];
+        for(int i=0;i<n;i++){
+            int x=i%width,z=i/width;
+            outlets[i]=x==0||z==0||x==width-1||z==height-1;spill[i]=elevation[i];
+        }
+        return solve(width,height,elevation,runoff,spill,outlets);
+    }
+    /** Supply reconciled external spill levels for open edge cells. Non-outlet
+     * entries may be NaN; neighboring tiles can share watershed boundary levels. */
+    public static Result solve(int width,int height,double[] elevation,double[] runoff,
+                               double[] externalSpillHeight,boolean[] openOutlet){
+        long count=(long)width*height;
+        if(width<3||height<3||count>65536||elevation.length!=count||runoff.length!=count
+                ||externalSpillHeight.length!=count||openOutlet.length!=count)
+            throw new IllegalArgumentException("bounded drainage grid");
+        int n=(int)count;
         double[] level=elevation.clone(),flow=runoff.clone(),lake=new double[n];
         int[] receiver=new int[n],order=new int[n];
         boolean[] seen=new boolean[n];Arrays.fill(receiver,-1);
         var pq=new PriorityQueue<Node>(Comparator.comparingDouble(Node::level).thenComparingInt(Node::index));
+        int outletCount=0;
         for(int i=0;i<n;i++){
-            if(!Double.isFinite(level[i])||!Double.isFinite(flow[i])||flow[i]<0)throw new IllegalArgumentException("invalid sample");
+            if(!Double.isFinite(level[i])||!Double.isFinite(flow[i])||flow[i]<0)
+                throw new IllegalArgumentException("invalid sample");
+            if(!openOutlet[i])continue;
             int x=i%width,z=i/width;
-            if(x==0||z==0||x==width-1||z==height-1){seen[i]=true;pq.add(new Node(i,level[i]));}
+            if(x!=0&&z!=0&&x!=width-1&&z!=height-1)
+                throw new IllegalArgumentException("outlets must lie on the tile boundary");
+            if(!Double.isFinite(externalSpillHeight[i]))
+                throw new IllegalArgumentException("open outlet requires finite external spill height");
+            seen[i]=true;level[i]=Math.max(level[i],externalSpillHeight[i]);
+            pq.add(new Node(i,level[i]));outletCount++;
         }
+        if(outletCount==0)throw new IllegalArgumentException("at least one reconciled outlet is required");
         int k=0;
         while(!pq.isEmpty()){
             Node p=pq.remove();int i=p.index(),x=i%width,z=i/width;order[k++]=i;
@@ -35,7 +60,7 @@ public final class GeoMorphDrainage {
                 if(xx<0||zz<0||xx>=width||zz>=height)continue;
                 int j=zz*width+xx;if(seen[j])continue;
                 seen[j]=true;receiver[j]=i;level[j]=Math.max(elevation[j],level[i]);
-                lake[j]=level[j]-elevation[j];pq.add(new Node(j,level[j]));
+                lake[j]=Math.max(0.0,level[j]-elevation[j]);pq.add(new Node(j,level[j]));
             }
         }
         for(int j=k-1;j>=0;j--){int i=order[j],r=receiver[i];if(r>=0){flow[r]+=flow[i];if(!Double.isFinite(flow[r]))throw new IllegalArgumentException("runoff overflow");}}
