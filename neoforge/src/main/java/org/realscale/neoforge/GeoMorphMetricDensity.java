@@ -24,9 +24,26 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("regional_selector").forGetter(d->d.regionalSelector)
     ).apply(i,GeoMorphMetricDensity::new));
     private static final KeyDispatchDataCodec<GeoMorphMetricDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
+    private DensityFunction.SinglePointContext point(int x,int z){
+        return new DensityFunction.SinglePointContext(x,0,z);
+    }
+    /** Regional anchor selection only needs climate/proxy fields on land.
+     * Ocean and coastal samples avoid evaluating irrelevant shifted noises. */
     private GeoMorphMetric.Context at(int x,int z){
-        var c=new DensityFunction.SinglePointContext(x,0,z);
-        return new GeoMorphMetric.Context(continent.compute(c),erosion.compute(c),temperature.compute(c),humidity.compute(c),regionalSelector.compute(c));
+        var c=point(x,z);
+        double land=continent.compute(c);
+        if(land<=0)return new GeoMorphMetric.Context(land,0,0,0,0);
+        double erosionValue=erosion.compute(c);
+        if(land<.13)return new GeoMorphMetric.Context(land,erosionValue,0,0,0);
+        return new GeoMorphMetric.Context(land,erosionValue,temperature.compute(c),
+                humidity.compute(c),regionalSelector.compute(c));
+    }
+    /** Full fingerprint deliberately samples every world-seeded field, even
+     * when a selected fingerprint point happens to fall in ocean. */
+    private GeoMorphMetric.Context fullAt(int x,int z){
+        var c=point(x,z);
+        return new GeoMorphMetric.Context(continent.compute(c),erosion.compute(c),
+                temperature.compute(c),humidity.compute(c),regionalSelector.compute(c));
     }
     private GeoMorphMetric.Engine engine(){
         GeoMorphMetric.Engine current=engine.get();
@@ -42,7 +59,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         int[][] points={{1793,-2489},{-7301,1091},{45113,17003},{-33107,-59021},
                 {8129,44017},{-91001,2203},{60013,-77009},{-17011,93001}};
         for(int[] point:points){
-            GeoMorphMetric.Context c=at(point[0],point[1]);
+            GeoMorphMetric.Context c=fullAt(point[0],point[1]);
             hash=GeoMorphMetric.mix(hash^Double.doubleToLongBits(c.continent())
                     ^Long.rotateLeft(Double.doubleToLongBits(c.erosion()),7)
                     ^Long.rotateLeft(Double.doubleToLongBits(c.temperature()),17)
@@ -56,8 +73,21 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         int x=ctx.blockX(),z=ctx.blockZ();
         MeasuredColumnMemo m=memo.get();
         if(m.lookup(x,z))return m.value();
+        var point=point(x,z);
+        double land=continent.compute(point);
+        double height;
+        if(land<=0){
+            height=GeoMorphMetric.SEA_Y+118*GeoMorphMetric.clamp(land,-1,1);
+        }else{
+            double erosionValue=erosion.compute(point);
+            GeoMorphMetric.Context context=land<.13
+                    ?new GeoMorphMetric.Context(land,erosionValue,0,0,0)
+                    :new GeoMorphMetric.Context(land,erosionValue,temperature.compute(point),
+                            humidity.compute(point),regionalSelector.compute(point));
+            height=engine().height(x,z,context);
+        }
         // The existing gradient is (63-y)/128; this signal is (height-63)/128.
-        double value=(engine().height(x,z,at(x,z))-GeoMorphMetric.SEA_Y)/128.0;
+        double value=(height-GeoMorphMetric.SEA_Y)/128.0;
         m.store(value);return value;
     }
     @Override public DensityFunction mapAll(DensityFunction.Visitor visitor){

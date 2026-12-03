@@ -81,6 +81,9 @@ public final class GeoMorphMetric {
             // reference; ocean depth remains in meters. No vertical scaling.
             double base=SEA_Y+(continental<0?118*continental:110*continental+
                     330*smooth(continental)*smooth((erosion+1)/2));
+            // Ocean columns have no land morphology. Return before touching
+            // the regional cache or evaluating any profile/noise kernels.
+            if(continental<=0)return base;
             // Shape kernels return [0, 2*amplitude] meters. The authored
             // amplitude envelope <=540m and <=1.2 variation stays in Y bounds.
             double height=base+smooth(continental/.32)*offset(x,z);

@@ -60,6 +60,14 @@ final class GeoMorphMetricTest {
         }finally{pool.shutdownNow();}
         assertTrue(shared.cachedAnchors()<=GeoMorphMetric.CACHE_LIMIT);
     }
+    @Test void oceanColumnsBypassAllMorphologyAnchors(){
+        var engine=new GeoMorphMetric.Engine(1,(x,z)->{throw new AssertionError("ocean must not sample regional anchors");});
+        var ocean=new GeoMorphMetric.Context(-1,0,0,0,0);
+        assertEquals(GeoMorphMetric.SEA_Y-118,engine.height(0,0,ocean),0);
+        var sea=new GeoMorphMetric.Context(0,0,0,0,0);
+        assertEquals(GeoMorphMetric.SEA_Y,engine.height(0,0,sea),0);
+        assertEquals(0,engine.cachedAnchors());
+    }
     @Test void transitionCompatibilityIsSymmetricAndProcessAware(){
         for(int a=0;a<12;a++){
             assertEquals(1.0,GeoMorphTransitionRules.compatibility(a,a),0);
