@@ -745,6 +745,28 @@ final class IrisNativeClipmapRenderer {
                 voxelHeight = (topHeight[0] + topHeight[1] + topHeight[2]) / 3.0f;
             }
 
+            // Iris's mc_midBlock is a per-vertex attribute, but vanilla assigns
+            // the same block centre to every vertex belonging to one block.
+            // Treat each clipmap grid cell as one synthetic surface block so
+            // both triangles share one stable context instead of interpolating
+            // three different vertex-floor positions across each triangle.
+            float cellContextHeight = averageFiniteCellHeight(
+                    surfaceHeights, side, cellX, cellZ);
+            if (!Float.isFinite(cellContextHeight)) {
+                cellContextHeight = (topHeight[0] + topHeight[1] + topHeight[2]) / 3.0f;
+            }
+            if (level == voxelLevel && Float.isFinite(voxelHeight)) {
+                cellContextHeight = ClipmapVoxelStyle.blendHeight(
+                        cellContextHeight, voxelHeight, voxelBlend);
+            }
+            ClipmapTerrainBlockContext terrainBlockContext =
+                    ClipmapTerrainBlockContext.forCell(
+                            cellX, cellZ, cells, spacing,
+                            Math.max(seaLevel, cellContextHeight));
+            ClipmapTerrainBlockContext waterBlockContext =
+                    ClipmapTerrainBlockContext.forCell(
+                            cellX, cellZ, cells, spacing, seaLevel + 0.025f);
+
             // Shoreline triangles may straddle sea level. Draw a water plane
             // over the submerged portion, and preserve the actual terrain
             // heights so the depth buffer clips water against dry land.
@@ -763,7 +785,7 @@ final class IrisNativeClipmapRenderer {
                 emitTriangle(water, sprites.neutral(), waterBlockStateId, (byte) 1,
                         vertexColors, 190,
                         x, y, z, gridX, gridZ, side, triangleUvs, smoothNormals,
-                        false, 0.0f, true, faceNormalScratch);
+                        false, 0.0f, true, faceNormalScratch, waterBlockContext);
             }
             if (maximumHeight >= seaLevel) {
                 for (int vertex = 0; vertex < 3; vertex++) {
@@ -794,7 +816,7 @@ final class IrisNativeClipmapRenderer {
                 emitTriangle(solid, sprites.neutral(), neutralBlockStateId, (byte) 0,
                         vertexColors, 255,
                         x, y, z, gridX, gridZ, side, triangleUvs, smoothNormals,
-                        true, voxelBlend, false, faceNormalScratch);
+                        true, voxelBlend, false, faceNormalScratch, terrainBlockContext);
             }
         }
 
@@ -1002,6 +1024,22 @@ final class IrisNativeClipmapRenderer {
         return lerp(height, parent, morph);
     }
 
+    private static float averageFiniteCellHeight(
+            float[] heights, int side, int cellX, int cellZ) {
+        float sum = 0.0f;
+        int count = 0;
+        for (int dz = 0; dz <= 1; dz++) {
+            for (int dx = 0; dx <= 1; dx++) {
+                float height = heights[(cellZ + dz) * side + cellX + dx];
+                if (Float.isFinite(height)) {
+                    sum += height;
+                    count++;
+                }
+            }
+        }
+        return count == 0 ? Float.NaN : sum / count;
+    }
+
     private static float sampleHeight(short[] samples, int cells,
             int minHeight, int maxHeight, int x, int z) {
         int side = cells + 1;
@@ -1019,7 +1057,8 @@ final class IrisNativeClipmapRenderer {
             int[] rgb, int alpha, float[] x, float[] y, float[] z,
             int[] gridX, int[] gridZ, int side, float[] triangleUvs,
             float[] smoothNormals, boolean useSmoothNormals,
-            float normalBlend, boolean flatUp, float[] faceNormalScratch) {
+            float normalBlend, boolean flatUp, float[] faceNormalScratch,
+            ClipmapTerrainBlockContext blockContext) {
         if (!useSmoothNormals && !flatUp) {
             triangleNormalInto(x, y, z, faceNormalScratch);
         }
@@ -1051,7 +1090,8 @@ final class IrisNativeClipmapRenderer {
             // material is carried by the vertex palette, avoiding atlas aliasing.
             putVertexWithBlockContext(builder, sprite, blockStateId, renderType,
                     rgb[vertex], alpha, x[vertex], y[vertex], z[vertex],
-                    triangleUvs[vertex * 2], triangleUvs[vertex * 2 + 1], nx, ny, nz);
+                    triangleUvs[vertex * 2], triangleUvs[vertex * 2 + 1],
+                    nx, ny, nz, blockContext);
         }
         // TRIANGLES keeps Iris's per-vertex normals intact. Its QUADS
         // extension path recalculates one face normal and would erase the
@@ -1251,14 +1291,15 @@ final class IrisNativeClipmapRenderer {
     private static void putVertexWithBlockContext(BufferBuilder builder,
             TextureAtlasSprite sprite, int blockStateId, byte renderType,
             int rgb, int alpha, float x, float y, float z,
-            float u, float v, float nx, float ny, float nz) {
-        boolean blockContext = IrisRenderCompatibility.beginBlock(
+            float u, float v, float nx, float ny, float nz,
+            ClipmapTerrainBlockContext blockContext) {
+        boolean blockContextStarted = IrisRenderCompatibility.beginBlock(
                 builder, blockStateId, renderType,
-                (int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+                blockContext.x(), blockContext.y(), blockContext.z());
         try {
             putVertex(builder, sprite, rgb, alpha, x, y, z, u, v, nx, ny, nz);
         } finally {
-            if (blockContext) IrisRenderCompatibility.endBlock(builder);
+            if (blockContextStarted) IrisRenderCompatibility.endBlock(builder);
         }
     }
 
