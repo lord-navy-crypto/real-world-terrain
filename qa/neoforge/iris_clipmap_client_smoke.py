@@ -759,17 +759,33 @@ def experimental_warning_visible() -> bool:
 def dismiss_experimental_warning() -> bool:
     """Click Minecraft's explicit 'I know what I'm doing!' confirmation.
 
-    The CI display is fixed at 1280x720 with GUI scale 2. The confirmation
-    button is centered at (800, 430) in the captured display. OCR gates the
-    click so we never send it blindly to an unrelated screen.
+    OCR gates the click so we never send it blindly to an unrelated screen.
+    Derive the horizontal centre from the active X display rather than relying
+    on a stale hard-coded coordinate from the former 1600-pixel viewport.
     """
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         if experimental_warning_visible():
             print("EXPERIMENTAL_SETTINGS_WARNING_DETECTED", flush=True)
+            geometry = subprocess.run(
+                ["xdotool", "getdisplaygeometry"],
+                check=True, capture_output=True, text=True, timeout=10,
+            ).stdout.split()
+            display_width, display_height = (int(value) for value in geometry)
+            click_x = display_width // 2
+            click_y = display_height // 2 + 70
+            print("EXPERIMENTAL_WARNING_CLICK_POINT:",
+                    (click_x, click_y), "display=", (display_width, display_height),
+                    flush=True)
             for attempt in range(1, 4):
+                # As with the pause-menu toggle, avoid --sync because the pointer
+                # may already be at this coordinate and produce no motion event.
                 subprocess.run(
-                    ["xdotool", "mousemove", "--sync", "800", "430", "click", "1"],
+                    ["xdotool", "mousemove", str(click_x), str(click_y)],
+                    check=True, capture_output=True, timeout=10,
+                )
+                subprocess.run(
+                    ["xdotool", "click", "1"],
                     check=True, capture_output=True, timeout=10,
                 )
                 time.sleep(1.5)

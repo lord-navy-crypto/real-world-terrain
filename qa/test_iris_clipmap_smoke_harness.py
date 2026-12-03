@@ -391,6 +391,9 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
     def test_client_dismisses_experimental_world_warning_before_draw_gate(self):
         self.assertIn("def experimental_warning_visible()", SMOKE)
         self.assertIn("def dismiss_experimental_warning()", SMOKE)
+        self.assertIn('["xdotool", "getdisplaygeometry"]', SMOKE)
+        self.assertIn('["xdotool", "mousemove", str(click_x), str(click_y)]', SMOKE)
+        self.assertNotIn('["xdotool", "mousemove", "--sync", "800", "430", "click", "1"]', SMOKE)
         self.assertIn('"tesseract"', SMOKE)
         self.assertIn('"xdotool"', SMOKE)
         self.assertIn("EXPERIMENTAL_SETTINGS_WARNING_DISMISSED", SMOKE)
