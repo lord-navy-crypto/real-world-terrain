@@ -398,6 +398,10 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
     def test_client_dismisses_experimental_world_warning_before_draw_gate(self):
         self.assertIn("def inspect_experimental_warning()", SMOKE)
         self.assertIn("def parse_experimental_warning_button_point(", SMOKE)
+        self.assertIn('crop_x = window_x + round(window_width * 0.484375)', SMOKE)
+        self.assertIn('"-threshold", threshold', SMOKE)
+        self.assertIn('"-resize", "400%"', SMOKE)
+        self.assertIn('button_crop = BUILD / "experimental-warning-button-crop.png"', SMOKE)
         self.assertIn('["tesseract", str(enlarged), "stdout", "--psm", psm, "tsv"]', SMOKE)
         self.assertIn("focus_minecraft_window()", SMOKE[SMOKE.index("def dismiss_experimental_warning"):SMOKE.index("def validate_screenshot")])
         self.assertIn('["xdotool", "mousemove", str(click_x), str(click_y)]', SMOKE)
