@@ -26,6 +26,7 @@ class AggregateSamplesTest(unittest.TestCase):
             result=aggregate("u_valley",self.write(d,rows))
             self.assertEqual(result["schema"],"realscale:geomorph_evidence/v2")
             self.assertEqual(result["sample_counts"],{"train":3,"holdout":2})
+            self.assertTrue(result["native_resolution_m"]["all_samples_1m_or_finer"])
             self.assertIn("roughness_rms_10m",result["features"])
             self.assertIn("semivariogram_log_anisotropy_lag_1",result["features"])
             self.assertEqual(len(result["train"][0]["vector"]),len(result["features"]))

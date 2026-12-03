@@ -24,6 +24,10 @@ def aggregate(profile, paths):
         if not re.fullmatch(r"[0-9a-fA-F]{64}",digest):raise ValueError("invalid SHA-256 provenance")
         ids.add(sid);hashes.add(digest)
         if not r["strict_sea_relative_height_eligibility"]["eligible"]:continue
+        if "spatial" not in r or "native_bounds_m" not in r["spatial"] or "geographic_bounds_deg" not in r["spatial"]:
+            raise ValueError("sample lacks spatial provenance")
+        detail=float(r["spatial"]["detail_limit_m"])
+        if not math.isfinite(detail) or detail<=0:raise ValueError("invalid native DEM resolution")
         surface_types.add(s["surface_type"])
         if s["split"]=="train":train.append(r)
         elif s["split"]=="holdout":holdout.append(r)
@@ -59,13 +63,16 @@ def aggregate(profile, paths):
                    -math.log1p(s["semivariograms"][lag]["z_m2"]) for lag in variogram_lags]
         if not all(math.isfinite(v) for v in values):raise ValueError("non-finite metric")
         return values
+    resolutions=[float(r["spatial"]["detail_limit_m"]) for r in eligible]
     return {"schema":"realscale:geomorph_evidence/v2","profile_id":profile,
         "status":"measured_distribution_not_runtime_fit","features":features,
         "sample_counts":{"train":len(train),"holdout":len(holdout)},
+        "native_resolution_m":{"min":min(resolutions),"max":max(resolutions),
+            "all_samples_1m_or_finer":max(resolutions)<=1.0},
         "spatial_independence":{"checked":not spatial_unverified,"unverified_pairs":spatial_unverified},
         "train":[{"source":r["source"],"spatial":r["spatial"],"vector":vector(r)} for r in train],
         "holdout":[{"source":r["source"],"spatial":r["spatial"],"vector":vector(r)} for r in holdout],
-        "warning":"Distinct DEM samples and holdout vectors do not certify a physical process model or infer detail below native source resolution."}
+        "warning":"Distinct DEM samples and holdout vectors do not certify a physical process model. No detail below the coarsest native source resolution is inferred."}
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--profile",required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("samples",nargs="+")
