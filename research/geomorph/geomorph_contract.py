@@ -11,7 +11,7 @@ CATALOG = Path(__file__).with_name("catalog.json")
 
 def load_catalog(path=CATALOG):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if data["schema"] != "realscale:geomorph_catalog/v3":
+    if data["schema"] != "realscale:geomorph_catalog/v4":
         raise ValueError("unknown schema")
     scale = data["scale"]
     if scale["meters_per_block"] != dict(x=1,y=1,z=1) or scale["vertical_compression"] or scale["overflow_policy"] != "reject":
@@ -19,7 +19,7 @@ def load_catalog(path=CATALOG):
     if not scale["min_y"] <= scale["sea_y"] <= scale["max_y"] <= 2031:
         raise ValueError("invalid dimension budget")
     cfg = data["planning"]
-    if not 1 <= cfg["max_active_kernels"] <= 3 or cfg["region_size_m"] <= 0 or not 1 <= cfg["cache_max_regions_per_world"] <= 256:
+    if not 1 <= cfg["max_active_kernels"] <= 3 or cfg["region_size_m"] <= 0 or not 1 <= cfg["cache_max_anchor_entries_per_world"] <= 256:
         raise ValueError("unbounded planning budget")
     profiles = data["profiles"]
     if len(profiles) < 60 or len({p["id"] for p in profiles}) != len(profiles):

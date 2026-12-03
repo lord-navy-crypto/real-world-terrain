@@ -1,5 +1,5 @@
 {
-  "schema": "realscale:geomorph_catalog/v3",
+  "schema": "realscale:geomorph_catalog/v4",
   "scale": {
     "meters_per_block": {
       "x": 1,
@@ -15,7 +15,7 @@
   "planning": {
     "max_active_kernels": 3,
     "region_size_m": 4096,
-    "cache_max_regions_per_world": 256
+    "cache_max_anchor_entries_per_world": 256
   },
   "status": "research_catalog_with_authored_prototypes_not_runtime",
   "profiles": [

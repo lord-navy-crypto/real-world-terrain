@@ -4,7 +4,7 @@ GeoMorph is an opt-in research branch for a more natural, diverse RealScale terr
 
 ## Source of truth
 
-- `catalog.json` v3 is the authoritative list of 72 profile IDs, 12 ordered process groups, kernel variants, macro amplitude/wavelength and micro-relief parameters.
+- `catalog.json` v4 is the authoritative list of 72 profile IDs, 12 ordered process groups, kernel variants, macro amplitude/wavelength and micro-relief parameters.
 - `generate_java_profiles.py` generates `GeoMorphProfile.java`. The NeoForge `compileJava` task has a pre-compile consistency gate; never edit the generated enum manually.
 - Group order is part of the runtime contract because transition compatibility and shape-kernel indices refer to it. The generator rejects an order change until the Java kernel and compatibility matrix are updated together.
 
