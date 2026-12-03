@@ -36,7 +36,7 @@ def validate_dimension_contract(data):
         raise ValueError("anisotropic density sampling is not allowed by the current metric contract")
     metric_source=(ROOT/"neoforge/src/main/java/org/realscale/neoforge/GeoMorphMetric.java").read_text(encoding="utf-8")
     def java_constant(name):
-        match=re.search(r"\\b"+re.escape(name)+r"\\s*=\\s*(-?\\d+)",metric_source)
+        match=re.search(r"\b"+re.escape(name)+r"\s*=\s*(-?\d+)",metric_source)
         if match is None:
             raise ValueError("missing Java metric constant: "+name)
         return int(match.group(1))
