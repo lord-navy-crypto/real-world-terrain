@@ -44,11 +44,11 @@ final class ClipmapMorphMathTest {
         assertEquals(60.0, ClipmapMorphMath.parentHeight(
                 2, 2, 4, 0, 40, 80, 120));
 
-        assertEquals(10.0, ClipmapMorphMath.parentHeight(
+        assertEquals(40.0, ClipmapMorphMath.parentHeight(
                 4, 0, 8, 0, 80, 160, 240));
-        assertEquals(20.0, ClipmapMorphMath.parentHeight(
+        assertEquals(40.0, ClipmapMorphMath.parentHeight(
                 0, 2, 8, 0, 80, 160, 240));
-        assertEquals(60.0, ClipmapMorphMath.parentHeight(
+        assertEquals(120.0, ClipmapMorphMath.parentHeight(
                 4, 4, 8, 0, 80, 160, 240));
     }
 
