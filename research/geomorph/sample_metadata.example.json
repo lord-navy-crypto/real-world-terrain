@@ -1,0 +1,13 @@
+{
+  "dataset": "REPLACE_WITH_DEM_DATASET",
+  "source_url": "https://example.invalid/source-page",
+  "license_url": "https://example.invalid/license",
+  "vertical_datum": "REPLACE_WITH_DOCUMENTED_VERTICAL_DATUM",
+  "sample_id": "fold_mountains_site01",
+  "source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "split": "train",
+  "surface_type": "DTM",
+  "elevation_unit": "meter",
+  "sea_relative_confirmed": false,
+  "vertical_datum_normalized_to_msl": false
+}

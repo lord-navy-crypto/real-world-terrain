@@ -21,7 +21,7 @@ GeoMorph is an opt-in research branch for a more natural, diverse RealScale terr
 ## DEM acquisition and evidence
 
 1. Acquire an original projected metric DTM/DEM with a documented license. Keep the original file unchanged and crop a working sample of at most four million pixels.
-2. Create metadata with dataset, source URL, license URL, source SHA-256, sample ID, train/holdout split, DTM/DSM type and vertical datum.
+2. Create metadata using `sample_metadata.schema.json` and the `sample_metadata.example.json` template. Record dataset, source URL, license URL, source SHA-256, sample ID, train/holdout split, DTM/DSM type and vertical datum.
 3. For strict sea-relative eligibility, confirm the source is normalized to mean sea level, record the datum conversion source and an explicit integer datum offset. Unknown or unconverted datums are not eligible.
 4. Run `measure_dem.py`. It records native pixel spacing, projected/geographic bounds, slope, signed and absolute curvature, multiscale roughness and directional semivariograms. It never invents sub-pixel detail.
 5. Provide at least three independent training sites and two geographically independent holdout sites to `aggregate_samples.py`. It rejects overlapping sample bounds and preserves joint feature vectors. Its output is measured evidence, not a fitted runtime kernel.
