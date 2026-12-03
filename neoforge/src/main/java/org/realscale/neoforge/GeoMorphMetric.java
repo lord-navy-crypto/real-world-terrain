@@ -15,6 +15,11 @@ public final class GeoMorphMetric {
     private static final double TAU=2*Math.PI;
     private static final double MAX_ANCHOR_AMPLITUDE_MULTIPLIER=1.2;
     private static final double MAX_MICRO_AMPLITUDE_MULTIPLIER=1.0;
+    static {
+        if(minimumPossibleHeightMeters()<MIN_Y||maximumPossibleHeightMeters()>MAX_Y)
+            throw new ExceptionInInitializerError("GeoMorph profile envelope exceeds dimension height");
+    }
+
     static double minimumPossibleHeightMeters(){return SEA_Y-118.0;}
     static double maximumPossibleHeightMeters(){
         double maxAmplitude=0,maxMicroAmplitude=0;
@@ -157,7 +162,7 @@ public final class GeoMorphMetric {
             case 4 -> variant==0||variant==1||variant==4;
             case 5 -> variant==2;
             case 7 -> variant==4;
-            case 9 -> variant==0||variant==2||variant==5;
+            case 9 -> variant==0||variant==5;
             case 10 -> variant>=2;
             case 11 -> variant==1||variant==3;
             default -> false;

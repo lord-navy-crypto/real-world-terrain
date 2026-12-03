@@ -24,11 +24,15 @@ def validate_dimension_contract(data):
         raise ValueError("GeoMorph Y bounds do not match the selected noise settings")
     if noise["sea_level"]!=scale["sea_y"]:
         raise ValueError("GeoMorph sea-level datum does not match noise settings")
-    # Minecraft's size=1 noise lattice is sampled every four blocks and
-    # interpolated between samples. This preserves 1 block = 1 meter scale,
+    # Minecraft cell spacing is 4 << size; size=1 therefore samples every 8 blocks
+    # horizontally and vertically, then interpolates. This preserves 1:1 scale,
     # but does not claim one-meter procedural sampling resolution.
     if noise["noise"]["size_horizontal"]!=1 or noise["noise"]["size_vertical"]!=1:
         raise ValueError("unexpected density interpolation lattice; revalidate scale and detail budget")
+    horizontal_spacing=4 << noise["noise"]["size_horizontal"]
+    vertical_spacing=4 << noise["noise"]["size_vertical"]
+    if horizontal_spacing!=8 or vertical_spacing!=8:
+        raise ValueError("current GeoMorph contract expects an 8-block density lattice")
     overworld=preset["dimensions"]["minecraft:overworld"]
     if (overworld["type"]!="realscale:georeal_ultimate_overworld"
             or overworld["generator"]["settings"]!="realscale:georeal_ultimate"):

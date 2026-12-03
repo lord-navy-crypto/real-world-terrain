@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from geomorph_contract import load_catalog, metric_bounds, plan_candidates, region_key
+from generate_java_profiles import validate_dimension_contract
 
 class GeoMorphContractTest(unittest.TestCase):
     def test_catalog(self):
@@ -18,6 +19,18 @@ class GeoMorphContractTest(unittest.TestCase):
             and 4 <= p["prototype_parameters"]["micro_wavelength_m"] <= 32 for p in c["profiles"]))
         self.assertEqual(sum("legacy_calibration" in p for p in c["profiles"]), 6)
 
+    def test_dimension_and_density_sampling_contract(self):
+        catalog=load_catalog()
+        validate_dimension_contract(catalog)
+        root=Path(__file__).resolve().parents[2]
+        noise=json.loads((root/"neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate.json").read_text())
+        self.assertEqual(4 << noise["noise"]["size_horizontal"],8)
+        self.assertEqual(4 << noise["noise"]["size_vertical"],8)
+        dimension=json.loads((root/"neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json").read_text())
+        self.assertEqual(dimension["height"],2096)
+        self.assertEqual(dimension["min_y"],-64)
+        self.assertEqual(noise["sea_level"],63)
+
     def test_metric(self):
         self.assertEqual(metric_bounds(0, 100, datum_offset_m=63), (63, 163))
         self.assertEqual(metric_bounds(-20, 200, datum_offset_m=100), (80, 300))
@@ -27,6 +40,8 @@ class GeoMorphContractTest(unittest.TestCase):
                 metric_bounds(*args)
         with self.assertRaises(ValueError):
             metric_bounds(0, 1, datum_offset_m=0.5)
+        with self.assertRaises(ValueError):
+            metric_bounds(0, 8849, datum_offset_m=63)
 
     def test_regional_budget_and_determinism(self):
         ids = [p["id"] for p in load_catalog()["profiles"]]

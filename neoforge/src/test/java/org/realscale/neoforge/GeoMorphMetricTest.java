@@ -9,11 +9,11 @@ final class GeoMorphMetricTest {
     @Test void catalogAndDistinctShapes(){
         assertEquals(72,GeoMorphProfile.values().length);
         for(var p:GeoMorphProfile.values()){
-            var a=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),p.amplitude,p.wavelength,p.microAmplitude,p.microWavelength,77);
+            var a=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),p.amplitude*1.2,p.wavelength,p.microAmplitude,p.microWavelength,77);
             double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
             for(int z=-800;z<=800;z+=31)for(int x=-800;x<=800;x+=31){
                 double v=GeoMorphMetric.shape(a,x,z);assertTrue(Double.isFinite(v));
-                min=Math.min(min,v);max=Math.max(max,v);assertTrue(v>=-a.microAmplitudeMeters&&v<=2*p.amplitude+a.microAmplitudeMeters);
+                min=Math.min(min,v);max=Math.max(max,v);assertTrue(v>=-a.microAmplitudeMeters&&v<=2*a.amplitudeMeters+a.microAmplitudeMeters);
             }
             assertTrue(max-min>0.01,p.id());
         }
@@ -22,12 +22,38 @@ final class GeoMorphMetricTest {
         double maxAmplitude=Arrays.stream(GeoMorphProfile.values()).mapToDouble(p->p.amplitude).max().orElseThrow();
         double maxMicro=Arrays.stream(GeoMorphProfile.values()).mapToDouble(p->p.microAmplitude).max().orElseThrow();
         double theoreticalOceanFloor=GeoMorphMetric.SEA_Y-118;
-        double theoreticalLandPeak=GeoMorphMetric.SEA_Y+110+330+2*maxAmplitude+maxMicro;
+        double theoreticalLandPeak=GeoMorphMetric.SEA_Y+110+330+2*maxAmplitude*1.2+maxMicro;
         assertEquals(-55,theoreticalOceanFloor,0);
-        assertEquals(1591,theoreticalLandPeak,0);
+        assertEquals(1807,theoreticalLandPeak,0);
+        assertEquals(GeoMorphMetric.minimumPossibleHeightMeters(),theoreticalOceanFloor,0);
+        assertEquals(GeoMorphMetric.maximumPossibleHeightMeters(),theoreticalLandPeak,0);
         assertTrue(theoreticalOceanFloor>=GeoMorphMetric.MIN_Y);
         assertTrue(theoreticalLandPeak<=GeoMorphMetric.MAX_Y);
         assertEquals(2031,GeoMorphMetric.MAX_Y);
+    }
+    @Test void minecraftDensitySamplingSpacingIsExplicit(){
+        assertEquals(8,GeoMorphMetric.DENSITY_SAMPLE_SPACING_BLOCKS);
+    }
+    @Test void profileKernelFeatureGatesSkipUnusedExpensiveFields(){
+        assertTrue(GeoMorphMetric.usesChannel(2,5));
+        assertFalse(GeoMorphMetric.usesChannel(6,1));
+        assertTrue(GeoMorphMetric.usesRadial(6,1));
+        assertFalse(GeoMorphMetric.usesRadial(7,4));
+        assertTrue(GeoMorphMetric.usesChannel(7,4));
+        assertFalse(GeoMorphMetric.usesChannel(9,2));
+        assertFalse(GeoMorphMetric.usesChannel(0,0));
+    }
+    @Test void triangleDiagonalAndCellEdgesRemainContinuous(){
+        var engine=new GeoMorphMetric.Engine(4321,environment());
+        for(int x=257;x<GeoMorphMetric.CELL-257;x+=257){
+            int z=GeoMorphMetric.CELL-x;
+            double before=engine.offset(x-1,z-1);
+            double edge=engine.offset(x,z);
+            double after=engine.offset(x+1,z+1);
+            assertTrue(Math.abs(edge-before)<40.0);
+            assertTrue(Math.abs(after-edge)<40.0);
+            assertTrue(Math.abs((edge-before)-(after-edge))<25.0);
+        }
     }
     @Test void oneToOneHeightBudgetAcrossEnvironmentalExtremes(){
         var engine=new GeoMorphMetric.Engine(77,environment());
