@@ -172,6 +172,20 @@ public final class GeoMorphMetric {
             default -> false;
         };
     }
+    static boolean usesSecondOctave(int group,int variant){
+        return switch(group){
+            case 0 -> variant==0||variant==1||variant==4;
+            case 1 -> variant==1||variant==4;
+            case 2 -> variant==4||variant==5;
+            case 3 -> variant==1;
+            case 5 -> variant==4;
+            case 6 -> variant==4;
+            case 8 -> variant==3||variant==5;
+            case 9 -> variant==1||variant==3;
+            case 10 -> variant==1;
+            default -> false;
+        };
+    }
     static boolean usesRadial(int group,int variant){
         return switch(group){
             case 3 -> variant==2||variant==4;
@@ -195,7 +209,8 @@ public final class GeoMorphMetric {
         double u=(x*cos+z*sin)/w, v=(-x*sin+z*cos)/w;
         double warp=.27*noise(a.seed,u*.33,v*.33);
         double q=u+warp,r=v+.23*noise(a.seed+3,u*.31,v*.31);
-        double n=noise(a.seed+4,q,r),n2=noise(a.seed+7,q*2.7,r*2.7);
+        double n=noise(a.seed+4,q,r);
+        double n2=usesSecondOctave(p.group,p.variant)?noise(a.seed+7,q*2.7,r*2.7):0.0;
         double ridge=1-Math.abs(n);
         // Fluvial/glacial/karst/arid/coastal families use nested noise
         // contours as a branching drainage proxy, not parallel sine grooves.
@@ -351,9 +366,10 @@ public final class GeoMorphMetric {
     static double clamp(double x,double lo,double hi){return Math.max(lo,Math.min(hi,x));}
     static long mix(long z){z=(z^(z>>>30))*0xbf58476d1ce4e5b9L;z=(z^(z>>>27))*0x94d049bb133111ebL;return z^(z>>>31);}
     static double unit(long h){return (h>>>11)*0x1.0p-53;}
+    private static double fade(double t){return t*t*(3-2*t);}
     static double noise(long seed,double x,double z){
         long i=(long)Math.floor(x),j=(long)Math.floor(z);
-        double u=smooth(x-i),v=smooth(z-j);
+        double u=fade(x-i),v=fade(z-j);
         double a=value(seed,i,j),b=value(seed,i+1,j),c=value(seed,i,j+1),d=value(seed,i+1,j+1);
         return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
     }

@@ -44,8 +44,10 @@ final class GeoMorphMetricTest {
         assertFalse(GeoMorphMetric.usesChannel(0,0));
         long channelVariants=Arrays.stream(GeoMorphProfile.values()).filter(p->GeoMorphMetric.usesChannel(p.group,p.variant)).count();
         long radialVariants=Arrays.stream(GeoMorphProfile.values()).filter(p->GeoMorphMetric.usesRadial(p.group,p.variant)).count();
+        long secondOctaveVariants=Arrays.stream(GeoMorphProfile.values()).filter(p->GeoMorphMetric.usesSecondOctave(p.group,p.variant)).count();
         assertEquals(25,channelVariants);
         assertEquals(22,radialVariants);
+        assertEquals(15,secondOctaveVariants);
     }
     @Test void triangleDiagonalAndCellEdgesRemainContinuous(){
         var engine=new GeoMorphMetric.Engine(4321,environment());
