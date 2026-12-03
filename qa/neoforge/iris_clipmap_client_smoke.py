@@ -740,7 +740,7 @@ def parse_experimental_warning_button_point(tsv_text: str, scale: float = 2.0):
         raise ValueError("OCR scale must be positive")
     grouped: dict[tuple[int, int, int], list[tuple[str, int, int, int, int]]] = {}
     for raw_line in tsv_text.splitlines():
-        fields = raw_line.split("\\t")
+        fields = raw_line.split("\t")
         if len(fields) < 12 or fields[0] != "5":
             continue
         try:
