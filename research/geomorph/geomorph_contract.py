@@ -28,10 +28,11 @@ def load_catalog(path=CATALOG):
         if not all(p.get(k) for k in ("id","group","process","substrate","reference_candidates")):
             raise ValueError("incomplete profile")
         params=p.get("prototype_parameters",{})
-        if not all(k in params for k in ("group_index","kernel_variant","amplitude_m","wavelength_m","provenance")):
+        if not all(k in params for k in ("group_index","kernel_variant","amplitude_m","wavelength_m","micro_amplitude_m","micro_wavelength_m","provenance")):
             raise ValueError("missing generated Java profile parameters")
         if not (0 <= params["group_index"] < 12 and 0 <= params["kernel_variant"] < 6
                 and 0 < params["amplitude_m"] <= 540 and 0 < params["wavelength_m"] <= 3000
+                and 0 < params["micro_amplitude_m"] <= 8 and 4 <= params["micro_wavelength_m"] <= 32
                 and params["provenance"] == "authored_placeholder_not_dem_fit"):
             raise ValueError("invalid authored prototype parameters")
         if p["status"] != "candidate_unfitted":

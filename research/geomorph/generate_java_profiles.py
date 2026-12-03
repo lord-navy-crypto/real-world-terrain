@@ -27,9 +27,10 @@ def render(data):
         if params["provenance"]!="authored_placeholder_not_dem_fit":
             raise ValueError("prototype parameters must remain explicitly uncalibrated")
         amp=float(params["amplitude_m"]);wave=float(params["wavelength_m"])
-        if not (0<amp<=540 and 0<wave<=3000):
+        micro_amp=float(params["micro_amplitude_m"]);micro_wave=float(params["micro_wavelength_m"])
+        if not (0<amp<=540 and 0<wave<=3000 and 0<micro_amp<=8 and 4<=micro_wave<=32):
             raise ValueError("prototype parameters exceed current 1:1 envelope: "+p["id"])
-        lines.append(f"    {p['id'].upper()}({gi},{variant},{amp:g},{wave:g})")
+        lines.append(f"    {p['id'].upper()}({gi},{variant},{amp:g},{wave:g},{micro_amp:g},{micro_wave:g})")
     if len(profiles)!=72 or len(pairs)!=72:
         raise ValueError("current 12x6 kernel table must contain 72 unique profiles")
     return """package org.realscale.neoforge;
@@ -38,9 +39,11 @@ def render(data):
 public enum GeoMorphProfile {
 """+",\n".join(lines)+""";
     final int group,variant;
-    final double amplitude,wavelength;
-    GeoMorphProfile(int group,int variant,double amplitude,double wavelength){
+    final double amplitude,wavelength,microAmplitude,microWavelength;
+    GeoMorphProfile(int group,int variant,double amplitude,double wavelength,
+                    double microAmplitude,double microWavelength){
         this.group=group;this.variant=variant;this.amplitude=amplitude;this.wavelength=wavelength;
+        this.microAmplitude=microAmplitude;this.microWavelength=microWavelength;
     }
     public String id(){return name().toLowerCase(java.util.Locale.ROOT);}
 }

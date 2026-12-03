@@ -9,11 +9,11 @@ final class GeoMorphMetricTest {
     @Test void catalogAndDistinctShapes(){
         assertEquals(72,GeoMorphMetric.Profile.values().length);
         for(var p:GeoMorphMetric.Profile.values()){
-            var a=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),p.amplitude,p.wavelength,77);
+            var a=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),p.amplitude,p.wavelength,p.microAmplitude,p.microWavelength,77);
             double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
             for(int z=-800;z<=800;z+=31)for(int x=-800;x<=800;x+=31){
                 double v=GeoMorphMetric.shape(a,x,z);assertTrue(Double.isFinite(v));
-                min=Math.min(min,v);max=Math.max(max,v);assertTrue(v>=0&&v<=2*p.amplitude);
+                min=Math.min(min,v);max=Math.max(max,v);assertTrue(v>=-a.microAmplitudeMeters&&v<=2*p.amplitude+a.microAmplitudeMeters);
             }
             assertTrue(max-min>0.01,p.id());
         }

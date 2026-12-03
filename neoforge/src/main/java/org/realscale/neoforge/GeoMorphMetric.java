@@ -20,7 +20,7 @@ public final class GeoMorphMetric {
                 throw new IllegalArgumentException("non-finite environmental input");
         }
     }
-    record Anchor(GeoMorphProfile profile,double axisCos,double axisSin,double amplitudeMeters,double wavelengthMeters,long seed) {}
+    record Anchor(GeoMorphProfile profile,double axisCos,double axisSin,double amplitudeMeters,double wavelengthMeters,double microAmplitudeMeters,double microWavelengthMeters,long seed) {}
     private record CachedAnchor(int x,int z,Anchor anchor) {}
     public static final class Engine {
         private final long seed;
@@ -55,7 +55,9 @@ public final class GeoMorphMetric {
                     double angle=TAU*unit(mix(h+1));
                     double amplitude=profile.amplitude*(.8+.4*unit(mix(h+2)));
                     double wavelength=profile.wavelength*(.8+.4*unit(mix(h+3)));
-                    candidate=new Anchor(profile,Math.cos(angle),Math.sin(angle),amplitude,wavelength,h);
+                    candidate=new Anchor(profile,Math.cos(angle),Math.sin(angle),amplitude,wavelength,
+                            profile.microAmplitude*(.85+.3*unit(mix(h+4))),
+                            profile.microWavelength*(.9+.2*unit(mix(h+5))),h);
                     replacement=new CachedAnchor(ax,az,candidate);
                 }
                 int slot=empty>=0?empty:bucket+victim;
@@ -103,7 +105,7 @@ public final class GeoMorphMetric {
             // the regional cache or evaluating any profile/noise kernels.
             if(continental<=0)return base;
             // Shape kernels return [0, 2*amplitude] meters. The authored
-            // amplitude envelope <=540m and <=1.2 variation stays in Y bounds.
+            // amplitude envelope <=540m and <=1.2 variation plus <=8m micro-relief stays in Y bounds.
             double height=base+smooth(continental/.32)*offset(x,z);
             if(!Double.isFinite(height)||height<MIN_Y||height>MAX_Y)
                 throw new IllegalStateException("metric height outside world budget: "+height);
@@ -245,7 +247,8 @@ public final class GeoMorphMetric {
         // Shift the normalized shape into [0,2] before applying its meter
         // amplitude. This defines a low-point datum without clipping or
         // compressing vertical relief.
-        return amp*(clamp(f,-1,1)+1.0);
+        double micro=noise(a.seed+17,x/a.microWavelengthMeters,z/a.microWavelengthMeters);
+        return amp*(clamp(f,-1,1)+1.0)+a.microAmplitudeMeters*micro;
     }
     /** Multi-scale warped contour field. Low absolute values form connected,
      * branching valley corridors; it is a visual proxy, not a routed watershed. */
