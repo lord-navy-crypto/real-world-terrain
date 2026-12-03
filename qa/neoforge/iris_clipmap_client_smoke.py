@@ -760,23 +760,23 @@ def dismiss_experimental_warning() -> bool:
     """Click Minecraft's explicit 'I know what I'm doing!' confirmation.
 
     OCR gates the click so we never send it blindly to an unrelated screen.
-    Derive the horizontal centre from the active X display rather than relying
-    on a stale hard-coded coordinate from the former 1600-pixel viewport.
+    Derive the click from the visible Minecraft window, which may be offset
+    inside Xvfb and is not necessarily the same as the root display bounds.
     """
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         if experimental_warning_visible():
             print("EXPERIMENTAL_SETTINGS_WARNING_DETECTED", flush=True)
-            geometry = subprocess.run(
-                ["xdotool", "getdisplaygeometry"],
-                check=True, capture_output=True, text=True, timeout=10,
-            ).stdout.split()
-            display_width, display_height = (int(value) for value in geometry)
-            click_x = display_width // 2
-            click_y = display_height // 2 + 70
+            window_geometry = active_game_window_geometry()
+            if window_geometry is None:
+                raise RuntimeError(
+                    "Could not locate the Minecraft window for experimental warning confirmation"
+                )
+            window_x, window_y, window_width, window_height = window_geometry
+            click_x = window_x + window_width // 2
+            click_y = window_y + window_height // 2 + 70
             print("EXPERIMENTAL_WARNING_CLICK_POINT:",
-                    (click_x, click_y), "display=", (display_width, display_height),
-                    flush=True)
+                    (click_x, click_y), "window=", window_geometry, flush=True)
             for attempt in range(1, 4):
                 # As with the pause-menu toggle, avoid --sync because the pointer
                 # may already be at this coordinate and produce no motion event.
