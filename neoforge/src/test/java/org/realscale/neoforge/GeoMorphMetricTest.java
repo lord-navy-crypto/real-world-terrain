@@ -9,7 +9,7 @@ final class GeoMorphMetricTest {
     @Test void catalogAndDistinctShapes(){
         assertEquals(72,GeoMorphProfile.values().length);
         for(var p:GeoMorphProfile.values()){
-            var a=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),p.amplitude*1.2,p.wavelength,p.microAmplitude,p.microWavelength,77);
+            var a=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),p.amplitude*1.2,p.wavelength,p.microAmplitude,GeoMorphMetric.resolveMicroWavelengthMeters(p.microWavelength,.9),77);
             double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
             for(int z=-800;z<=800;z+=31)for(int x=-800;x<=800;x+=31){
                 double v=GeoMorphMetric.shape(a,x,z);assertTrue(Double.isFinite(v));
@@ -33,6 +33,11 @@ final class GeoMorphMetricTest {
     }
     @Test void minecraftDensitySamplingSpacingIsExplicit(){
         assertEquals(8,GeoMorphMetric.DENSITY_SAMPLE_SPACING_BLOCKS);
+        assertEquals(24.0,GeoMorphMetric.MIN_RESOLVABLE_WAVELENGTH_METERS,0);
+        for(var p:GeoMorphProfile.values())
+            assertTrue(GeoMorphMetric.resolveMicroWavelengthMeters(p.microWavelength,.9)>=24.0,p.id());
+        assertEquals(24.0,GeoMorphMetric.resolveMicroWavelengthMeters(5.0,.9),0);
+        assertEquals(28.8,GeoMorphMetric.resolveMicroWavelengthMeters(32.0,.9),1e-12);
     }
     @Test void profileKernelFeatureGatesSkipUnusedExpensiveFields(){
         assertTrue(GeoMorphMetric.usesChannel(2,5));

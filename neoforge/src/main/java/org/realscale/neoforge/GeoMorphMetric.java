@@ -8,6 +8,8 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 public final class GeoMorphMetric {
     public static final int SEA_Y=63, MIN_Y=-64, MAX_Y=2031, CELL=4096;
     public static final int DENSITY_SAMPLE_SPACING_BLOCKS=8;
+    /** Three horizontal density samples per wavelength avoid Nyquist-edge micro-relief aliasing. */
+    public static final double MIN_RESOLVABLE_WAVELENGTH_METERS=3.0*DENSITY_SAMPLE_SPACING_BLOCKS;
     public static final int MAX_ACTIVE=3, CACHE_LIMIT=256;
     private static final int CACHE_WAYS=4, CACHE_BUCKETS=CACHE_LIMIT/CACHE_WAYS;
     private static final GeoMorphProfile[] PROFILES=GeoMorphProfile.values();
@@ -22,6 +24,11 @@ public final class GeoMorphMetric {
             throw new ExceptionInInitializerError("GeoMorph profile envelope exceeds dimension height");
     }
 
+    static double resolveMicroWavelengthMeters(double candidateMeters,double jitter){
+        if(!Double.isFinite(candidateMeters)||candidateMeters<=0||!Double.isFinite(jitter)||jitter<=0)
+            throw new IllegalArgumentException("invalid micro-relief wavelength");
+        return Math.max(candidateMeters*jitter,MIN_RESOLVABLE_WAVELENGTH_METERS);
+    }
     static double minimumPossibleHeightMeters(){return SEA_Y-118.0;}
     static double maximumPossibleHeightMeters(){
         double maxAmplitude=0,maxMicroAmplitude=0;
@@ -82,7 +89,7 @@ public final class GeoMorphMetric {
                     candidate=new Anchor(profile,Math.cos(angle),Math.sin(angle),amplitude,wavelength,
                             profile.microAmplitude*(MIN_MICRO_AMPLITUDE_MULTIPLIER
                                     +(MAX_MICRO_AMPLITUDE_MULTIPLIER-MIN_MICRO_AMPLITUDE_MULTIPLIER)*unit(mix(h+4))),
-                            profile.microWavelength*(.9+.2*unit(mix(h+5))),h);
+                            resolveMicroWavelengthMeters(profile.microWavelength,.9+.2*unit(mix(h+5))),h);
                     replacement=new CachedAnchor(ax,az,candidate);
                 }
                 int slot=empty>=0?empty:bucket+victim;
