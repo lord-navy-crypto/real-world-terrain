@@ -7,11 +7,24 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  * prototype values, NOT DEM fits. No legacy generator calls this class. */
 public final class GeoMorphMetric {
     public static final int SEA_Y=63, MIN_Y=-64, MAX_Y=2031, CELL=4096;
+    public static final int DENSITY_SAMPLE_SPACING_BLOCKS=8;
     public static final int MAX_ACTIVE=3, CACHE_LIMIT=256;
     private static final int CACHE_WAYS=4, CACHE_BUCKETS=CACHE_LIMIT/CACHE_WAYS;
     private static final GeoMorphProfile[] PROFILES=GeoMorphProfile.values();
 
     private static final double TAU=2*Math.PI;
+    private static final double MAX_ANCHOR_AMPLITUDE_MULTIPLIER=1.2;
+    private static final double MAX_MICRO_AMPLITUDE_MULTIPLIER=1.0;
+    static double minimumPossibleHeightMeters(){return SEA_Y-118.0;}
+    static double maximumPossibleHeightMeters(){
+        double maxAmplitude=0,maxMicroAmplitude=0;
+        for(GeoMorphProfile profile:PROFILES){
+            maxAmplitude=Math.max(maxAmplitude,profile.amplitude);
+            maxMicroAmplitude=Math.max(maxMicroAmplitude,profile.microAmplitude);
+        }
+        return SEA_Y+110.0+330.0+2.0*maxAmplitude*MAX_ANCHOR_AMPLITUDE_MULTIPLIER
+                +maxMicroAmplitude*MAX_MICRO_AMPLITUDE_MULTIPLIER;
+    }
     @FunctionalInterface public interface Environment { Context at(int x,int z); }
     /** Seeded regional proxies. They are not a measured climate or geology map. */
     public record Context(double continent,double erosion,double temperature,double moisture,double regionalSelector) {
@@ -105,6 +118,7 @@ public final class GeoMorphMetric {
             return sum>0?result/sum:0;
         }
         public double height(int x,int z,Context c) {
+            java.util.Objects.requireNonNull(c,"context");
             double continental=clamp(c.continent,-1,1),erosion=clamp(c.erosion,-1,1);
             // Meter datum is sea level. Land base is an environmental lowland
             // reference; ocean depth remains in meters. No vertical scaling.
@@ -113,8 +127,9 @@ public final class GeoMorphMetric {
             // Ocean columns have no land morphology. Return before touching
             // the regional cache or evaluating any profile/noise kernels.
             if(continental<=0)return base;
-            // Macro shape returns [0, 2*amplitude] meters plus bounded +/-8m micro-relief. The authored
-            // amplitude envelope <=540m and <=1.2 variation plus <=8m micro-relief stays in Y bounds.
+            // Macro shape returns [0, 2*anchorAmplitude] meters plus bounded micro-relief.
+            // The worst-case anchor amplitude includes the 1.2 multiplier: 648m.
+            // Conservative maximum surface: 503 + 2*648 + 8 = 1807m.
             double height=base+smooth(continental/.32)*offset(x,z);
             if(!Double.isFinite(height)||height<MIN_Y||height>MAX_Y)
                 throw new IllegalStateException("metric height outside world budget: "+height);
@@ -134,6 +149,32 @@ public final class GeoMorphMetric {
         if(m>.5&&pick<.28)return 11;
         return pick<.75?3:2;
     }
+    static boolean usesChannel(int group,int variant){
+        return switch(group){
+            case 1 -> variant==1||variant==2;
+            case 2 -> true;
+            case 3 -> variant==0||variant==1||variant==3||variant==5;
+            case 4 -> variant==0||variant==1||variant==4;
+            case 5 -> variant==2;
+            case 7 -> variant==4;
+            case 9 -> variant==0||variant==2||variant==5;
+            case 10 -> variant>=2;
+            case 11 -> variant==1||variant==3;
+            default -> false;
+        };
+    }
+    static boolean usesRadial(int group,int variant){
+        return switch(group){
+            case 3 -> variant==2||variant==4;
+            case 4 -> variant==2||variant==5;
+            case 5 -> variant==0||variant==3;
+            case 6 -> true;
+            case 7 -> variant!=4&&variant!=5;
+            case 9 -> variant==2||variant==4;
+            case 11 -> variant==0||variant==2||variant==4||variant==5;
+            default -> false;
+        };
+    }
     /** All returned heights are meters, wavelength uses horizontal meters.
      * Shared process primitives with 72 distinct authored configurations.
      * This is a first prototype, not a physical process simulator. */
@@ -149,25 +190,28 @@ public final class GeoMorphMetric {
         double ridge=1-Math.abs(n);
         // Fluvial/glacial/karst/arid/coastal families use nested noise
         // contours as a branching drainage proxy, not parallel sine grooves.
-        double channel=(p.group==2||p.group==3||p.group==4||p.group==5
-                ||p.group==7||p.group==9||p.group==10||p.group==11)
-                ?drainageChannel(a.seed,q,r):0.0;
-        double radial=(p.group==6||p.group==7||p.group==9||p.group==11)
-                ?cellularRadius(a.seed+19,q,r)
-                :Math.hypot(q-Math.floor(q)-.5,r-Math.floor(r)-.5)*2;
-        double mound=Math.max(0,1-radial);
+        boolean needsChannel=usesChannel(p.group,p.variant);
+        double channel=needsChannel?drainageChannel(a.seed,q,r):0.0;
+        boolean needsRadial=usesRadial(p.group,p.variant);
+        double radial=0.0,mound=0.0;
+        if(needsRadial){
+            radial=(p.group==6||p.group==7||p.group==9||p.group==11)
+                    ?cellularRadius(a.seed+19,q,r)
+                    :Math.hypot(q-Math.floor(q)-.5,r-Math.floor(r)-.5)*2;
+            mound=Math.max(0,1-radial);
+        }
         double f=switch(p.group){
             case 0 -> switch(p.variant){
-                case 0 -> .7*Math.pow(ridge,2)+.18*n2;
+                case 0 -> .7*square(ridge)+.18*n2;
                 case 1 -> .65*Math.tanh(4*n)+.2*n2;
-                case 2 -> Math.pow(ridge,4);
+                case 2 -> pow4(ridge);
                 case 3 -> .45*n+.24*noise(a.seed,q*.4,r*.4);
                 case 4 -> .58*n+.18*n2;
                 default -> .6*Math.tanh(3*Math.sin(TAU*q))+.2*n;
             };
             case 1 -> switch(p.variant){
                 case 0 -> .65+.24*n;
-                case 1 -> .55-.7*Math.pow(channel,2)+.18*n2;
+                case 1 -> .55-.7*square(channel)+.18*n2;
                 case 2 -> .48*n-.30*(1-channel);
                 case 3 -> -.65*Math.exp(-8*q*q)+.21*n;
                 case 4 -> -.65*ridge+.17*n2;
@@ -175,81 +219,81 @@ public final class GeoMorphMetric {
             };
             case 2 -> switch(p.variant){
                 case 0 -> -(1-channel)*.9;
-                case 1 -> -Math.pow(1-channel,4);
-                case 2 -> -Math.pow(1-channel,12);
+                case 1 -> -pow4(1-channel);
+                case 2 -> -pow12(1-channel);
                 case 3 -> -.55*Math.floor(channel*5)/5+.16*n;
-                case 4 -> -.8*Math.pow(1-channel,5)+.18*Math.tanh(5*n2);
-                default -> -.65*Math.pow(1-channel,3)+.2*n2;
+                case 4 -> -.8*pow5(1-channel)+.18*Math.tanh(5*n2);
+                default -> -.65*pow3(1-channel)+.2*n2;
             };
             case 3 -> switch(p.variant){
-                case 0 -> .2*n-.3*Math.pow(1-channel,6);
-                case 1 -> .25*n2-.45*Math.pow(1-channel,4);
+                case 0 -> .2*n-.3*pow6(1-channel);
+                case 1 -> .25*n2-.45*pow4(1-channel);
                 case 2 -> .72*mound*(.8+.2*n);
-                case 3 -> .2*n-.35*Math.pow(1-channel,3);
-                case 4 -> -.8*Math.exp(-Math.pow((radial-.55)*12,2));
-                default -> .45*Math.exp(-Math.pow((channel-.35)*10,2))-.22*n;
+                case 3 -> .2*n-.35*pow3(1-channel);
+                case 4 -> -.8*Math.exp(-square((radial-.55)*12));
+                default -> .45*Math.exp(-square((channel-.35)*10))-.22*n;
             };
             case 4 -> switch(p.variant){
-                case 0 -> -Math.exp(-Math.pow(channel/.45,4));
-                case 1 -> -Math.exp(-Math.pow(channel/.35,4));
+                case 0 -> -Math.exp(-pow4(channel/.45));
+                case 1 -> -Math.exp(-pow4(channel/.35));
                 case 2 -> -.8*Math.pow(mound,.6)+.1*n;
-                case 3 -> Math.pow(ridge,5);
-                case 4 -> -.7*Math.exp(-Math.pow(channel/.3,4))+.2*n;
+                case 3 -> pow5(ridge);
+                case 4 -> -.7*Math.exp(-pow4(channel/.3))+.2*n;
                 default -> -.7*Math.pow(mound,1.5);
             };
             case 5 -> switch(p.variant){
-                case 0 -> .75*Math.exp(-Math.pow((radial-.6)*8,2));
-                case 1 -> .7*Math.pow(ridge,3)*(.55+.45*Math.cos(TAU*r));
-                case 2 -> .75*Math.pow(1-channel,10);
-                case 3 -> -.8*Math.pow(mound,2);
+                case 0 -> .75*Math.exp(-square((radial-.6)*8));
+                case 1 -> .7*pow3(ridge)*(.55+.45*Math.cos(TAU*r));
+                case 2 -> .75*pow10(1-channel);
+                case 3 -> -.8*square(mound);
                 case 4 -> .35*n+.16*n2;
                 default -> .4*Math.floor((n+1)*5)/5-.25;
             };
             case 6 -> switch(p.variant){
                 case 0 -> Math.pow(mound,1.6);
                 case 1 -> Math.pow(mound,2.8);
-                case 2 -> .7*Math.exp(-Math.pow((radial-.48)*7,2))-.22*mound;
-                case 3 -> Math.pow(mound,3.5)-.24*Math.pow(mound,12);
+                case 2 -> .7*Math.exp(-square((radial-.48)*7))-.22*mound;
+                case 3 -> Math.pow(mound,3.5)-.24*pow12(mound);
                 case 4 -> .55*smooth((n+.3)*3)+.16*n2;
-                default -> Math.pow(mound,7);
+                default -> pow7(mound);
             };
             case 7 -> switch(p.variant){
                 case 0 -> Math.pow(mound,.48);
                 case 1 -> Math.pow(mound,1.15)+.12*n;
                 case 2 -> -Math.pow(mound,1.6);
                 case 3 -> -.8*Math.pow(mound,.7);
-                case 4 -> -.9*Math.pow(1-channel,5);
-                default -> .38*n+.35*Math.pow(ridge,6);
+                case 4 -> -.9*pow5(1-channel);
+                default -> .38*n+.35*pow6(ridge);
             };
             case 8 -> switch(p.variant){
                 case 0 -> dune(q+.1*n);
-                case 1 -> dune(q+.24*Math.cos(TAU*r))*Math.pow(.5+.5*Math.cos(TAU*r),2);
+                case 1 -> dune(q+.24*Math.cos(TAU*r))*square(.5+.5*Math.cos(TAU*r));
                 case 2 -> (dune(q)+dune(r)+dune(q+r))/3;
                 case 3 -> dune(q+.15*n2);
                 case 4 -> dune(q-.21*Math.cos(TAU*r))*(.6+.4*n);
-                default -> .7*Math.pow(ridge,4)+.18*n2;
+                default -> .7*pow4(ridge)+.18*n2;
             };
             case 9 -> switch(p.variant){
-                case 0 -> .68*ridge-.3*Math.pow(1-channel,4);
+                case 0 -> .68*ridge-.3*pow4(1-channel);
                 case 1 -> .4*n+.15*n2;
                 case 2 -> .15*n-.35*mound;
                 case 3 -> .35*n2;
-                case 4 -> Math.pow(mound,2);
-                default -> -.75*Math.pow(1-channel,6);
+                case 4 -> square(mound);
+                default -> -.75*pow6(1-channel);
             };
             case 10 -> switch(p.variant){
                 case 0 -> .65*Math.tanh(5*n);
                 case 1 -> .24*n+.12*n2;
-                case 2 -> .7*Math.pow(1-channel,4);
-                case 3 -> .12*n-.25*Math.pow(1-channel,4);
-                case 4 -> -.6*Math.pow(1-channel,3);
-                default -> .22*n-.35*Math.pow(1-channel,5);
+                case 2 -> .7*pow4(1-channel);
+                case 3 -> .12*n-.25*pow4(1-channel);
+                case 4 -> -.6*pow3(1-channel);
+                default -> .22*n-.35*pow5(1-channel);
             };
             case 11 -> switch(p.variant){
                 case 0 -> .2*n-.25*mound;
-                case 1 -> .15*n-.18*Math.pow(1-channel,3);
+                case 1 -> .15*n-.18*pow3(1-channel);
                 case 2 -> -.8*Math.pow(mound,.75);
-                case 3 -> .5*Math.pow(1-channel,7)+.2*Math.pow(1-Math.abs(Math.sin(TAU*r)),7);
+                case 3 -> .5*pow7(1-channel)+.2*pow7(1-Math.abs(Math.sin(TAU*r)));
                 case 4 -> Math.pow(mound,2.5);
                 default -> -.6*Math.pow(mound,1.1);
             };
@@ -285,6 +329,14 @@ public final class GeoMorphMetric {
         double branch=Math.abs(noise(seed+9,q*.83,r*.83));
         return clamp(Math.min(.72*broad+.18*branch,.52*branch+.12),0,1);
     }
+    private static double square(double x){return x*x;}
+    private static double pow3(double x){return x*x*x;}
+    private static double pow4(double x){double x2=x*x;return x2*x2;}
+    private static double pow5(double x){double x2=x*x;return x2*x2*x;}
+    private static double pow6(double x){double x2=x*x;return x2*x2*x2;}
+    private static double pow7(double x){double x2=x*x;return x2*x2*x2*x;}
+    private static double pow10(double x){double x2=x*x;double x4=x2*x2;return x4*x4*x2;}
+    private static double pow12(double x){double x2=x*x;double x4=x2*x2;double x8=x4*x4;return x8*x4;}
     private static double dune(double q){return (Math.sin(TAU*q)+.25*Math.sin(2*TAU*q+.5))/1.25;}
     static double smooth(double t){t=clamp(t,0,1);return t*t*(3-2*t);}
     static double clamp(double x,double lo,double hi){return Math.max(lo,Math.min(hi,x));}
