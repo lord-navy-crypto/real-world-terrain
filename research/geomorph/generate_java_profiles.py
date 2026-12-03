@@ -9,9 +9,35 @@ ROOT=Path(__file__).resolve().parents[2]
 DEFAULT_CATALOG=ROOT/"research/geomorph/catalog.json"
 DEFAULT_OUTPUT=ROOT/"neoforge/src/main/java/org/realscale/neoforge/GeoMorphProfile.java"
 
+def validate_dimension_contract(data):
+    """Reject scale/dimension drift before any Java source is compiled."""
+    scale=data["scale"]
+    dimension=json.loads((ROOT/"neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json").read_text(encoding="utf-8"))
+    noise=json.loads((ROOT/"neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate.json").read_text(encoding="utf-8"))
+    preset=json.loads((ROOT/"neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate.json").read_text(encoding="utf-8"))
+    expected_height=scale["max_y"]-scale["min_y"]+1
+    if dimension["min_y"]!=scale["min_y"] or dimension["height"]!=expected_height:
+        raise ValueError("GeoMorph Y bounds do not match the selected dimension type")
+    if dimension["logical_height"]!=expected_height:
+        raise ValueError("GeoMorph logical height does not match its physical dimension")
+    if noise["noise"]["min_y"]!=scale["min_y"] or noise["noise"]["height"]!=expected_height:
+        raise ValueError("GeoMorph Y bounds do not match the selected noise settings")
+    if noise["sea_level"]!=scale["sea_y"]:
+        raise ValueError("GeoMorph sea-level datum does not match noise settings")
+    # Minecraft's size=1 noise lattice is sampled every four blocks and
+    # interpolated between samples. This preserves 1 block = 1 meter scale,
+    # but does not claim one-meter procedural sampling resolution.
+    if noise["noise"]["size_horizontal"]!=1 or noise["noise"]["size_vertical"]!=1:
+        raise ValueError("unexpected density interpolation lattice; revalidate scale and detail budget")
+    overworld=preset["dimensions"]["minecraft:overworld"]
+    if (overworld["type"]!="realscale:georeal_ultimate_overworld"
+            or overworld["generator"]["settings"]!="realscale:georeal_ultimate"):
+        raise ValueError("GeoMorph dimension contract must target the GeoReal Ultimate preset")
+
 def render(data):
     if data.get("schema")!="realscale:geomorph_catalog/v4":
         raise ValueError("expected GeoMorph catalog v4")
+    validate_dimension_contract(data)
     profiles=data.get("profiles",[])
     groups=list(dict.fromkeys(p["group"] for p in profiles))
     expected_groups=["mountain","plateau_basin","fluvial_erosion","fluvial_deposition",
@@ -19,8 +45,9 @@ def render(data):
     if groups!=expected_groups:
         raise ValueError("catalog group order no longer matches transition/kernel indices")
     planning=data["planning"]
-    if planning["region_size_m"]!=4096 or planning["max_active_kernels"]!=3
-            or planning["cache_max_anchor_entries_per_world"]!=256:
+    if (planning["region_size_m"]!=4096
+            or planning["max_active_kernels"]!=3
+            or planning["cache_max_anchor_entries_per_world"]!=256):
         raise ValueError("catalog planning budget does not match the Java runtime constants")
     pairs=set();lines=[]
     for p in profiles:

@@ -1,6 +1,6 @@
 # GeoMorph 72 — metric research and runtime prototype
 
-GeoMorph is an opt-in research branch for a more natural, diverse RealScale terrain generator. It is not a release of 72 DEM-fitted landforms: all 72 catalog entries are candidate types, and the Java parameters remain explicitly authored placeholders.
+GeoMorph is an opt-in research branch for a more natural, diverse RealScale terrain generator. Its density codec is registered but is not yet referenced by an active world preset/noise router, so current worlds do not pay its runtime cost. It is not a release of 72 DEM-fitted landforms: all 72 catalog entries are candidate types, and the Java parameters remain explicitly authored placeholders.
 
 ## Source of truth
 
@@ -10,10 +10,10 @@ GeoMorph is an opt-in research branch for a more natural, diverse RealScale terr
 
 ## Runtime prototype
 
-- One block represents one meter in X, Y and Z. Macro amplitudes and wavelengths and the 5–22m micro-relief wavelengths are expressed in meters. No vertical compression, automatic clipping or rescaling is allowed.
+- One block represents one meter in X, Y and Z. Macro amplitudes and wavelengths and the 5–22m micro-relief wavelengths are expressed in meters. No vertical compression, automatic clipping or rescaling is allowed. The selected Minecraft noise settings use size_horizontal=1 and size_vertical=1, i.e. a 4-block density lattice with interpolation: scale remains 1:1, but the procedural sample spacing is 4m, not 1m. Features materially narrower than this need a separately measured detail pass.
 - The current prototype dimension is Y=-64..2031 with sea level Y=63. Any real DEM whose translated elevations exceed that range is rejected. This vertical span cannot represent the full Earth's deepest ocean basins and highest mountains simultaneously; those samples need a separately engineered dimension strategy, never compression.
 - The regional planner uses a 4096m anchor grid and shared triangle vertices. At most three profile kernels contribute at a sample. A process-compatibility matrix reduces implausible cross-fades such as unrelated desert/wetland or volcanic/marsh combinations.
-- The 256-entry four-way atomic anchor cache is shared by generation workers. Orientation, amplitude and wavelength are precomputed per anchor. Ocean columns bypass profile-kernel work; a per-thread horizontal memo avoids repeated Y-invariant calculations.
+- The 256-entry four-way atomic anchor cache is shared by generation workers. Orientation, amplitude and wavelength are precomputed per anchor. Ocean columns bypass profile-kernel work; a per-thread horizontal memo avoids repeated Y-invariant calculations. The catalog-to-Java generator checks the GeoReal Ultimate dimension type, noise settings and world preset together so a height-range edit cannot silently desynchronize the 1:1 contract.
 - A multiscale contour-channel proxy replaces parallel sine grooves in fluvial, glacial, karst, arid, coastal and wetland profiles. It is a visual drainage hint, not a routed river network.
 - `GeoMorphWaterBalance` converts event precipitation and snowmelt minus infiltration and evapotranspiration into cubic meters of runoff per cell. `GeoMorphHydrologyPlanner` samples the metric heightfield, runs priority-flood drainage and computes Strahler stream order. `GeoMorphErosionModel` estimates bounded erosion, sediment transport and alluvial deposition while conserving the sediment mass budget; coefficients remain uncalibrated. `GeoMorphDrainage` accepts externally reconciled spill heights; cross-tile orchestration and production river carving are still unfinished.
 - `DensityPerfSampler` records the GeoMorph density stage and anchor-cache hit rate when diagnostics are enabled. This is instrumentation only; no performance result has been measured.
@@ -50,4 +50,4 @@ The second command requires at least three eligible training samples and two hol
 
 ## Development status
 
-The code-writing phase is separate from validation. No Minecraft client/server session, Gradle build, JAR packaging, screenshot acceptance or benchmark is claimed by this branch snapshot. Real DEM acquisition, physical calibration, holdout accuracy, cross-tile hydrology and full game acceptance remain open.
+The code-writing phase is separate from validation. No Minecraft client/server session, Gradle build, JAR packaging, screenshot acceptance or GeoMorph-specific benchmark is claimed by this branch snapshot. Real DEM acquisition, physical calibration, holdout accuracy, cross-tile hydrology and full game acceptance remain open.

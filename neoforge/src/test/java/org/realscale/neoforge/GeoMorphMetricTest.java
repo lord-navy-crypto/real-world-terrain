@@ -18,6 +18,17 @@ final class GeoMorphMetricTest {
             assertTrue(max-min>0.01,p.id());
         }
     }
+    @Test void everyProfileFitsTheActualGeoRealUltimateBuildHeight(){
+        double maxAmplitude=Arrays.stream(GeoMorphProfile.values()).mapToDouble(p->p.amplitude).max().orElseThrow();
+        double maxMicro=Arrays.stream(GeoMorphProfile.values()).mapToDouble(p->p.microAmplitude).max().orElseThrow();
+        double theoreticalOceanFloor=GeoMorphMetric.SEA_Y-118;
+        double theoreticalLandPeak=GeoMorphMetric.SEA_Y+110+330+2*maxAmplitude+maxMicro;
+        assertEquals(-55,theoreticalOceanFloor,0);
+        assertEquals(1591,theoreticalLandPeak,0);
+        assertTrue(theoreticalOceanFloor>=GeoMorphMetric.MIN_Y);
+        assertTrue(theoreticalLandPeak<=GeoMorphMetric.MAX_Y);
+        assertEquals(2031,GeoMorphMetric.MAX_Y);
+    }
     @Test void oneToOneHeightBudgetAcrossEnvironmentalExtremes(){
         var engine=new GeoMorphMetric.Engine(77,environment());
         for(double continent:new double[]{-1,-.5,-.01,0,.01,.13,.3,.7,1})
