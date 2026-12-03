@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import json
+import re
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -27,12 +28,27 @@ def validate_dimension_contract(data):
     # Minecraft cell spacing is 4 << size; size=1 therefore samples every 8 blocks
     # horizontally and vertically, then interpolates. This preserves 1:1 scale,
     # but does not claim one-meter procedural sampling resolution.
-    if noise["noise"]["size_horizontal"]!=1 or noise["noise"]["size_vertical"]!=1:
-        raise ValueError("unexpected density interpolation lattice; revalidate scale and detail budget")
+    if noise["noise"]["size_horizontal"]<0 or noise["noise"]["size_vertical"]<0:
+        raise ValueError("negative Minecraft density cell size")
     horizontal_spacing=4 << noise["noise"]["size_horizontal"]
     vertical_spacing=4 << noise["noise"]["size_vertical"]
-    if horizontal_spacing!=8 or vertical_spacing!=8:
-        raise ValueError("current GeoMorph contract expects an 8-block density lattice")
+    if horizontal_spacing!=vertical_spacing:
+        raise ValueError("anisotropic density sampling is not allowed by the current metric contract")
+    metric_source=(ROOT/"neoforge/src/main/java/org/realscale/neoforge/GeoMorphMetric.java").read_text(encoding="utf-8")
+    def java_constant(name):
+        match=re.search(r"\\b"+re.escape(name)+r"\\s*=\\s*(-?\\d+)",metric_source)
+        if match is None:
+            raise ValueError("missing Java metric constant: "+name)
+        return int(match.group(1))
+    for name,key in (("MIN_Y","min_y"),("MAX_Y","max_y"),("SEA_Y","sea_y")):
+        if java_constant(name)!=scale[key]:
+            raise ValueError("Java "+name+" does not match the GeoMorph catalog scale")
+    if java_constant("DENSITY_SAMPLE_SPACING_BLOCKS")!=horizontal_spacing:
+        raise ValueError("Java density sample spacing does not match Minecraft noise settings")
+    if dimension["coordinate_scale"]!=1.0:
+        raise ValueError("dimension coordinate_scale must preserve horizontal 1:1 meters")
+    if noise["noise"]["height"]%16!=0:
+        raise ValueError("Minecraft noise height must be aligned to 16-block sections")
     overworld=preset["dimensions"]["minecraft:overworld"]
     if (overworld["type"]!="realscale:georeal_ultimate_overworld"
             or overworld["generator"]["settings"]!="realscale:georeal_ultimate"):

@@ -3,11 +3,23 @@ on:
   pull_request:
     paths:
       - 'research/geomorph/**'
+      - 'neoforge/src/main/java/org/realscale/neoforge/GeoMorph*.java'
+      - 'neoforge/src/test/java/org/realscale/neoforge/GeoMorph*.java'
+      - 'neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate.json'
+      - 'neoforge/build.gradle'
       - '.github/workflows/geomorph-research.yml'
   push:
     branches: ['feature/geomorph-72-metric-foundation']
     paths:
       - 'research/geomorph/**'
+      - 'neoforge/src/main/java/org/realscale/neoforge/GeoMorph*.java'
+      - 'neoforge/src/test/java/org/realscale/neoforge/GeoMorph*.java'
+      - 'neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate.json'
+      - 'neoforge/build.gradle'
       - '.github/workflows/geomorph-research.yml'
   workflow_dispatch:
 permissions:
@@ -15,11 +27,30 @@ permissions:
 jobs:
   contract:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install -r research/v1.1/requirements.txt
+      - run: python3 -m py_compile research/geomorph/*.py
       - run: python3 research/geomorph/geomorph_contract.py
-      - run: python3 -m unittest discover -s research/geomorph -p 'test_*.py'
+      - run: python3 research/geomorph/generate_java_profiles.py --check
+      - run: python3 -m unittest discover -s research/geomorph -p 'test_*.py' -v
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Run the complete NeoForge JUnit suite and build the mod
+        working-directory: neoforge
+        run: gradle --no-daemon --console=plain --stacktrace test build
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: GeoMorph-72-NeoForge-test-build
+          path: neoforge/build/libs/*.jar
+          if-no-files-found: error

@@ -26,6 +26,7 @@ class GeoMorphContractTest(unittest.TestCase):
         noise=json.loads((root/"neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate.json").read_text())
         self.assertEqual(4 << noise["noise"]["size_horizontal"],8)
         self.assertEqual(4 << noise["noise"]["size_vertical"],8)
+        self.assertEqual((4 << noise["noise"]["size_horizontal"]),(4 << noise["noise"]["size_vertical"]))
         dimension=json.loads((root/"neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json").read_text())
         self.assertEqual(dimension["height"],2096)
         self.assertEqual(dimension["min_y"],-64)
