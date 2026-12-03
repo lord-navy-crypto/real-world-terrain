@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 
@@ -45,7 +46,7 @@ def validate_dimension_contract(data):
             raise ValueError("Java "+name+" does not match the GeoMorph catalog scale")
     if java_constant("DENSITY_SAMPLE_SPACING_BLOCKS")!=horizontal_spacing:
         raise ValueError("Java density sample spacing does not match Minecraft noise settings")
-    if java_constant("MIN_RESOLVABLE_WAVELENGTH_SAMPLES")<2:
+    if java_constant("MIN_RESOLVABLE_WAVELENGTH_SAMPLES")<3:
         raise ValueError("micro-relief wavelength must meet the Nyquist minimum")
     if dimension["coordinate_scale"]!=1.0:
         raise ValueError("dimension coordinate_scale must preserve horizontal 1:1 meters")
@@ -59,9 +60,11 @@ def validate_dimension_contract(data):
         raise ValueError("terrain density must retain the canonical Y gradient")
     if gradient.get("from_y")!=scale["min_y"] or gradient.get("to_y")!=scale["max_y"]+1:
         raise ValueError("terrain gradient must use inclusive minY and exclusive maxY+1")
-    if abs(gradient.get("from_value",float("nan"))-expected_from)>1e-12:
+    from_value=gradient.get("from_value")
+    to_value=gradient.get("to_value")
+    if not isinstance(from_value,(int,float)) or not math.isfinite(from_value) or abs(from_value-expected_from)>1e-12:
         raise ValueError("terrain gradient lower datum does not preserve the sea-level reference")
-    if abs(gradient.get("to_value",float("nan"))-expected_to)>1e-12:
+    if not isinstance(to_value,(int,float)) or not math.isfinite(to_value) or abs(to_value-expected_to)>1e-12:
         raise ValueError("terrain gradient upper datum does not preserve the sea-level reference")
     overworld=preset["dimensions"]["minecraft:overworld"]
     if (overworld["type"]!="realscale:georeal_ultimate_overworld"
