@@ -81,6 +81,17 @@ final class ClipmapSurfacePaletteTest {
     }
 
     @Test
+    void fineLodMaterialMottlingRemainsSubtleAtMidFrequencyWorldOffsets() {
+        int origin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 4);
+        int offset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                128L, 128L, 4);
+        assertChannelDeltaAtMost(origin, offset, 4);
+    }
+
+    @Test
     void coarseLodsFilterWorldNoiseBelowTheirSamplingResolution() {
         int fineOrigin = ClipmapSurfacePalette.terrainColorAt(
                 100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,

@@ -8,6 +8,10 @@ package org.realscale.neoforge.client.clipmap;
  * triangle, which otherwise produces visible triangular color mosaics.
  */
 public final class ClipmapSurfacePalette {
+    // Keep broad regional character while damping the mid-frequency mottling
+    // that becomes visible as repeated speckle under distant Iris/PBR views.
+    private static final float REGIONAL_LIGHTNESS_AMPLITUDE = 0.035f;
+    private static final float LOCAL_LIGHTNESS_AMPLITUDE = 0.012f;
     private static final int GRASS = 0x789052;
     private static final int ROCK = 0x85857F;
     private static final int SAND = 0xC1AC7F;
@@ -112,8 +116,10 @@ public final class ClipmapSurfacePalette {
         blue = mix(blue, 0.91f, snowCover);
 
         // Keep subpixel mottling only while the active LOD can represent it.
-        float variation = 1.0f + (regional - 0.5f) * 0.06f;
-        float mottling = 1.0f + (local - 0.5f) * 0.03f;
+        float variation = 1.0f
+                + (regional - 0.5f) * REGIONAL_LIGHTNESS_AMPLITUDE;
+        float mottling = 1.0f
+                + (local - 0.5f) * LOCAL_LIGHTNESS_AMPLITUDE;
         float lightness = variation * mottling;
         return pack(red * lightness * 255.0f,
                 green * lightness * 255.0f,
@@ -159,8 +165,9 @@ public final class ClipmapSurfacePalette {
                 valueNoise(worldX, worldZ, 512), 512, sampleSpacingBlocks);
         float local = lodFilteredNoise(
                 valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks);
-        float lightness = (1.0f + (regional - 0.5f) * 0.06f)
-                * (1.0f + (local - 0.5f) * 0.03f);
+        float lightness = (1.0f
+                + (regional - 0.5f) * REGIONAL_LIGHTNESS_AMPLITUDE)
+                * (1.0f + (local - 0.5f) * LOCAL_LIGHTNESS_AMPLITUDE);
         return pack(red * lightness, green * lightness, blue * lightness);
     }
 

@@ -381,6 +381,20 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("xdotool", WORKFLOW)
         self.assertIn("tesseract-ocr", WORKFLOW)
 
+    def test_renderer_diagnostics_are_opt_in_outside_the_smoke_run(self):
+        self.assertIn(
+            'Boolean.getBoolean("realscale.experimental.geometryclipmap.debug")',
+            IRIS_RENDERER,
+        )
+        self.assertNotIn(
+            'realscale.experimental.geometryclipmap.debug", "true"',
+            IRIS_RENDERER,
+        )
+        self.assertIn(
+            "systemProperty 'realscale.experimental.geometryclipmap.debug', 'true'",
+            BUILD_GRADLE,
+        )
+
     def test_workflow_archives_client_and_server_logs(self):
         self.assertIn("neoforge/run/logs/latest.log", WORKFLOW)
         self.assertIn("neoforge/run/iris-clipmap-client/logs/latest.log", WORKFLOW)

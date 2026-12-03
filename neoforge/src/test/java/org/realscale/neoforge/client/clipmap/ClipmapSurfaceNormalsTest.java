@@ -62,6 +62,28 @@ final class ClipmapSurfaceNormalsTest {
     }
 
     @Test
+    void widerNormalFootprintSuppressesFineShadingWithoutChangingHeightSamples() {
+        int cells = 16;
+        int spacing = 4;
+        float[] heights = new float[(cells + 1) * (cells + 1)];
+        for (int z = 0; z <= cells; z++) {
+            for (int x = 0; x <= cells; x++) {
+                heights[z * (cells + 1) + x] =
+                        (float) (10.0 * Math.sin(x * Math.PI / 4.0));
+            }
+        }
+        float[] original = heights.clone();
+        float[] fine = ClipmapSurfaceNormals.compute(heights, cells, spacing, 0, 1);
+        float[] smooth = ClipmapSurfaceNormals.compute(heights, cells, spacing, 0, 3);
+        int index = (8 * (cells + 1) + 8) * 3;
+
+        assertTrue(Math.abs(smooth[index]) < Math.abs(fine[index]),
+                "a wider normal footprint should suppress cell-scale lighting variation");
+        assertArrayEquals(original, heights,
+                "normal filtering must never modify the sampled terrain silhouette");
+    }
+
+    @Test
     void innerHoleBoundaryUsesValidOneSidedSamplesWithoutNaNs() {
         int cells = 16;
         int spacing = 4;

@@ -20,6 +20,9 @@ neoForge {
             // Allows controlled render A/B runs without changing production defaults.
             systemProperty 'realscale.experimental.geometryclipmap.irisShadowPass',
                     project.findProperty('realscaleIrisShadowPass') ?: 'true'
+            // Keep expensive renderer diagnostics enabled only in this isolated
+            // screenshot run; normal players default to the quiet fast path.
+            systemProperty 'realscale.experimental.geometryclipmap.debug', 'true'
             programArgument '--quickPlaySingleplayer'
             programArgument 'iris-clipmap-smoke'
         }

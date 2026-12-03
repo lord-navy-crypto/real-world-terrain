@@ -69,8 +69,10 @@ final class IrisNativeClipmapRenderer {
     private static boolean nativeDrawFailureReported;
     // The diagnostic test JAR reports real depth-passing samples on the
     // user's GPU as well as CI. Poll asynchronously; never wait on the GPU.
-    private static final boolean DEBUG = Boolean.parseBoolean(System.getProperty(
-            "realscale.experimental.geometryclipmap.debug", "true"));
+    // Expensive mesh diagnostics are opt-in; normal gameplay must not scan
+    // every height tile merely to print a height-range summary on each rebuild.
+    private static final boolean DEBUG = Boolean.getBoolean(
+            "realscale.experimental.geometryclipmap.debug");
     private static final boolean SMOKE_VISIBILITY_PROBE =
             Boolean.getBoolean("realscale.experimental.geometryclipmap.smokeCamera");
     // Runtime markers: FAR_SOLID_VISIBLE_SAMPLES= and FAR_WATER_VISIBLE_SAMPLES=.
@@ -555,9 +557,27 @@ final class IrisNativeClipmapRenderer {
         // Coarser rings cover more world distance per vertex. Widen the
         // normal footprint with LOD to suppress subpixel lighting sparkle
         // without changing the sampled heightfield or its silhouette.
-        int normalRadiusCells = Math.min(8, 2 + level);
+        int normalRadiusCells = Math.min(8, 3 + level);
         float[] smoothNormals = ClipmapSurfaceNormals.compute(
                 surfaceHeights, cells, spacing, holeRadius, normalRadiusCells);
+
+        // Palette evaluation includes several world-anchored noise lookups.
+        // Compute it once per grid vertex, not once for every triangle corner
+        // (a shared vertex can otherwise be evaluated up to six times).
+        int[] surfaceColors = new int[baseCount];
+        for (int gridZ = 0; gridZ <= cells; gridZ++) {
+            for (int gridX = 0; gridX <= cells; gridX++) {
+                int sample = gridZ * side + gridX;
+                float height = surfaceHeights[sample];
+                if (!Float.isFinite(height)) continue;
+                int normalIndex = sample * 3;
+                long worldX = tile.originX() + (long) gridX * spacing;
+                long worldZ = tile.originZ() + (long) gridZ * spacing;
+                surfaceColors[sample] = ClipmapSurfacePalette.terrainColorAt(
+                        Math.max(height, seaLevel), smoothNormals[normalIndex + 1],
+                        seaLevel, false, biomeMaterials[sample], worldX, worldZ, spacing);
+            }
+        }
 
         // Select the first ring that extends beyond the protected vanilla
         // overlap. This keeps the voxel transition active even in shorter
@@ -567,6 +587,8 @@ final class IrisNativeClipmapRenderer {
         float[] voxelHeights = level == voxelLevel ? new float[cells * cells] : null;
         float[] voxelBlends = level == voxelLevel ? new float[cells * cells] : null;
         int[] voxelColors = level == voxelLevel ? new int[cells * cells] : null;
+        int[] blendedSurfaceColors = level == voxelLevel
+                ? new int[cells * cells * 4] : null;
         if (level == voxelLevel) {
             Arrays.fill(voxelHeights, Float.NaN);
             long clipmapCenterX = tile.originX() + (long) cells * spacing / 2L;
@@ -604,6 +626,26 @@ final class IrisNativeClipmapRenderer {
                         voxelColors[cell] = ClipmapSurfacePalette.terrainColorAt(
                                 averageHeight, averageNormalY, seaLevel, false,
                                 cellMaterial, worldX, worldZ, spacing);
+                        // Voxel blending changes the sampled height per cell.
+                        // Cache its four corner colors once for both triangles.
+                        for (int corner = 0; corner < 4; corner++) {
+                            int dx = corner & 1;
+                            int dz = corner >> 1;
+                            int heightIndex = sample + dz * side + dx;
+                            int normalIndex = heightIndex * 3;
+                            float blendedHeight = ClipmapVoxelStyle.blendHeight(
+                                    surfaceHeights[heightIndex], voxelHeights[cell], blend);
+                            long cornerWorldX = tile.originX()
+                                    + (long) (cellX + dx) * spacing;
+                            long cornerWorldZ = tile.originZ()
+                                    + (long) (cellZ + dz) * spacing;
+                            blendedSurfaceColors[cell * 4 + corner] =
+                                    ClipmapSurfacePalette.terrainColorAt(
+                                            Math.max(blendedHeight, seaLevel),
+                                            smoothNormals[normalIndex + 1], seaLevel, false,
+                                            biomeMaterials[heightIndex], cornerWorldX,
+                                            cornerWorldZ, spacing);
+                        }
                     }
                 }
             }
@@ -674,13 +716,12 @@ final class IrisNativeClipmapRenderer {
                 // color together with the geometry and surface normals.
                 for (int vertex = 0; vertex < 3; vertex++) {
                     int heightIndex = gridZ[vertex] * side + gridX[vertex];
-                    int normalIndex = heightIndex * 3;
-                    long worldX = tile.originX() + (long) gridX[vertex] * spacing;
-                    long worldZ = tile.originZ() + (long) gridZ[vertex] * spacing;
-                    int continuousColor = ClipmapSurfacePalette.terrainColorAt(
-                            Math.max(y[vertex], seaLevel),
-                            smoothNormals[normalIndex + 1], seaLevel, false,
-                            biomeMaterials[heightIndex], worldX, worldZ, spacing);
+                    int continuousColor = surfaceColors[heightIndex];
+                    if (level == voxelLevel && voxelBlend > 0.001f) {
+                        int corner = (gridZ[vertex] - cellZ) * 2
+                                + gridX[vertex] - cellX;
+                        continuousColor = blendedSurfaceColors[cellIndex * 4 + corner];
+                    }
                     int voxelColor = voxelBlend > 0.001f
                             ? voxelColors[cellIndex] : continuousColor;
                     vertexColors[vertex] = ClipmapVoxelStyle.blendColor(
