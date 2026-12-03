@@ -446,13 +446,29 @@ public final class RealScaleTerrainLabClient {
                     .name(Component.literal("Overworld Structures (next world)"))
                     .description(description("Vanilla=0, Light=2x, Active=3x, Grand=4x (default), Epic=6x. All density packs are included in the RealScale JAR. Save and restart before creating a new world; existing saves keep their own datapack selections."))
                     .binding(4, () -> d.structureDensity, v -> d.structureDensity=v)
-                    .controller(o -> CyclingListControllerBuilder.create(o).values(0,2,3,4,6)).build())
+                    .controller(o -> CyclingListControllerBuilder.create(o)
+                        .values(0,2,3,4,6)
+                        .formatValue(value -> Component.literal(switch (value) {
+                            case 0 -> "Vanilla";
+                            case 2 -> "Light (2x)";
+                            case 3 -> "Active (3x)";
+                            case 4 -> "Grand (4x)";
+                            case 6 -> "Epic (6x)";
+                            default -> "Custom (" + value + ")";
+                        }))).build())
                 .option(Option.<Integer>createBuilder()
                     .name(Component.literal("Nether + End Structures (next world)"))
                     .description(description("Vanilla=0, Grand=2x (default), Epic=3x. Save and restart before creating a new world."))
                     .binding(2, () -> d.dimensionStructureDensity,
                              v -> d.dimensionStructureDensity=v)
-                    .controller(o -> CyclingListControllerBuilder.create(o).values(0,2,3)).build())
+                    .controller(o -> CyclingListControllerBuilder.create(o)
+                        .values(0,2,3)
+                        .formatValue(value -> Component.literal(switch (value) {
+                            case 0 -> "Vanilla";
+                            case 2 -> "Grand (2x)";
+                            case 3 -> "Epic (3x)";
+                            default -> "Custom (" + value + ")";
+                        }))).build())
                 .option(Option.<Boolean>createBuilder()
                     .name(Component.literal("Enable Architecture Library (100 Structures)"))
                     .description(description("ON by default for NEW worlds. Selects the built-in 100-structure pack automatically in Create World. Turn off to keep the pack available but not selected. Save and fully restart Minecraft before creating a new world; existing saves keep their own datapack choices."))
