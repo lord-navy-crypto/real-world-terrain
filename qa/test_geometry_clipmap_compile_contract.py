@@ -30,6 +30,22 @@ class GeometryClipmapCompileContractTests(unittest.TestCase):
         )
 
 
+    def test_two_block_near_detail_ring_is_independent_and_parent_aligned(self):
+        detail = (ROOT / "neoforge/src/main/java/org/realscale/neoforge/client/clipmap/ClipmapNearDetailRing.java").read_text(encoding="utf-8")
+        server = (ROOT / "neoforge/src/main/java/org/realscale/neoforge/GeometryClipmapServer.java").read_text(encoding="utf-8")
+        client = (ROOT / "neoforge/src/main/java/org/realscale/neoforge/client/clipmap/GeometryClipmapClient.java").read_text(encoding="utf-8")
+        native = (ROOT / "neoforge/src/main/java/org/realscale/neoforge/client/clipmap/IrisNativeClipmapRenderer.java").read_text(encoding="utf-8")
+        self.assertIn("GRID_CELLS = 256", detail)
+        self.assertIn("CELL_SPACING_BLOCKS = 2", detail)
+        self.assertIn("PAYLOAD_LEVEL_INDEX = 7", detail)
+        self.assertIn("scheduleNearDetailRing(", server)
+        self.assertIn("ClipmapHeightGrid.sample(", server)
+        self.assertIn("cachedDetailPayload", server)
+        self.assertIn("CLIENT_NEAR_DETAIL_READY", client)
+        self.assertIn("ClipmapNearDetailRing.mainHoleRadiusCells(", native)
+        self.assertIn("parentStepCells", native)
+        self.assertIn("ClipmapVoxelStyle.transitionLevel(", native)
+
     def test_visual_quality_shaders_and_meshes_are_wired(self):
         renderer = (ROOT / "neoforge/src/main/java/org/realscale/neoforge/client/clipmap/GeometryClipmapRenderer.java").read_text(
             encoding="utf-8"

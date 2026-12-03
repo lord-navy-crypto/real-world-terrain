@@ -864,3 +864,23 @@ shadow-map submission. If the periodic pattern and mid-frequency energy fall,
 investigate shadow-map bias/normal handling before changing the palette. If
 they do not, restore the default shadow path and move to a controlled
 tangent/normal or palette A/B. This diagnostic run is not production acceptance.
+
+
+## 2026-12-03 independent two-block near-detail ring
+
+- Add one separately sampled 256 × 256-cell surface ring at two-block spacing.
+  It shares the exact snapped centre and protected inner hole of the existing
+  six-level stack; the six far-field LOD grids and their outer horizon are unchanged.
+- The ring is sent as a distinct level-7 payload and is cached/reused independently.
+  It is enabled only when the base clipmap spacing is coarser than two blocks and
+  the vanilla near field leaves a useful visible band (up to 14 chunks).
+- Main LOD rings fully covered by the detail ring are omitted from the Iris mesh.
+  The first remaining main ring expands its inner hole to the 256-block detail
+  boundary. The detail ring morphs to the actual first visible parent lattice:
+  4-, 8-, or 16-block spacing, depending on the selected main grid size.
+- If detail sampling is delayed or fails, the original six-LOD snapshot remains
+  renderable; the client does not wait for the detail tile to publish the base stack.
+- This is an incremental quality feature, not a measured performance claim.
+  The additional 2-block ring adds a bounded 257 × 257 sample grid; server
+  sampling time, client mesh-build time, frame pacing, and seam visibility must
+  be measured in the real Iris client before promotion from the test branch.
