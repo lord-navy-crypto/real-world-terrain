@@ -384,7 +384,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
     def test_renderer_diagnostics_are_opt_in_outside_the_smoke_run(self):
         self.assertRegex(
             IRIS_RENDERER,
-            r'Boolean\\.getBoolean\\(\\s*"realscale\\.experimental\\.geometryclipmap\\.debug"\\s*\\)',
+            r'Boolean\.getBoolean\(\s*"realscale\.experimental\.geometryclipmap\.debug"\s*\)',
         )
         self.assertNotIn(
             'realscale.experimental.geometryclipmap.debug", "true"',
