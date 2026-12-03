@@ -51,6 +51,18 @@ def validate_dimension_contract(data):
         raise ValueError("dimension coordinate_scale must preserve horizontal 1:1 meters")
     if noise["noise"]["height"]%16!=0:
         raise ValueError("Minecraft noise height must be aligned to 16-block sections")
+    terrain_density=json.loads((ROOT/"neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate/terrain_density.json").read_text(encoding="utf-8"))
+    gradient=terrain_density["argument2"]
+    expected_from=(scale["sea_y"]-scale["min_y"])/128.0
+    expected_to=(scale["sea_y"]-(scale["max_y"]+1))/128.0
+    if gradient.get("type")!="minecraft:y_clamped_gradient":
+        raise ValueError("terrain density must retain the canonical Y gradient")
+    if gradient.get("from_y")!=scale["min_y"] or gradient.get("to_y")!=scale["max_y"]+1:
+        raise ValueError("terrain gradient must use inclusive minY and exclusive maxY+1")
+    if abs(gradient.get("from_value",float("nan"))-expected_from)>1e-12:
+        raise ValueError("terrain gradient lower datum does not preserve the sea-level reference")
+    if abs(gradient.get("to_value",float("nan"))-expected_to)>1e-12:
+        raise ValueError("terrain gradient upper datum does not preserve the sea-level reference")
     overworld=preset["dimensions"]["minecraft:overworld"]
     if (overworld["type"]!="realscale:georeal_ultimate_overworld"
             or overworld["generator"]["settings"]!="realscale:georeal_ultimate"):

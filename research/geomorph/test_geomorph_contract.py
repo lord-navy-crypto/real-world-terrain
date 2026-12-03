@@ -31,6 +31,11 @@ class GeoMorphContractTest(unittest.TestCase):
         self.assertEqual(dimension["height"],2096)
         self.assertEqual(dimension["min_y"],-64)
         self.assertEqual(noise["sea_level"],63)
+        gradient=json.loads((root/"neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate/terrain_density.json").read_text())["argument2"]
+        self.assertEqual(gradient["from_y"],-64)
+        self.assertEqual(gradient["to_y"],2032)
+        self.assertAlmostEqual(gradient["from_value"],(63-(-64))/128)
+        self.assertAlmostEqual(gradient["to_value"],(63-2032)/128)
 
     def test_metric(self):
         self.assertEqual(metric_bounds(0, 100, datum_offset_m=63), (63, 163))
