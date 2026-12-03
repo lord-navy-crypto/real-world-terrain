@@ -382,9 +382,9 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("tesseract-ocr", WORKFLOW)
 
     def test_renderer_diagnostics_are_opt_in_outside_the_smoke_run(self):
-        self.assertIn(
-            'Boolean.getBoolean("realscale.experimental.geometryclipmap.debug")',
+        self.assertRegex(
             IRIS_RENDERER,
+            r'Boolean\\.getBoolean\\(\\s*"realscale\\.experimental\\.geometryclipmap\\.debug"\\s*\\)',
         )
         self.assertNotIn(
             'realscale.experimental.geometryclipmap.debug", "true"',

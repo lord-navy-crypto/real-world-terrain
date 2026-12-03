@@ -503,7 +503,7 @@ class GeometryClipmapCompileContractTests(unittest.TestCase):
         self.assertIn("computeNeutralTriangleWorldAlignedInto", uv)
         self.assertIn("computeCellAlignedPatchInto", uv)
         self.assertIn("ClipmapSurfaceNormals.compute(", native)
-        self.assertIn("Math.min(8, 2 + level)", native)
+        self.assertIn("Math.min(8, 3 + level)", native)
         self.assertIn("normalRadiusCells", native)
         self.assertIn("float[] smoothNormals", native)
         self.assertNotIn("ClipmapTriangleUv.computeInto(", native)
