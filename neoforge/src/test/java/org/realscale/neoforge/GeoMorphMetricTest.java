@@ -106,6 +106,21 @@ final class GeoMorphMetricTest {
         assertTrue(GeoMorphTransitionRules.compatibility(4,5)>
                 GeoMorphTransitionRules.compatibility(4,8));
     }
+    @Test void erosionAndDepositionConserveSedimentMass(){
+        int width=5,n=25;double[] elevation=new double[n],runoff=new double[n],erodibility=new double[n];
+        Arrays.fill(runoff,1);Arrays.fill(erodibility,.01);
+        for(int z=0;z<5;z++)for(int x=0;x<5;x++)elevation[z*5+x]=z*10+x*2;
+        var drainage=GeoMorphDrainage.solve(5,5,elevation,runoff);
+        var plan=new GeoMorphHydrologyPlanner.Plan(5,5,10,elevation,drainage,GeoMorphDrainage.strahlerOrder(drainage));
+        var result=GeoMorphErosionModel.simulate(plan,erodibility,1,.2,0,.5);
+        assertTrue(result.totalErodedM3()>0);
+        assertTrue(result.totalDepositedM3()>=0);
+        assertTrue(result.sedimentExportM3()>=0);
+        assertEquals(result.totalErodedM3(),
+                result.totalDepositedM3()+result.sedimentExportM3(),1e-9);
+        for(double d:result.erosionDepthMeters())assertTrue(d>=0&&d<=.2);
+        for(double d:result.depositionDepthMeters())assertTrue(d>=0);
+    }
     @Test void waterBalanceUsesMetricEventVolumes(){
         double[] rain={20,5,0},snow={0,0,4},infiltration={5,4,1},evap={5,2,1};
         double[] runoff=GeoMorphWaterBalance.runoffVolumeM3(rain,snow,infiltration,evap,10);
