@@ -442,6 +442,34 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
             )
         )
 
+    def test_surface_asset_wait_includes_snapshot_from_final_pause_menu_enable(self):
+        toggle_start = SMOKE.index("def test_pause_menu_geometry_clipmap_toggle")
+        toggle_end = SMOKE.index("def parse_experimental_warning_button_point", toggle_start)
+        toggle = SMOKE[toggle_start:toggle_end]
+        self.assertIn("before_on_again = len(lines)", toggle)
+        self.assertIn("return before_on_again", toggle)
+
+        capture_start = SMOKE.index("def capture_natural_surface_view")
+        capture_end = SMOKE.index("def prepare_open_rendering_view", capture_start)
+        capture = SMOKE[capture_start:capture_end]
+        self.assertIn("wait_for_complete_surface_assets(proc, lines, start", capture)
+        self.assertNotIn("start = len(lines)", capture)
+
+        run_start = SMOKE.index("def run_client")
+        run_client = SMOKE[run_start:]
+        self.assertIn(
+            "surface_assets_start = test_pause_menu_geometry_clipmap_toggle(lines)",
+            run_client,
+        )
+        self.assertIn(
+            "capture_natural_surface_view(\\\\n                            proc, lines, quality_failures, surface_assets_start)",
+            run_client,
+        )
+        self.assertLess(
+            run_client.index("surface_assets_start ="),
+            run_client.index("prepare_open_rendering_view(client_latest, lines)"),
+        )
+
     def test_renderer_diagnostics_are_opt_in_outside_the_smoke_run(self):
         self.assertRegex(
             IRIS_RENDERER,
