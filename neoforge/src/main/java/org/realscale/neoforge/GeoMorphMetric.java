@@ -13,7 +13,9 @@ public final class GeoMorphMetric {
     private static final GeoMorphProfile[] PROFILES=GeoMorphProfile.values();
 
     private static final double TAU=2*Math.PI;
+    private static final double MIN_ANCHOR_AMPLITUDE_MULTIPLIER=0.8;
     private static final double MAX_ANCHOR_AMPLITUDE_MULTIPLIER=1.2;
+    private static final double MIN_MICRO_AMPLITUDE_MULTIPLIER=0.8;
     private static final double MAX_MICRO_AMPLITUDE_MULTIPLIER=1.0;
     static {
         if(minimumPossibleHeightMeters()<MIN_Y||maximumPossibleHeightMeters()>MAX_Y)
@@ -74,10 +76,12 @@ public final class GeoMorphMetric {
                     int group=group(c,h),variant=(int)Long.remainderUnsigned(mix(h+13),6);
                     GeoMorphProfile profile=PROFILES[group*6+variant];
                     double angle=TAU*unit(mix(h+1));
-                    double amplitude=profile.amplitude*(.8+.4*unit(mix(h+2)));
+                    double amplitude=profile.amplitude*(MIN_ANCHOR_AMPLITUDE_MULTIPLIER
+                            +(MAX_ANCHOR_AMPLITUDE_MULTIPLIER-MIN_ANCHOR_AMPLITUDE_MULTIPLIER)*unit(mix(h+2)));
                     double wavelength=profile.wavelength*(.8+.4*unit(mix(h+3)));
                     candidate=new Anchor(profile,Math.cos(angle),Math.sin(angle),amplitude,wavelength,
-                            profile.microAmplitude*(.8+.2*unit(mix(h+4))),
+                            profile.microAmplitude*(MIN_MICRO_AMPLITUDE_MULTIPLIER
+                                    +(MAX_MICRO_AMPLITUDE_MULTIPLIER-MIN_MICRO_AMPLITUDE_MULTIPLIER)*unit(mix(h+4))),
                             profile.microWavelength*(.9+.2*unit(mix(h+5))),h);
                     replacement=new CachedAnchor(ax,az,candidate);
                 }
