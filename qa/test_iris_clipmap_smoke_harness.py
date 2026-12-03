@@ -1,5 +1,6 @@
 from pathlib import Path
 import ast
+import importlib.util
 import re
 import unittest
 
@@ -7,6 +8,12 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_GRADLE = (ROOT / "neoforge" / "build.gradle").read_text(encoding="utf-8")
 SMOKE = (ROOT / "qa" / "neoforge" / "iris_clipmap_client_smoke.py").read_text(encoding="utf-8")
+
+SMOKE_SPEC = importlib.util.spec_from_file_location(
+    "iris_clipmap_client_smoke", ROOT / "qa" / "neoforge" / "iris_clipmap_client_smoke.py"
+)
+SMOKE_MODULE = importlib.util.module_from_spec(SMOKE_SPEC)
+SMOKE_SPEC.loader.exec_module(SMOKE_MODULE)
 WORKFLOW = (ROOT / ".github" / "workflows" / "clipmap-iris-render-smoke.yml").read_text(encoding="utf-8")
 IRIS_MIXIN = (ROOT / "neoforge" / "src" / "main" / "java" / "org" / "realscale" / "neoforge" / "mixin" / "IrisGeometryClipmapMixin.java").read_text(encoding="utf-8")
 IRIS_FAR_MIXIN = (ROOT / "neoforge" / "src" / "main" / "java" / "org" / "realscale" / "neoforge" / "mixin" / "IrisCameraFarUniformMixin.java").read_text(encoding="utf-8")
@@ -389,19 +396,44 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         )
 
     def test_client_dismisses_experimental_world_warning_before_draw_gate(self):
-        self.assertIn("def experimental_warning_visible()", SMOKE)
-        self.assertIn("def dismiss_experimental_warning()", SMOKE)
-        self.assertIn("window_geometry = active_game_window_geometry()", SMOKE)
-        self.assertIn("click_x = window_x + window_width // 2", SMOKE)
-        self.assertIn("click_y = window_y + window_height // 2 + 70", SMOKE)
+        self.assertIn("def inspect_experimental_warning()", SMOKE)
+        self.assertIn("def parse_experimental_warning_button_point(", SMOKE)
+        self.assertIn('["tesseract", str(enlarged), "stdout", "--psm", psm, "tsv"]', SMOKE)
+        self.assertIn("focus_minecraft_window()", SMOKE[SMOKE.index("def dismiss_experimental_warning"):SMOKE.index("def validate_screenshot")])
         self.assertIn('["xdotool", "mousemove", str(click_x), str(click_y)]', SMOKE)
-        self.assertNotIn('["xdotool", "getdisplaygeometry"]', SMOKE)
-        self.assertNotIn('["xdotool", "mousemove", "--sync", "800", "430", "click", "1"]', SMOKE)
-        self.assertIn('"tesseract"', SMOKE)
-        self.assertIn('"xdotool"', SMOKE)
+        self.assertNotIn("window_width // 2", SMOKE[SMOKE.index("def dismiss_experimental_warning"):SMOKE.index("def validate_screenshot")])
+        self.assertIn("EXPERIMENTAL_WARNING_SCREEN_CAPTURED", SMOKE)
         self.assertIn("EXPERIMENTAL_SETTINGS_WARNING_DISMISSED", SMOKE)
+        self.assertIn("experimental-warning-screen.png", SMOKE)
         self.assertIn("xdotool", WORKFLOW)
         self.assertIn("tesseract-ocr", WORKFLOW)
+
+    def test_confirmation_button_ocr_parses_tesseract_tsv_bounds(self):
+        rows = [
+            "level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext",
+            "5\\t1\\t1\\t1\\t1\\t1\\t800\\t900\\t12\\t20\\t96.0\\tI",
+            "5\\t1\\t1\\t1\\t1\\t2\\t820\\t900\\t42\\t20\\t96.0\\tknow",
+            "5\\t1\\t1\\t1\\t1\\t3\\t870\\t900\\t38\\t20\\t96.0\\twhat",
+            "5\\t1\\t1\\t1\\t1\\t4\\t914\\t900\\t24\\t20\\t96.0\\tI'm",
+            "5\\t1\\t1\\t1\\t1\\t5\\t944\\t900\\t32\\t20\\t96.0\\tdoing!",
+        ]
+        point = SMOKE_MODULE.parse_experimental_warning_button_point(
+            "\\n".join(rows), scale=2.0
+        )
+        self.assertEqual(point, (492, 455))
+
+    def test_confirmation_button_ocr_rejects_unrelated_screen_text(self):
+        rows = [
+            "level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext",
+            "5\\t1\\t1\\t1\\t1\\t1\\t800\\t900\\t30\\t20\\t96.0\\tBack",
+            "5\\t1\\t1\\t1\\t1\\t2\\t840\\t900\\t30\\t20\\t96.0\\tto",
+            "5\\t1\\t1\\t1\\t1\\t3\\t880\\t900\\t60\\t20\\t96.0\\tsafety",
+        ]
+        self.assertIsNone(
+            SMOKE_MODULE.parse_experimental_warning_button_point(
+                "\\n".join(rows), scale=2.0
+            )
+        )
 
     def test_renderer_diagnostics_are_opt_in_outside_the_smoke_run(self):
         self.assertRegex(
