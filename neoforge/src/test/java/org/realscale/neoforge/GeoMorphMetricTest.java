@@ -13,7 +13,7 @@ final class GeoMorphMetricTest {
             double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
             for(int z=-800;z<=800;z+=31)for(int x=-800;x<=800;x+=31){
                 double v=GeoMorphMetric.shape(a,x,z);assertTrue(Double.isFinite(v));
-                min=Math.min(min,v);max=Math.max(max,v);assertTrue(v>=-a.microAmplitudeMeters&&v<=2*a.amplitudeMeters+a.microAmplitudeMeters);
+                min=Math.min(min,v);max=Math.max(max,v);assertTrue(v>=-a.microAmplitudeMeters()&&v<=2*a.amplitudeMeters()+a.microAmplitudeMeters());
             }
             assertTrue(max-min>0.01,p.id());
         }
