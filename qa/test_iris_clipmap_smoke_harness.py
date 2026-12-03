@@ -167,7 +167,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("max(settled_high_frequency, final_high_frequency) <= 0.18", SMOKE)
         self.assertIn('"-blur", "0x3"', SMOKE)
         self.assertIn('"1280x720+0+0"', SMOKE)
-        self.assertIn('"fullscreen:false\\n"', SMOKE)
+        self.assertIn('"fullscreen:false\n"', SMOKE)
         self.assertIn('programArgument', (ROOT / "neoforge/build.gradle").read_text(encoding="utf-8"))
         self.assertIn("focus_minecraft_window()", SMOKE)
 
@@ -386,8 +386,8 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("minecraft.player.setPos(", GEOMETRY_CLIENT)
         self.assertIn("realscale.experimental.geometryclipmap.smokeCamera=true", SMOKE)
         self.assertIn('rcon.send("setworldspawn 0 1200 0")', SMOKE)
-        self.assertIn('"gamemode=spectator\\n"', SMOKE)
-        self.assertIn('"force-gamemode=true\\n"', SMOKE)
+        self.assertIn('"gamemode=spectator\n"', SMOKE)
+        self.assertIn('"force-gamemode=true\n"', SMOKE)
         run_client = SMOKE[SMOKE.index("def run_client"):SMOKE.index("def main")]
         self.assertLess(
             run_client.index("prepare_open_rendering_view(client_latest, lines)"),
@@ -410,28 +410,28 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
 
     def test_confirmation_button_ocr_parses_tesseract_tsv_bounds(self):
         rows = [
-            "level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext",
-            "5\\t1\\t1\\t1\\t1\\t1\\t800\\t900\\t12\\t20\\t96.0\\tI",
-            "5\\t1\\t1\\t1\\t1\\t2\\t820\\t900\\t42\\t20\\t96.0\\tknow",
-            "5\\t1\\t1\\t1\\t1\\t3\\t870\\t900\\t38\\t20\\t96.0\\twhat",
-            "5\\t1\\t1\\t1\\t1\\t4\\t914\\t900\\t24\\t20\\t96.0\\tI'm",
-            "5\\t1\\t1\\t1\\t1\\t5\\t944\\t900\\t32\\t20\\t96.0\\tdoing!",
+            "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext",
+            "5\t1\t1\t1\t1\t1\t800\t900\t12\t20\t96.0\tI",
+            "5\t1\t1\t1\t1\t2\t820\t900\t42\t20\t96.0\tknow",
+            "5\t1\t1\t1\t1\t3\t870\t900\t38\t20\t96.0\twhat",
+            "5\t1\t1\t1\t1\t4\t914\t900\t24\t20\t96.0\tI'm",
+            "5\t1\t1\t1\t1\t5\t944\t900\t32\t20\t96.0\tdoing!",
         ]
         point = SMOKE_MODULE.parse_experimental_warning_button_point(
-            "\\n".join(rows), scale=2.0
+            "\n".join(rows), scale=2.0
         )
-        self.assertEqual(point, (492, 455))
+        self.assertEqual(point, (444, 455))
 
     def test_confirmation_button_ocr_rejects_unrelated_screen_text(self):
         rows = [
-            "level\\tpage_num\\tblock_num\\tpar_num\\tline_num\\tword_num\\tleft\\ttop\\twidth\\theight\\tconf\\ttext",
-            "5\\t1\\t1\\t1\\t1\\t1\\t800\\t900\\t30\\t20\\t96.0\\tBack",
-            "5\\t1\\t1\\t1\\t1\\t2\\t840\\t900\\t30\\t20\\t96.0\\tto",
-            "5\\t1\\t1\\t1\\t1\\t3\\t880\\t900\\t60\\t20\\t96.0\\tsafety",
+            "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext",
+            "5\t1\t1\t1\t1\t1\t800\t900\t30\t20\t96.0\tBack",
+            "5\t1\t1\t1\t1\t2\t840\t900\t30\t20\t96.0\tto",
+            "5\t1\t1\t1\t1\t3\t880\t900\t60\t20\t96.0\tsafety",
         ]
         self.assertIsNone(
             SMOKE_MODULE.parse_experimental_warning_button_point(
-                "\\n".join(rows), scale=2.0
+                "\n".join(rows), scale=2.0
             )
         )
 
