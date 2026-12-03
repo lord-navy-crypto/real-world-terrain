@@ -118,6 +118,8 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("rebuildProxies(safeProxies, centerX, centerZ)", IRIS_RENDERER)
         self.assertNotIn("proxies != cachedProxies || cachedTiles", IRIS_RENDERER)
         self.assertIn("parentX = (x / parentStepCells) * parentStepCells", IRIS_RENDERER)
+        self.assertIn("x, z, parentStepCells, h00, h10, h01, h11", IRIS_RENDERER)
+        self.assertIn("Math.floorMod(x, parentStepCells)", (ROOT / "neoforge/src/main/java/org/realscale/neoforge/client/clipmap/ClipmapMorphMath.java").read_text(encoding="utf-8"))
         self.assertIn("detailPlan.parentStepCells()", IRIS_RENDERER)
         self.assertIn("ClipmapNearDetailRing.PAYLOAD_LEVEL_INDEX", GEOMETRY_CLIENT)
         self.assertIn("ClipmapMorphMath.parentHeight(x, z, h00, h10, h01, h11)", IRIS_RENDERER)

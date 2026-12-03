@@ -17,9 +17,18 @@ public final class ClipmapMorphMath {
 
     public static double parentHeight(int x, int z,
             double h00, double h10, double h01, double h11) {
-        if (x < 0 || z < 0) throw new IllegalArgumentException("negative grid position");
-        double fx = (x & 1) * 0.5;
-        double fz = (z & 1) * 0.5;
+        return parentHeight(x, z, 2, h00, h10, h01, h11);
+    }
+
+    /** Interpolates within an arbitrary power-of-two parent lattice interval. */
+    public static double parentHeight(int x, int z, int parentStepCells,
+            double h00, double h10, double h01, double h11) {
+        if (x < 0 || z < 0 || parentStepCells < 2
+                || (parentStepCells & (parentStepCells - 1)) != 0) {
+            throw new IllegalArgumentException("invalid parent lattice coordinate");
+        }
+        double fx = Math.floorMod(x, parentStepCells) / (double) parentStepCells;
+        double fz = Math.floorMod(z, parentStepCells) / (double) parentStepCells;
         if (fx + fz <= 1.0) {
             return h00 + fx * (h10 - h00) + fz * (h01 - h00);
         }

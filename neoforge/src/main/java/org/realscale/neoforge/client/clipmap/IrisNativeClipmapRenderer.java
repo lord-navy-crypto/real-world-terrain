@@ -993,7 +993,8 @@ final class IrisNativeClipmapRenderer {
                 parentX, parentZ + parentStepCells);
         float h11 = sampleHeight(samples, cells, minHeight, maxHeight,
                 parentX + parentStepCells, parentZ + parentStepCells);
-        float parent = (float) ClipmapMorphMath.parentHeight(x, z, h00, h10, h01, h11);
+        float parent = (float) ClipmapMorphMath.parentHeight(
+                x, z, parentStepCells, h00, h10, h01, h11);
         float morph = 1.0f - smoothstep(0.0f, morphBandCells, edgeCells);
         return lerp(height, parent, morph);
     }
