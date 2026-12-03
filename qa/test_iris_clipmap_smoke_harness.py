@@ -167,7 +167,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("max(settled_high_frequency, final_high_frequency) <= 0.18", SMOKE)
         self.assertIn('"-blur", "0x3"', SMOKE)
         self.assertIn('"1280x720+0+0"', SMOKE)
-        self.assertIn('"fullscreen:false\n"', SMOKE)
+        self.assertIn('"fullscreen:false\\n"', SMOKE)
         self.assertIn('programArgument', (ROOT / "neoforge/build.gradle").read_text(encoding="utf-8"))
         self.assertIn("focus_minecraft_window()", SMOKE)
 
@@ -386,7 +386,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("minecraft.player.setPos(", GEOMETRY_CLIENT)
         self.assertIn("realscale.experimental.geometryclipmap.smokeCamera=true", SMOKE)
         self.assertIn('rcon.send("setworldspawn 0 1200 0")', SMOKE)
-        self.assertIn('"gamemode=spectator\n"', SMOKE)
+        self.assertIn('"gamemode=spectator\\n"', SMOKE)
         self.assertIn('"force-gamemode=true\n"', SMOKE)
         run_client = SMOKE[SMOKE.index("def run_client"):SMOKE.index("def main")]
         self.assertLess(
