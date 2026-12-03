@@ -113,6 +113,27 @@ final class ClipmapSurfacePaletteTest {
     }
 
     @Test
+    void midFrequencyMottlingIsFilteredBeforeItAliasesOnCoarseClipmapRings() {
+        int coarseOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 32);
+        int coarseOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                128L, 128L, 32);
+        int fineOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 16);
+        int fineOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                128L, 128L, 16);
+
+        assertEquals(coarseOrigin, coarseOffset,
+                "32-block rings must not carry 256/512-block stipple into the far view");
+        assertNotEquals(fineOrigin, fineOffset,
+                "16-block rings retain material variation once the noise is well sampled");
+    }
+
+    @Test
     void rejectsNonPositivePaletteSampleSpacing() {
         assertThrows(IllegalArgumentException.class, () ->
                 ClipmapSurfacePalette.terrainColorAt(
