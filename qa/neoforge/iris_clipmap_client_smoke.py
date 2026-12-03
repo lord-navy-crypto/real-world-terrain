@@ -151,7 +151,7 @@ def install_iris_stack() -> str:
         "renderDistance:10\n"
         "simulationDistance:6\n"
         "guiScale:2\n"
-        "fullscreen:true\n"
+        "fullscreen:false\n"
         "maxFps:60\n"
         "lang:en_us\n",
         encoding="utf-8",

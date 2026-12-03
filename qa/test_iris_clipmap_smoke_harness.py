@@ -156,6 +156,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("max(settled_high_frequency, final_high_frequency) <= 0.18", SMOKE)
         self.assertIn('"-blur", "0x3"', SMOKE)
         self.assertIn('"1280x720+0+0"', SMOKE)
+        self.assertIn('"fullscreen:false\\n"', SMOKE)
         self.assertIn('programArgument', (ROOT / "neoforge/build.gradle").read_text(encoding="utf-8"))
         self.assertIn("focus_minecraft_window()", SMOKE)
 
