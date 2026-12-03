@@ -13,6 +13,7 @@ class MetricDemTest(unittest.TestCase):
         s=statistics(h,2,2)
         self.assertAlmostEqual(s["slope_deg"]["p50"],45)
         self.assertAlmostEqual(s["laplacian_per_m"]["p50"],0)
+        self.assertGreaterEqual(s["abs_laplacian_per_m"]["p95"],0)
         self.assertEqual(s["native_spacing_m"],[2,2])
         self.assertNotIn("100",s["residual_rms_m_by_smoothing_m"])
 
@@ -32,6 +33,9 @@ class MetricDemTest(unittest.TestCase):
             r=measure("u_valley",f,meta)
             self.assertEqual(r["strict_sea_relative_height_eligibility"],{"eligible":True,"min_y":63,"max_y":94})
             self.assertEqual(r["status"],"measured_statistics_not_runtime_fit")
+            self.assertEqual(r["spatial"]["native_bounds_m"],[500000.0,3999968.0,500032.0,4000000.0])
+            self.assertEqual(r["spatial"]["area_m2"],1024.0)
+            self.assertEqual(r["spatial"]["detail_limit_m"],1.0)
             meta["sea_relative_confirmed"]=False
             self.assertFalse(measure("u_valley",f,meta)["strict_sea_relative_height_eligibility"]["eligible"])
             meta["source_sha256"]="wrong"

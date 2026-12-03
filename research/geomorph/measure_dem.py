@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import gaussian_filter
+from rasterio.warp import transform_bounds
 from geomorph_contract import load_catalog, metric_bounds
 
 def sha256_file(path):
@@ -47,7 +48,7 @@ def statistics(h, dx, dz):
     q = quant(h)
     return {"min_m":float(h.min()),"max_m":float(h.max()),"elevation_m":q,
             "relief_p95_p05_m":q["p95"]-q["p05"],"slope_deg":quant(slope),
-            "laplacian_per_m":quant(curvature),"residual_rms_m_by_smoothing_m":amplitudes,
+            "laplacian_per_m":quant(curvature),"abs_laplacian_per_m":quant(np.abs(curvature)),"residual_rms_m_by_smoothing_m":amplitudes,
             "semivariograms":semivariograms,"native_spacing_m":[dx,dz],"rows":h.shape[0],"cols":h.shape[1]}
 
 def measure(profile_id, dem, metadata):
@@ -77,6 +78,9 @@ def measure(profile_id, dem, metadata):
             raise ValueError("NoData cells not allowed")
         stats = statistics(a.data,abs(t.a),abs(t.e))
         crs = src.crs.to_string()
+        bounds = [float(v) for v in src.bounds]
+        geographic_bounds = [float(v) for v in transform_bounds(src.crs, 'EPSG:4326', *src.bounds, densify_pts=41)]
+        area_m2 = float(src.width * abs(t.a) * src.height * abs(t.e))
     scale = catalog["scale"]
     # Only an explicitly sea-referenced input can be admitted under this rule.
     # Other datum types need a documented conversion, not an arbitrary offset.
@@ -89,7 +93,7 @@ def measure(profile_id, dem, metadata):
             eligibility = {"eligible":False,"reason":str(exc)}
     return {"schema":"realscale:geomorph_sample/v1","profile_id":profile_id,
             "status":"measured_statistics_not_runtime_fit","source":{**metadata,"crs":crs},
-            "stats":stats,"strict_sea_relative_height_eligibility":eligibility,
+            "stats":stats,"spatial":{"native_bounds_m":bounds,"geographic_bounds_deg":geographic_bounds,"area_m2":area_m2,"detail_limit_m":max(stats["native_spacing_m"]),"crs":crs},"strict_sea_relative_height_eligibility":eligibility,
             "limitations":["No unobserved 1 m detail is inferred","No runtime morphology or terrain-quality certification"]}
 
 def main():
