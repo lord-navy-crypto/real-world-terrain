@@ -482,11 +482,14 @@ final class IrisNativeClipmapRenderer {
             cachedProxies = List.of();
 
             if (DEBUG) {
+                String detailRingState = detailPlan == null ? "off" : "2-block";
+                int detailParentSpacing = detailPlan == null
+                        ? 0 : detailPlan.parentSpacingBlocks();
                 System.out.printf(java.util.Locale.ROOT,
-                        "[RealScale Iris Clipmap] nativeMeshesBuilt=%.1fms levels=%d proxies=%d solid=%s cutout=%s water=%s heightRanges=%s center=(%d,%d)%n",
+                        "[RealScale Iris Clipmap] nativeMeshesBuilt=%.1fms levels=%d detailRing=%s detailParentSpacing=%d proxies=%d solid=%s cutout=%s water=%s heightRanges=%s center=(%d,%d)%n",
                         (System.nanoTime() - started) / 1_000_000.0,
-                        snapshot.size(), 0, solidBuffer != null,
-                        cutoutBuffer != null, waterBuffer != null,
+                        snapshot.size(), detailRingState, detailParentSpacing, 0,
+                        solidBuffer != null, cutoutBuffer != null, waterBuffer != null,
                         heightRangeSummary(snapshot), centerX, centerZ);
             }
             return solidBuffer != null || farSolidBuffer != null || cutoutBuffer != null || waterBuffer != null;

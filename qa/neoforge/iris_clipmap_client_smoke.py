@@ -1372,6 +1372,7 @@ def run_client(env: dict[str, str]) -> None:
             fog_ready = "IRIS_FOG_RANGE original=" in output
             return (
                 bool(re.search(r"nativeMeshesBuilt=.*\blevels=6\b", output))
+                and "detailRing=2-block" in output
                 and far_ready and fog_ready
                 and any(
                     int(m.group(1)) > 0 and 2200.0 <= float(m.group(2)) <= 2500.0
