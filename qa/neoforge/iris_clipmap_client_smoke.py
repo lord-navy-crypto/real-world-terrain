@@ -729,10 +729,60 @@ def test_pause_menu_geometry_clipmap_toggle(lines) -> None:
     print("CLIPMAP_PAUSE_MENU_TOGGLE_PASS", flush=True)
 
 
-def experimental_warning_visible() -> bool:
-    """OCR the virtual display for Minecraft's experimental-world confirmation."""
+def parse_experimental_warning_button_point(tsv_text: str, scale: float = 2.0):
+    """Return the root-display centre of the OCR'd confirmation-button label.
+
+    Tesseract TSV coordinates are measured in the enlarged probe image. We
+    deliberately click the actual label bounds rather than guessing a button
+    position from the Minecraft window dimensions.
+    """
+    if scale <= 0:
+        raise ValueError("OCR scale must be positive")
+    grouped: dict[tuple[int, int, int], list[tuple[str, int, int, int, int]]] = {}
+    for raw_line in tsv_text.splitlines():
+        fields = raw_line.split("\\t")
+        if len(fields) < 12 or fields[0] != "5":
+            continue
+        try:
+            confidence = float(fields[10])
+            left, top, width, height = (int(fields[index]) for index in (6, 7, 8, 9))
+            key = tuple(int(fields[index]) for index in (2, 3, 4))
+        except (TypeError, ValueError):
+            continue
+        word = fields[11].strip()
+        if not word or confidence < 15 or width <= 0 or height <= 0:
+            continue
+        grouped.setdefault(key, []).append((word, left, top, width, height))
+
+    accepted = {
+        "i know what i m doing",
+        "i know what im doing",
+        "i know what i am doing",
+    }
+    for words in grouped.values():
+        words.sort(key=lambda item: item[1])
+        normalized = re.sub(
+            r"[^a-z0-9]+", " ", " ".join(item[0] for item in words).lower()
+        ).strip()
+        if not any(phrase in normalized for phrase in accepted):
+            continue
+        left = min(item[1] for item in words)
+        top = min(item[2] for item in words)
+        right = max(item[1] + item[3] for item in words)
+        bottom = max(item[2] + item[4] for item in words)
+        return (
+            round(((left + right) / 2) / scale),
+            round(((top + bottom) / 2) / scale),
+        )
+    return None
+
+
+def inspect_experimental_warning() -> tuple[bool, tuple[int, int] | None, str]:
+    """Capture the screen, OCR the warning, and locate its explicit button label."""
+    BUILD.mkdir(parents=True, exist_ok=True)
     xwd = BUILD / ".experimental-warning-probe.xwd"
-    png = BUILD / ".experimental-warning-probe.png"
+    png = BUILD / "experimental-warning-screen.png"
+    enlarged = BUILD / ".experimental-warning-probe-2x.png"
     try:
         subprocess.run(
             ["xwd", "-root", "-silent", "-out", str(xwd)],
@@ -746,40 +796,70 @@ def experimental_warning_visible() -> bool:
             ["tesseract", str(png), "stdout", "--psm", "6"],
             check=True, capture_output=True, text=True, timeout=20,
         )
-        recognized = re.sub(r"[^a-z]+", " ", result.stdout.lower())
-        return (
-            "experimental settings" in recognized
-            and "this world uses" in recognized
+        recognized = result.stdout.strip()
+        normalized = re.sub(r"[^a-z]+", " ", recognized.lower())
+        visible = "experimental settings" in normalized and "this world uses" in normalized
+        if not visible:
+            return False, None, recognized
+
+        print("EXPERIMENTAL_WARNING_SCREEN_CAPTURED:", png, flush=True)
+        subprocess.run(
+            ["convert", str(png), "-resize", "200%", "-colorspace", "Gray",
+             "-contrast-stretch", "1%x1%", str(enlarged)],
+            check=True, capture_output=True, timeout=30,
         )
+        for psm in ("11", "6"):
+            tsv = subprocess.run(
+                ["tesseract", str(enlarged), "stdout", "--psm", psm, "tsv"],
+                check=True, capture_output=True, text=True, timeout=25,
+            ).stdout
+            point = parse_experimental_warning_button_point(tsv, scale=2.0)
+            if point is not None:
+                print(
+                    "EXPERIMENTAL_WARNING_BUTTON_OCR:",
+                    point, "psm=", psm, flush=True,
+                )
+                return True, point, recognized
+        print(
+            "EXPERIMENTAL_WARNING_BUTTON_OCR_NOT_FOUND:",
+            re.sub(r"\\s+", " ", recognized), flush=True,
+        )
+        return True, None, recognized
     finally:
         xwd.unlink(missing_ok=True)
-        png.unlink(missing_ok=True)
+        enlarged.unlink(missing_ok=True)
+
+
+def experimental_warning_visible() -> bool:
+    """OCR the virtual display for Minecraft's experimental-world confirmation."""
+    visible, _, _ = inspect_experimental_warning()
+    return visible
 
 
 def dismiss_experimental_warning() -> bool:
-    """Click Minecraft's explicit 'I know what I'm doing!' confirmation.
-
-    OCR gates the click so we never send it blindly to an unrelated screen.
-    Derive the click from the visible Minecraft window, which may be offset
-    inside Xvfb and is not necessarily the same as the root display bounds.
-    """
+    """Dismiss the warning by clicking the OCR-located confirmation label."""
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
-        if experimental_warning_visible():
+        visible, confirmation_point, recognized = inspect_experimental_warning()
+        if visible:
             print("EXPERIMENTAL_SETTINGS_WARNING_DETECTED", flush=True)
-            window_geometry = active_game_window_geometry()
-            if window_geometry is None:
+            if confirmation_point is None:
                 raise RuntimeError(
-                    "Could not locate the Minecraft window for experimental warning confirmation"
+                    "Experimental-world warning was detected, but OCR could not "
+                    "locate the 'I know what I'm doing!' button label. "
+                    f"Recognized text: {recognized!r}. "
+                    "See build/iris-clipmap-smoke/experimental-warning-screen.png."
                 )
-            window_x, window_y, window_width, window_height = window_geometry
-            click_x = window_x + window_width // 2
-            click_y = window_y + window_height // 2 + 70
-            print("EXPERIMENTAL_WARNING_CLICK_POINT:",
-                    (click_x, click_y), "window=", window_geometry, flush=True)
+
             for attempt in range(1, 4):
-                # As with the pause-menu toggle, avoid --sync because the pointer
-                # may already be at this coordinate and produce no motion event.
+                # Re-focus and re-detect the button before every click. The X11
+                # window can move or lose focus while Minecraft is loading.
+                focus_minecraft_window()
+                click_x, click_y = confirmation_point
+                print(
+                    "EXPERIMENTAL_WARNING_CLICK_POINT:",
+                    (click_x, click_y), "source=OCR button label", flush=True,
+                )
                 subprocess.run(
                     ["xdotool", "mousemove", str(click_x), str(click_y)],
                     check=True, capture_output=True, timeout=10,
@@ -789,10 +869,11 @@ def dismiss_experimental_warning() -> bool:
                     check=True, capture_output=True, timeout=10,
                 )
                 time.sleep(1.5)
-                if not experimental_warning_visible():
+                still_visible, next_point, next_text = inspect_experimental_warning()
+                if not still_visible:
                     print(
                         "EXPERIMENTAL_SETTINGS_WARNING_DISMISSED: "
-                        "clicked 'I know what I'm doing!'",
+                        "OCR-confirmed button click",
                         flush=True,
                     )
                     return True
@@ -800,9 +881,17 @@ def dismiss_experimental_warning() -> bool:
                     f"EXPERIMENTAL_SETTINGS_WARNING_STILL_VISIBLE: attempt={attempt}",
                     flush=True,
                 )
+                if next_point is None:
+                    raise RuntimeError(
+                        "Experimental-world warning remained visible and its "
+                        "confirmation button could no longer be located. "
+                        f"Recognized text: {next_text!r}. "
+                        "See build/iris-clipmap-smoke/experimental-warning-screen.png."
+                    )
+                confirmation_point = next_point
             raise RuntimeError(
                 "Minecraft experimental-world warning remained visible after "
-                "three confirmation clicks"
+                "three OCR-targeted confirmation clicks"
             )
         time.sleep(2)
     print("EXPERIMENTAL_SETTINGS_WARNING_NOT_PRESENT", flush=True)
