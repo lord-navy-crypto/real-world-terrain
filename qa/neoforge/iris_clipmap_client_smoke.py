@@ -581,8 +581,10 @@ def wait_for_pause_screen(lines: list[str], start: int, name: str,
 def click_pause_menu_toggle(click_x: int, click_y: int, *, position_pointer: bool = False) -> None:
     """Position the pointer once, then click without waiting for redundant motion."""
     if position_pointer:
+        # Do not use --sync here: XTest emits no motion event when the pointer
+        # already occupies the requested coordinate, which can block forever.
         subprocess.run(
-            ["xdotool", "mousemove", "--sync", str(click_x), str(click_y)],
+            ["xdotool", "mousemove", str(click_x), str(click_y)],
             check=True, timeout=10,
         )
     subprocess.run(["xdotool", "click", "1"], check=True, timeout=5)
