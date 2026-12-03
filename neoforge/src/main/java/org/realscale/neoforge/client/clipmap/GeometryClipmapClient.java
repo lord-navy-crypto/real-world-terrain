@@ -30,6 +30,7 @@ import java.util.List;
 public final class GeometryClipmapClient {
     private static final ClipmapSnapshotAssembler<ClipmapHeightTilePayload> TILES =
             new ClipmapSnapshotAssembler<>(6);
+    private static ClipmapHeightTilePayload detailTile;
     private static final ClipmapProxySnapshotBuffer<List<VisibleSurfaceProxy>> PROXY_BUFFER =
             new ClipmapProxySnapshotBuffer<>();
     // The diagnostic candidate logs snapshot and draw-submission timings
@@ -222,10 +223,35 @@ public final class GeometryClipmapClient {
                         .equals(payload.dimensionKey())) {
             return;
         }
+        if (payload.levelIndex() == ClipmapNearDetailRing.PAYLOAD_LEVEL_INDEX) {
+            var key = TILES.activeKey();
+            long payloadCenterX = payload.originX()
+                    + (long) (payload.gridCells() / 2) * payload.cellSpacingBlocks();
+            long payloadCenterZ = payload.originZ()
+                    + (long) (payload.gridCells() / 2) * payload.cellSpacingBlocks();
+            if (key != null && payload.gridCells() == ClipmapNearDetailRing.GRID_CELLS
+                    && payload.cellSpacingBlocks() == ClipmapNearDetailRing.CELL_SPACING_BLOCKS
+                    && payload.nearRenderDistanceChunks() == key.nearChunks()
+                    && payloadCenterX == key.centerX() && payloadCenterZ == key.centerZ()
+                    && payload.minHeight() < payload.maxHeight()) {
+                detailTile = payload;
+                if (DEBUG) System.out.printf(java.util.Locale.ROOT,
+                        "[RealScale Geometry Clipmap] CLIENT_NEAR_DETAIL_READY spacing=2 grid=%d center=(%d,%d)%n",
+                        payload.gridCells(), payloadCenterX, payloadCenterZ);
+            }
+            return;
+        }
         if (TILES.accept(payload.requestId(), payload.levelIndex(), payload.gridCells(),
                 payload.cellSpacingBlocks(), payload.originX(), payload.originZ(),
                 payload.nearRenderDistanceChunks(), payload.dimensionKey(), payload)) {
             var key = TILES.activeKey();
+            if (detailTile != null
+                    && (detailTile.originX() + (long) (detailTile.gridCells() / 2)
+                            * detailTile.cellSpacingBlocks() != key.centerX()
+                        || detailTile.originZ() + (long) (detailTile.gridCells() / 2)
+                            * detailTile.cellSpacingBlocks() != key.centerZ())) {
+                detailTile = null;
+            }
             PROXY_BUFFER.onHeightSnapshot(key);
             int received = TILES.activeTiles().size();
             lastReportedTileCount = received;
@@ -369,7 +395,15 @@ public final class GeometryClipmapClient {
         }
 
         if (TILES.promotePendingForCamera(minecraft.player.getX(), minecraft.player.getZ())) {
-            PROXY_BUFFER.onHeightSnapshot(TILES.activeKey());
+            var key = TILES.activeKey();
+            if (detailTile != null
+                    && (detailTile.originX() + (long) (detailTile.gridCells() / 2)
+                            * detailTile.cellSpacingBlocks() != key.centerX()
+                        || detailTile.originZ() + (long) (detailTile.gridCells() / 2)
+                            * detailTile.cellSpacingBlocks() != key.centerZ())) {
+                detailTile = null;
+            }
+            PROXY_BUFFER.onHeightSnapshot(key);
         }
         long now = System.nanoTime();
         if (!firstSnapshotRecorded && !unsupportedWorld && activeRequestId > 0L
@@ -762,7 +796,7 @@ public final class GeometryClipmapClient {
 
         List<VisibleSurfaceProxy> proxies = PROXY_BUFFER.activeFor(key);
         boolean submitted = IrisNativeClipmapRenderer.renderLayer(renderType,
-                TILES.activeTiles(),
+                TILES.activeTiles(), detailTile,
                 minecraft.level.dimension().location().toString(),
                 key.requestId(), key.centerX(), key.centerZ(), lastNearChunks,
                 proxies == null ? List.of() : proxies, minecraft.level,
@@ -809,6 +843,7 @@ public final class GeometryClipmapClient {
         activeRequestId = 0L;
         lastReportedIrisFar = -1;
         TILES.clear();
+        detailTile = null;
         PROXY_BUFFER.clear();
         requestStartedNanos = 0L;
         firstSnapshotRecorded = false;

@@ -64,6 +64,7 @@ final class IrisNativeClipmapRenderer {
     private static int cachedBaseSpacing = -1;
     private static int cachedSeaLevel = Integer.MIN_VALUE;
     private static List<ClipmapHeightTilePayload> cachedTiles = List.of();
+    private static ClipmapHeightTilePayload cachedDetailTile;
     private static List<VisibleSurfaceProxy> cachedProxies = List.of();
     private static boolean missingChunkOffsetReported;
     private static boolean nativeDrawFailureReported;
@@ -87,6 +88,7 @@ final class IrisNativeClipmapRenderer {
 
     static boolean renderLayer(RenderType renderType,
             Map<Integer, ClipmapHeightTilePayload> tiles,
+            ClipmapHeightTilePayload detailTile,
             String dimension, long requestId, long centerX, long centerZ,
             int nearChunks, List<VisibleSurfaceProxy> proxies, Level level,
             double cameraX, double cameraY, double cameraZ,
@@ -110,9 +112,9 @@ final class IrisNativeClipmapRenderer {
         RenderSystem.assertOnRenderThread();
         List<VisibleSurfaceProxy> safeProxies = proxies == null ? List.of() : proxies;
         int seaLevel = level.getSeaLevel();
-        if (!cacheMatches(tiles, dimension, requestId, centerX, centerZ,
+        if (!cacheMatches(tiles, detailTile, dimension, requestId, centerX, centerZ,
                 nearChunks, seaLevel, safeProxies)) {
-            if (!rebuild(tiles, dimension, requestId, centerX, centerZ,
+            if (!rebuild(tiles, detailTile, dimension, requestId, centerX, centerZ,
                     nearChunks, seaLevel, safeProxies)) {
                 return false;
             }
@@ -327,6 +329,7 @@ final class IrisNativeClipmapRenderer {
         cachedBaseSpacing = -1;
         cachedSeaLevel = Integer.MIN_VALUE;
         cachedTiles = List.of();
+        cachedDetailTile = null;
         cachedProxies = List.of();
         missingChunkOffsetReported = false;
         nativeDrawFailureReported = false;
@@ -334,6 +337,7 @@ final class IrisNativeClipmapRenderer {
     }
 
     private static boolean cacheMatches(Map<Integer, ClipmapHeightTilePayload> tiles,
+            ClipmapHeightTilePayload detailTile,
             String dimension, long requestId, long centerX, long centerZ,
             int nearChunks, int seaLevel, List<VisibleSurfaceProxy> proxies) {
         ClipmapHeightTilePayload first = tiles.get(0);
@@ -342,6 +346,7 @@ final class IrisNativeClipmapRenderer {
                 || centerX != cachedCenterX || centerZ != cachedCenterZ
                 || nearChunks != cachedNearChunks || seaLevel != cachedSeaLevel
                 || cachedTiles.size() != tiles.size()
+                || cachedDetailTile != detailTile
                 || cachedGridCells != first.gridCells()
                 || cachedBaseSpacing != first.cellSpacingBlocks()) {
             return false;
@@ -353,6 +358,7 @@ final class IrisNativeClipmapRenderer {
     }
 
     private static boolean rebuild(Map<Integer, ClipmapHeightTilePayload> tiles,
+            ClipmapHeightTilePayload detailTile,
             String dimension, long requestId, long centerX, long centerZ,
             int nearChunks, int seaLevel, List<VisibleSurfaceProxy> proxies) {
         long started = System.nanoTime();
@@ -363,6 +369,23 @@ final class IrisNativeClipmapRenderer {
             if (first == null || first.gridCells() < 16) return false;
             int cells = first.gridCells();
             int baseSpacing = first.cellSpacingBlocks();
+            GeometryClipmapLayout.Layout layout =
+                    GeometryClipmapLayout.forRenderDistanceChunks(nearChunks, cells)
+                            .compute(centerX, centerZ);
+            ClipmapNearDetailRing.Plan detailPlan =
+                    detailTile == null ? null : ClipmapNearDetailRing.plan(layout);
+            if (detailPlan != null && (detailTile.levelIndex()
+                    != ClipmapNearDetailRing.PAYLOAD_LEVEL_INDEX
+                    || detailTile.requestId() != requestId
+                    || !dimension.equals(detailTile.dimensionKey())
+                    || detailTile.nearRenderDistanceChunks() != nearChunks
+                    || detailTile.gridCells() != ClipmapNearDetailRing.GRID_CELLS
+                    || detailTile.cellSpacingBlocks() != ClipmapNearDetailRing.CELL_SPACING_BLOCKS
+                    || detailTile.originX() + ClipmapNearDetailRing.OUTER_HALF_EXTENT_BLOCKS != centerX
+                    || detailTile.originZ() + ClipmapNearDetailRing.OUTER_HALF_EXTENT_BLOCKS != centerZ
+                    || detailTile.minHeight() >= detailTile.maxHeight())) {
+                detailPlan = null;
+            }
 
             for (int level = 0; level < tiles.size(); level++) {
                 ClipmapHeightTilePayload tile = tiles.get(level);
@@ -393,10 +416,46 @@ final class IrisNativeClipmapRenderer {
                 BufferBuilder waterBuilder = new BufferBuilder(
                         waterBytes, VertexFormat.Mode.TRIANGLES, irisTerrainFormat);
 
+                if (detailPlan != null) {
+                    appendTerrain(detailTile, 0, nearChunks, seaLevel, sprites,
+                            solidBuilder, waterBuilder, detailPlan.innerHalfCells(),
+                            detailPlan.parentStepCells(), detailPlan.morphBandCells(),
+                            ClipmapVoxelStyle.transitionLevel(
+                                    ClipmapNearDetailRing.GRID_CELLS,
+                                    ClipmapNearDetailRing.CELL_SPACING_BLOCKS, nearChunks));
+                }
+
                 for (int level = 0; level < snapshot.size(); level++) {
-                    appendTerrain(snapshot.get(level), level,
-                            nearChunks, seaLevel, sprites,
-                            level == 0 ? solidBuilder : farSolidBuilder, waterBuilder);
+                    ClipmapHeightTilePayload tile = snapshot.get(level);
+                    int holeRadius;
+                    int parentStepCells;
+                    int morphBandCells;
+                    int voxelLevel;
+                    if (detailPlan != null) {
+                        if (!ClipmapNearDetailRing.shouldRenderMainLevel(layout, level, detailPlan)) {
+                            continue;
+                        }
+                        holeRadius = ClipmapNearDetailRing.mainHoleRadiusCells(
+                                layout, level, detailPlan);
+                        parentStepCells = level == LEVEL_COUNT - 1 ? 0 : 2;
+                        morphBandCells = level == LEVEL_COUNT - 1 ? 0 : MORPH_BAND_CELLS;
+                        voxelLevel = -1;
+                    } else {
+                        holeRadius = level == 0
+                                ? Math.toIntExact((nearChunks * 16L
+                                        - ((long) baseSpacing << (LEVEL_COUNT - 1)) / 2L)
+                                        / tile.cellSpacingBlocks())
+                                : cells / 4;
+                        parentStepCells = level == LEVEL_COUNT - 1 ? 0 : 2;
+                        morphBandCells = level == LEVEL_COUNT - 1 ? 0 : MORPH_BAND_CELLS;
+                        voxelLevel = ClipmapVoxelStyle.transitionLevel(
+                                cells, baseSpacing, nearChunks);
+                    }
+                    BufferBuilder target = detailPlan == null && level == 0
+                            ? solidBuilder : farSolidBuilder;
+                    appendTerrain(tile, level, nearChunks, seaLevel, sprites,
+                            target, waterBuilder, holeRadius,
+                            parentStepCells, morphBandCells, voxelLevel);
                 }
                 nextSolid = upload(solidBuilder);
                 nextFar = upload(farSolidBuilder);
@@ -419,6 +478,7 @@ final class IrisNativeClipmapRenderer {
             cachedBaseSpacing = baseSpacing;
             cachedSeaLevel = seaLevel;
             cachedTiles = List.copyOf(snapshot);
+            cachedDetailTile = detailPlan == null ? null : detailTile;
             cachedProxies = List.of();
 
             if (DEBUG) {
@@ -521,7 +581,9 @@ final class IrisNativeClipmapRenderer {
 
     private static void appendTerrain(ClipmapHeightTilePayload tile, int level,
             int nearChunks, int seaLevel, Sprites sprites,
-            BufferBuilder solid, BufferBuilder water) {
+            BufferBuilder solid, BufferBuilder water,
+            int holeRadius, int parentStepCells, int morphBandCells,
+            int voxelLevel) {
         int neutralBlockStateId = IrisRenderCompatibility.blockStateId(
                 Blocks.WHITE_CONCRETE.defaultBlockState());
         int waterBlockStateId = IrisRenderCompatibility.blockStateId(
@@ -534,11 +596,6 @@ final class IrisNativeClipmapRenderer {
         if (baseSpacing <= 0) {
             throw new IllegalStateException("clipmap LOD has an invalid base spacing");
         }
-        int holeRadius = level == 0
-                ? Math.toIntExact((nearChunks * 16L
-                        - ((long) tile.cellSpacingBlocks() << (LEVEL_COUNT - 1)) / 2L)
-                        / spacing)
-                : cells / 4;
         int[] indices = ClipmapRingMesh.surfaceIndices(cells, holeRadius);
         short[] encodedHeights = tile.heights();
         byte[] biomeMaterials = tile.biomeMaterials();
@@ -551,7 +608,7 @@ final class IrisNativeClipmapRenderer {
                         ? Float.NaN
                         : morphedHeight(encodedHeights, cells,
                                 tile.minHeight(), tile.maxHeight(),
-                                gridX, gridZ, level);
+                                gridX, gridZ, parentStepCells, morphBandCells);
             }
         }
         // Coarser rings cover more world distance per vertex. Widen the
@@ -582,8 +639,6 @@ final class IrisNativeClipmapRenderer {
         // Select the first ring that extends beyond the protected vanilla
         // overlap. This keeps the voxel transition active even in shorter
         // range presets where LOD 0 itself is fully hidden by vanilla chunks.
-        int voxelLevel = ClipmapVoxelStyle.transitionLevel(
-                cells, baseSpacing, nearChunks);
         float[] voxelHeights = level == voxelLevel ? new float[cells * cells] : null;
         float[] voxelBlends = level == voxelLevel ? new float[cells * cells] : null;
         int[] voxelColors = level == voxelLevel ? new int[cells * cells] : null;
@@ -917,25 +972,29 @@ final class IrisNativeClipmapRenderer {
     }
 
     private static float morphedHeight(short[] samples, int cells,
-            int minHeight, int maxHeight, int x, int z, int level) {
+            int minHeight, int maxHeight, int x, int z,
+            int parentStepCells, int morphBandCells) {
         float height = sampleHeight(samples, cells, minHeight, maxHeight, x, z);
-        if (level >= LEVEL_COUNT - 1) return height;
+        if (parentStepCells < 2 || morphBandCells <= 0) return height;
 
         int edgeCells = Math.min(Math.min(x, z),
                 Math.min(cells - x, cells - z));
-        if (edgeCells >= MORPH_BAND_CELLS) return height;
+        if (edgeCells >= morphBandCells) return height;
 
-        // The parent ring deliberately leaves its interior unsampled. Build
-        // the 2:1 parent surface from this tile's valid even-grid samples,
-        // which are aligned with the adjacent coarser ring at the outer edge.
-        int parentX = (x / 2) * 2;
-        int parentZ = (z / 2) * 2;
+        // Snap to the actual parent LOD lattice. The independent 2-block ring
+        // may bridge one or more omitted coarse inner rings, so its parent step
+        // is derived from the first main LOD that remains visible.
+        int parentX = (x / parentStepCells) * parentStepCells;
+        int parentZ = (z / parentStepCells) * parentStepCells;
         float h00 = sampleHeight(samples, cells, minHeight, maxHeight, parentX, parentZ);
-        float h10 = sampleHeight(samples, cells, minHeight, maxHeight, parentX + 2, parentZ);
-        float h01 = sampleHeight(samples, cells, minHeight, maxHeight, parentX, parentZ + 2);
-        float h11 = sampleHeight(samples, cells, minHeight, maxHeight, parentX + 2, parentZ + 2);
+        float h10 = sampleHeight(samples, cells, minHeight, maxHeight,
+                parentX + parentStepCells, parentZ);
+        float h01 = sampleHeight(samples, cells, minHeight, maxHeight,
+                parentX, parentZ + parentStepCells);
+        float h11 = sampleHeight(samples, cells, minHeight, maxHeight,
+                parentX + parentStepCells, parentZ + parentStepCells);
         float parent = (float) ClipmapMorphMath.parentHeight(x, z, h00, h10, h01, h11);
-        float morph = 1.0f - smoothstep(0.0f, MORPH_BAND_CELLS, edgeCells);
+        float morph = 1.0f - smoothstep(0.0f, morphBandCells, edgeCells);
         return lerp(height, parent, morph);
     }
 
