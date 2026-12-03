@@ -387,7 +387,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("realscale.experimental.geometryclipmap.smokeCamera=true", SMOKE)
         self.assertIn('rcon.send("setworldspawn 0 1200 0")', SMOKE)
         self.assertIn('"gamemode=spectator\\n"', SMOKE)
-        self.assertIn('"force-gamemode=true\n"', SMOKE)
+        self.assertIn('"force-gamemode=true\\n"', SMOKE)
         run_client = SMOKE[SMOKE.index("def run_client"):SMOKE.index("def main")]
         self.assertLess(
             run_client.index("prepare_open_rendering_view(client_latest, lines)"),
