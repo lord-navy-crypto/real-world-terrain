@@ -683,7 +683,7 @@ def wait_until_world_rendered(timeout: float = 180.0) -> None:
     )
 
 
-def test_pause_menu_geometry_clipmap_toggle(lines) -> None:
+def test_pause_menu_geometry_clipmap_toggle(lines) -> int:
     """Verify default OFF, then exercise ON -> OFF -> ON through the pause-menu button."""
     # Derive the click point from the actual game window. The CI options set
     # GUI scale 2; the custom pause-menu row contains Studio, toggle and range.
@@ -730,6 +730,9 @@ def test_pause_menu_geometry_clipmap_toggle(lines) -> None:
     subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=10)
     time.sleep(1)
     print("CLIPMAP_PAUSE_MENU_TOGGLE_PASS", flush=True)
+    # This index is deliberately captured before the final ON click so the
+    # subsequent wait includes its server snapshot and client mesh-build logs.
+    return before_on_again
 
 
 def parse_experimental_warning_button_point(tsv_text: str, scale: float = 2.0):
@@ -1368,9 +1371,11 @@ def record_quality_gate(failures: list[str], name: str,
         failures.append(f"{name}: {detail}")
 
 
-def capture_natural_surface_view(proc, lines, quality_failures: list[str]) -> None:
-    # Ignore snapshots from before the OFF -> ON test; the toggle clears them.
-    start = len(lines)
+def capture_natural_surface_view(
+        proc, lines, quality_failures: list[str], start: int) -> None:
+    # start is captured before the final ON click, not after camera ascent;
+    # otherwise the already-accepted six-LOD snapshot and mesh markers vanish
+    # from the wait window and the test waits for a second, nonexistent request.
     wait_for_complete_surface_assets(proc, lines, start, minimum_seconds=60)
     subprocess.run(["xdotool", "key", "F1"], check=True, timeout=10)
     time.sleep(2)
@@ -1540,9 +1545,10 @@ def run_client(env: dict[str, str]) -> None:
                 if client_latest.exists() and "Loaded 2 advancements" in client_latest.read_text(
                         encoding="utf-8", errors="replace"):
                     wait_until_world_rendered()
-                    test_pause_menu_geometry_clipmap_toggle(lines)
+                    surface_assets_start = test_pause_menu_geometry_clipmap_toggle(lines)
                     prepare_open_rendering_view(client_latest, lines)
-                    capture_natural_surface_view(proc, lines, quality_failures)
+                    capture_natural_surface_view(
+                            proc, lines, quality_failures, surface_assets_start)
                     camera_prepared = True
                 elif time.monotonic() >= world_ready_deadline:
                     raise RuntimeError("Singleplayer world did not become ready for camera positioning")
