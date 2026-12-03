@@ -177,7 +177,10 @@ class GeometryClipmapCompileContractTests(unittest.TestCase):
         )
         self.assertIn('realscale.experimental.geometryclipmap.debug', server)
         self.assertIn('realscale.experimental.geometryclipmap.debug', renderer)
-        self.assertIn('vertices/s; cancelled=', server)
+        self.assertIn('vertices/s; R16 step=', server)
+        self.assertIn('tileMinHeight', server)
+        self.assertIn('uHeightMin[6]', renderer)
+        self.assertIn('HEIGHT_MIN_UPLOAD', renderer)
         self.assertIn('cpuSubmitAvg=%.2fms', renderer)
         self.assertNotRegex(renderer, r"\bglFinish\s*\(")
 
