@@ -33,8 +33,8 @@ def export(out):
     source=original["input"]["argument"]
     env=source["environment"]
     metric={"type":"realscale:geomorph_metric","continent":source["continents"],
-            "relief":source["selector"],"temperature":env["temperature"],
-            "humidity":env["humidity"],"geology":env["region_selector"]}
+            "erosion":source["selector"],"temperature":env["temperature"],
+            "humidity":env["humidity"],"geology_proxy":env["region_selector"]}
     write(prefix/"density_function/geomorph_metric_v1/height_signal.json",metric)
     for name in ("terrain_density","preliminary_density"):
         write(prefix/f"density_function/geomorph_metric_v1/{name}.json",replace(read(f"density_function/natural_automate/{name}.json")))
