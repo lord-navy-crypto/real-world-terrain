@@ -48,6 +48,7 @@ public final class GeoMorphDrainage {
             if(!Double.isFinite(externalSpillHeight[i]))
                 throw new IllegalArgumentException("open outlet requires finite external spill height");
             seen[i]=true;level[i]=Math.max(level[i],externalSpillHeight[i]);
+            lake[i]=Math.max(0.0,level[i]-elevation[i]);
             pq.add(new Node(i,level[i]));outletCount++;
         }
         if(outletCount==0)throw new IllegalArgumentException("at least one reconciled outlet is required");

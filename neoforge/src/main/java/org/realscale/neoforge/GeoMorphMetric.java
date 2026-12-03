@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 public final class GeoMorphMetric {
     public static final int SEA_Y=63, MIN_Y=-64, MAX_Y=2031, CELL=4096;
     public static final int MAX_ACTIVE=3, CACHE_LIMIT=256;
+    private static final int CACHE_WAYS=4, CACHE_BUCKETS=CACHE_LIMIT/CACHE_WAYS;
     private static final GeoMorphProfile[] PROFILES=GeoMorphProfile.values();
 
     private static final double TAU=2*Math.PI;
@@ -19,7 +20,7 @@ public final class GeoMorphMetric {
                 throw new IllegalArgumentException("non-finite environmental input");
         }
     }
-    record Anchor(GeoMorphProfile profile,double angle,double amplitudeScale,double wavelengthScale,long seed) {}
+    record Anchor(GeoMorphProfile profile,double axisCos,double axisSin,double amplitudeMeters,double wavelengthMeters,long seed) {}
     private record CachedAnchor(int x,int z,Anchor anchor) {}
     public static final class Engine {
         private final long seed;
@@ -34,18 +35,35 @@ public final class GeoMorphMetric {
         public int cachedAnchors(){return occupied.get();}
         private Anchor anchor(int ax,int az) {
             long h=mix(seed ^ mix(ax*0x9e3779b97f4a7c15L) ^ mix(az*0xc2b2ae3d27d4eb4fL));
-            int slot=(int)(mix(((long)ax<<32)^(az&0xffffffffL))&(CACHE_LIMIT-1));
+            long regionHash=mix(((long)ax<<32)^(az&0xffffffffL));
+            int bucket=(int)(regionHash&(CACHE_BUCKETS-1))*CACHE_WAYS;
+            int victim=(int)(mix(h+29)&(CACHE_WAYS-1));
+            Anchor candidate=null;
+            CachedAnchor replacement=null;
             for(;;) {
+                int empty=-1;
+                for(int way=0;way<CACHE_WAYS;way++){
+                    int slot=bucket+way;
+                    CachedAnchor old=anchors.get(slot);
+                    if(old!=null&&old.x()==ax&&old.z()==az)return old.anchor();
+                    if(old==null&&empty<0)empty=slot;
+                }
+                if(candidate==null){
+                    Context c=environment.at(Math.multiplyExact(ax,CELL),Math.multiplyExact(az,CELL));
+                    int group=group(c,h),variant=(int)Long.remainderUnsigned(mix(h+13),6);
+                    GeoMorphProfile profile=PROFILES[group*6+variant];
+                    double angle=TAU*unit(mix(h+1));
+                    double amplitude=profile.amplitude*(.8+.4*unit(mix(h+2)));
+                    double wavelength=profile.wavelength*(.8+.4*unit(mix(h+3)));
+                    candidate=new Anchor(profile,Math.cos(angle),Math.sin(angle),amplitude,wavelength,h);
+                    replacement=new CachedAnchor(ax,az,candidate);
+                }
+                int slot=empty>=0?empty:bucket+victim;
                 CachedAnchor old=anchors.get(slot);
-                if(old!=null && old.x()==ax && old.z()==az)return old.anchor();
-                Context c=environment.at(Math.multiplyExact(ax,CELL),Math.multiplyExact(az,CELL));
-                int group=group(c,h),variant=(int)Long.remainderUnsigned(mix(h+13),6);
-                Anchor value=new Anchor(PROFILES[group*6+variant],TAU*unit(mix(h+1)),
-                        .8+.4*unit(mix(h+2)),.8+.4*unit(mix(h+3)),h);
-                CachedAnchor replacement=new CachedAnchor(ax,az,value);
-                if(anchors.compareAndSet(slot,old,replacement)) {
+                if(old!=null&&old.x()==ax&&old.z()==az)return old.anchor();
+                if(anchors.compareAndSet(slot,old,replacement)){
                     if(old==null)occupied.incrementAndGet();
-                    return value;
+                    return candidate;
                 }
             }
         }
@@ -110,9 +128,9 @@ public final class GeoMorphMetric {
      * This is a first prototype, not a physical process simulator. */
     static double shape(Anchor a,double x,double z){
         GeoMorphProfile p=a.profile;
-        double w=p.wavelength*a.wavelengthScale;
-        double amp=p.amplitude*a.amplitudeScale;
-        double cos=Math.cos(a.angle),sin=Math.sin(a.angle);
+        double w=a.wavelengthMeters;
+        double amp=a.amplitudeMeters;
+        double cos=a.axisCos,sin=a.axisSin;
         double u=(x*cos+z*sin)/w, v=(-x*sin+z*cos)/w;
         double warp=.27*noise(a.seed,u*.33,v*.33);
         double q=u+warp,r=v+.23*noise(a.seed+3,u*.31,v*.31);

@@ -9,7 +9,7 @@ final class GeoMorphMetricTest {
     @Test void catalogAndDistinctShapes(){
         assertEquals(72,GeoMorphMetric.Profile.values().length);
         for(var p:GeoMorphMetric.Profile.values()){
-            var a=new GeoMorphMetric.Anchor(p,.4,1,1,77);
+            var a=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),p.amplitude,p.wavelength,77);
             double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
             for(int z=-800;z<=800;z+=31)for(int x=-800;x<=800;x+=31){
                 double v=GeoMorphMetric.shape(a,x,z);assertTrue(Double.isFinite(v));
@@ -93,7 +93,7 @@ final class GeoMorphMetricTest {
         Arrays.fill(h,5);Arrays.fill(runoff,1);Arrays.fill(spill,Double.NaN);
         boolean[] outlet=new boolean[n];outlet[2]=true;spill[2]=7;
         var result=GeoMorphDrainage.solve(5,5,h,runoff,spill,outlet);
-        assertEquals(7,result.spillHeight()[12],0);assertEquals(25,result.accumulatedRunoff()[2],0);
+        assertEquals(7,result.spillHeight()[12],0);assertEquals(2,result.lakeDepth()[2],0);assertEquals(25,result.accumulatedRunoff()[2],0);
         for(int i=0;i<n;i++)if(i!=2)assertTrue(result.receiver()[i]>=0);
     }
     @Test void drainageRejectsMissingOutlet(){
