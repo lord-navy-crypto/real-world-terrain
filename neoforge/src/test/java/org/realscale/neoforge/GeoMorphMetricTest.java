@@ -60,6 +60,20 @@ final class GeoMorphMetricTest {
         }finally{pool.shutdownNow();}
         assertTrue(shared.cachedAnchors()<=GeoMorphMetric.CACHE_LIMIT);
     }
+    @Test void cellularLandformCentersAreIrregularAndContinuous(){
+        double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
+        for(int z=-20;z<=20;z++)for(int x=-20;x<=20;x++){
+            double d=GeoMorphMetric.cellularRadius(99,x*.13,z*.13);
+            assertTrue(Double.isFinite(d)&&d>=0&&d<2.0);
+            min=Math.min(min,d);max=Math.max(max,d);
+        }
+        assertTrue(max-min>.2);
+        for(double edge:new double[]{-3.0,-1.0,0.0,1.0,3.0}){
+            double a=GeoMorphMetric.cellularRadius(99,edge-1e-6,.37);
+            double b=GeoMorphMetric.cellularRadius(99,edge+1e-6,.37);
+            assertTrue(Math.abs(a-b)<1e-3);
+        }
+    }
     @Test void branchingDrainageProxyIsBoundedAndNonPeriodic(){
         double min=1,max=0;double first=GeoMorphMetric.drainageChannel(7,0,0);
         boolean changed=false;

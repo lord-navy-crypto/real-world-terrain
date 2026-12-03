@@ -152,7 +152,9 @@ public final class GeoMorphMetric {
         double channel=(p.group==2||p.group==3||p.group==4||p.group==5
                 ||p.group==7||p.group==9||p.group==10||p.group==11)
                 ?drainageChannel(a.seed,q,r):0.0;
-        double radial=Math.hypot(q-Math.floor(q)-.5,r-Math.floor(r)-.5)*2;
+        double radial=(p.group==6||p.group==7||p.group==9||p.group==11)
+                ?cellularRadius(a.seed+19,q,r)
+                :Math.hypot(q-Math.floor(q)-.5,r-Math.floor(r)-.5)*2;
         double mound=Math.max(0,1-radial);
         double f=switch(p.group){
             case 0 -> switch(p.variant){
@@ -258,6 +260,23 @@ public final class GeoMorphMetric {
         // compressing vertical relief.
         double micro=noise(a.seed+17,x/a.microWavelengthMeters,z/a.microWavelengthMeters);
         return amp*(clamp(f,-1,1)+1.0)+a.microAmplitudeMeters*micro;
+    }
+    /** Jittered 3x3 cellular distance for volcanic cones, karst towers,
+     * desert residual hills and periglacial mounds. Nearest-site search keeps
+     * the field continuous across cell boundaries without regular cone grids. */
+    static double cellularRadius(long seed,double x,double z){
+        long ix=(long)Math.floor(x),iz=(long)Math.floor(z);
+        double nearest=Double.POSITIVE_INFINITY;
+        for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){
+            long cx=ix+dx,cz=iz+dz;
+            long h=mix(seed^mix(cx*0x9e3779b97f4a7c15L)^mix(cz*0xc2b2ae3d27d4eb4fL));
+            double sx=cx+.2+.6*unit(h);
+            double sz=cz+.2+.6*unit(mix(h+1));
+            double ox=x-sx,oz=z-sz;
+            double distance=ox*ox+oz*oz;
+            if(distance<nearest)nearest=distance;
+        }
+        return Math.sqrt(nearest)*1.7;
     }
     /** Multi-scale warped contour field. Low absolute values form connected,
      * branching valley corridors; it is a visual proxy, not a routed watershed. */
