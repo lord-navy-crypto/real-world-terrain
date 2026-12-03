@@ -11,7 +11,7 @@ import java.util.PriorityQueue;
 public final class GeoMorphDrainage {
     private GeoMorphDrainage(){}
     private record Node(int index,double level){}
-    public record Result(double[] spillHeight,int[] receiver,double[] accumulatedRunoff,double[] lakeDepth){}
+    public record Result(double[] spillHeight,int[] receiver,double[] accumulatedRunoff,double[] lakeDepth,int[] topologicalOrder){}
     public static Result solve(int width,int height,double[] elevation,double[] runoff){
         long count=(long)width*height;
         if(width<3||height<3||count>65536||elevation.length!=count||runoff.length!=count)
@@ -65,7 +65,24 @@ public final class GeoMorphDrainage {
             }
         }
         for(int j=k-1;j>=0;j--){int i=order[j],r=receiver[i];if(r>=0){flow[r]+=flow[i];if(!Double.isFinite(flow[r]))throw new IllegalArgumentException("runoff overflow");}}
-        return new Result(level,receiver,flow,lake);
+        return new Result(level,receiver,flow,lake,order);
+    }
+    /** Strahler stream order from the drainage tree, computed upstream-to-downstream. */
+    public static int[] strahlerOrder(Result result){
+        int n=result.receiver().length;
+        if(result.topologicalOrder().length!=n)throw new IllegalArgumentException("invalid drainage topology");
+        int[] order=new int[n],maxChild=new int[n],maxCount=new int[n];
+        for(int k=n-1;k>=0;k--){
+            int cell=result.topologicalOrder()[k];
+            int value=maxChild[cell]==0?1:maxChild[cell]+(maxCount[cell]>=2?1:0);
+            order[cell]=value;
+            int parent=result.receiver()[cell];
+            if(parent>=0){
+                if(value>maxChild[parent]){maxChild[parent]=value;maxCount[parent]=1;}
+                else if(value==maxChild[parent])maxCount[parent]++;
+            }
+        }
+        return order;
     }
     /** Local stream-power proposal in meters; caller supplies physical calibration
      * and downstream-safe channel constraints before applying to a heightfield. */

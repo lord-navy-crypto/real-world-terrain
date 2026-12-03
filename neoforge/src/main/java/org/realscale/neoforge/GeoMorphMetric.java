@@ -78,6 +78,8 @@ public final class GeoMorphMetric {
         }
         /** Three shared triangle vertices; on shared edges the third weight
          * is exactly zero. shared-edge weights and their first derivatives agree; seam tests are included. */
+        /** Sample the one-meter heightfield using this engine's regional context. */
+        public double heightAt(int x,int z){return height(x,z,environment.at(x,z));}
         public double offset(int x,int z) {
             int ix=Math.floorDiv(x,CELL),iz=Math.floorDiv(z,CELL);
             double u=Math.floorMod(x,CELL)/(double)CELL,v=Math.floorMod(z,CELL)/(double)CELL;

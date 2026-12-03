@@ -92,6 +92,16 @@ final class GeoMorphMetricTest {
         assertTrue(GeoMorphTransitionRules.compatibility(4,5)>
                 GeoMorphTransitionRules.compatibility(4,8));
     }
+    @Test void hydrologyPlannerSamplesMetricTerrainAndReturnsStreamOrder(){
+        var terrain=new GeoMorphMetric.Engine(555,environment());
+        double[] runoff=new double[25];Arrays.fill(runoff,1.0);
+        var plan=GeoMorphHydrologyPlanner.plan(terrain,-64,128,5,5,32,runoff);
+        assertEquals(25,plan.elevationMeters().length);
+        assertEquals(25,plan.strahlerOrder().length);
+        assertEquals(32,plan.sampleSpacingMeters());
+        for(double h:plan.elevationMeters())assertTrue(h>=GeoMorphMetric.MIN_Y&&h<=GeoMorphMetric.MAX_Y);
+        for(int order:plan.strahlerOrder())assertTrue(order>=1);
+    }
     @Test void drainageConservesRunoff(){
         double[] h=new double[49],r=new double[49];Arrays.fill(h,10);Arrays.fill(r,1);h[24]=1;
         var result=GeoMorphDrainage.solve(7,7,h,r);assertEquals(9,result.lakeDepth()[24],0);
