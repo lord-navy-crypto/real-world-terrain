@@ -118,6 +118,9 @@ final class GeoMorphMetricTest {
         assertTrue(result.sedimentExportM3()>=0);
         assertEquals(result.totalErodedM3(),
                 result.totalDepositedM3()+result.sedimentExportM3(),1e-9);
+        double[] candidate=GeoMorphErosionModel.applyToHeightfield(plan,result);
+        assertEquals(12*2+10*2,candidate[12],1.0);
+        assertEquals(12*2+10*2,elevation[12],0);
         for(double d:result.erosionDepthMeters())assertTrue(d>=0&&d<=.2);
         for(double d:result.depositionDepthMeters())assertTrue(d>=0);
     }

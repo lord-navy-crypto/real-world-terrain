@@ -9,6 +9,21 @@ public final class GeoMorphErosionModel {
     public record Result(double[] slope,double[] erosionDepthMeters,
                          double[] depositionDepthMeters,double totalErodedM3,
                          double totalDepositedM3,double sedimentExportM3){}
+    /** Return a separate candidate heightfield in meters. The input plan is
+     * never mutated; out-of-dimension results are rejected rather than clamped. */
+    public static double[] applyToHeightfield(GeoMorphHydrologyPlanner.Plan plan,Result result){
+        int n=plan.width()*plan.height();
+        if(result.erosionDepthMeters().length!=n||result.depositionDepthMeters().length!=n)
+            throw new IllegalArgumentException("erosion result does not match source heightfield");
+        double[] source=plan.elevationMeters(),candidate=new double[n];
+        for(int i=0;i<n;i++){
+            candidate[i]=source[i]-result.erosionDepthMeters()[i]+result.depositionDepthMeters()[i];
+            if(!Double.isFinite(candidate[i])||candidate[i]<GeoMorphMetric.MIN_Y
+                    ||candidate[i]>GeoMorphMetric.MAX_Y)
+                throw new IllegalStateException("evolved metric height exceeds dimension budget");
+        }
+        return candidate;
+    }
     public static Result simulate(GeoMorphHydrologyPlanner.Plan plan,double[] erodibility,
             double duration,double maxErosionDepthMeters,double transportCapacityCoefficient,
             double depositionFraction){
