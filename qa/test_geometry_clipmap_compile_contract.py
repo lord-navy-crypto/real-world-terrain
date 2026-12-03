@@ -515,7 +515,8 @@ class GeometryClipmapCompileContractTests(unittest.TestCase):
         self.assertIn("beach", palette)
         self.assertIn("snowCover", palette)
         self.assertNotIn("int materialRgb", native)
-        self.assertIn("compact 1/8-texel patch", uv)
+        self.assertIn("inside the 1/8-texel patch", uv)
+        self.assertIn("NEUTRAL_UV_TRIANGLE_SPAN = 0.09375f", uv)
         self.assertIn("IrisRenderCompatibility.beginBlock(", native)
         self.assertIn("IrisRenderCompatibility.endBlock(", native)
         self.assertIn("BlockSensitiveBufferBuilder", (
