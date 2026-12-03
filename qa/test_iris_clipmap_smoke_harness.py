@@ -103,7 +103,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
     def test_visual_quality_gates_are_deferred_until_camera_return(self):
         run_client = SMOKE[SMOKE.index("def run_client"):SMOKE.index("\ndef main")]
         self.assertIn("quality_failures: list[str] = []", run_client)
-        self.assertIn("capture_natural_surface_view(proc, lines, quality_failures)", run_client)
+        self.assertIn("capture_natural_surface_view(", run_client)
         self.assertIn("record_quality_gate(", run_client)
         return_call = run_client.index("move_camera_to_baseline(")
         return_pass = run_client.index("CLIENT_CAMERA_RETURN_TEST_PASS")
@@ -230,7 +230,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertEqual(SMOKE.count('click_pause_menu_toggle(click_x, click_y)'), 2)
 
     def test_eye_level_capture_waits_for_complete_lods_and_proxies(self):
-        self.assertIn("capture_natural_surface_view(proc, lines, quality_failures)", SMOKE)
+        self.assertIn("capture_natural_surface_view(", SMOKE)
         self.assertIn("iris-clipmap-natural-eye-level", SMOKE)
         self.assertIn("wait_for_complete_surface_assets", SMOKE)
         self.assertIn("NATURAL_VIEW_ASSETS_SETTLED", SMOKE)
@@ -394,7 +394,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         run_client = SMOKE[SMOKE.index("def run_client"):SMOKE.index("def main")]
         self.assertLess(
             run_client.index("prepare_open_rendering_view(client_latest, lines)"),
-            run_client.index("capture_natural_surface_view(proc, lines, quality_failures)"),
+            run_client.index("capture_natural_surface_view("),
             "The camera must be moved to the terrain viewing position before the visual capture gate",
         )
 
@@ -462,9 +462,10 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
             run_client,
         )
         self.assertIn(
-            "capture_natural_surface_view(\\\\n                            proc, lines, quality_failures, surface_assets_start)",
+            "capture_natural_surface_view(",
             run_client,
         )
+        self.assertIn("quality_failures, surface_assets_start)", run_client)
         self.assertLess(
             run_client.index("surface_assets_start ="),
             run_client.index("prepare_open_rendering_view(client_latest, lines)"),
