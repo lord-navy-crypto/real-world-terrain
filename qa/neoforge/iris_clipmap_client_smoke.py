@@ -395,10 +395,13 @@ def ocr_minecraft_screenshot(path: pathlib.Path) -> str:
         check=True, capture_output=True, text=True, timeout=10,
     ).stdout.split()
     width, height = (int(value) for value in dimensions)
-    crop_width = int(width * 0.24)
-    crop_height = int(height * 0.12)
+    # The Game Menu title sits near the top of the framebuffer. Keep the
+    # entire glyph height inside the crop; the former 12%-down crop cut off
+    # the top of the title at 720p and made OCR return an empty string.
+    crop_width = int(width * 0.28)
+    crop_height = int(height * 0.14)
     crop_x = (width - crop_width) // 2
-    crop_y = int(height * 0.12)
+    crop_y = int(height * 0.055)
     enlarged = BUILD / (path.stem + "-ocr.png")
     subprocess.run(
         ["convert", str(path), "-crop",
@@ -408,7 +411,7 @@ def ocr_minecraft_screenshot(path: pathlib.Path) -> str:
         check=True, timeout=10,
     )
     result = subprocess.run(
-        ["tesseract", str(enlarged), "stdout", "--psm", "8"],
+        ["tesseract", str(enlarged), "stdout", "--psm", "6"],
         check=True, capture_output=True, text=True, timeout=15,
     )
     normalized = re.sub(r"[^a-z0-9]+", " ", result.stdout.lower()).strip()
