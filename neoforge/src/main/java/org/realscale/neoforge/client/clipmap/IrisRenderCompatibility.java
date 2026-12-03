@@ -129,8 +129,10 @@ public final class IrisRenderCompatibility {
 
     /**
      * Populate Iris's mc_Entity and mc_midBlock attributes for one synthetic
-     * terrain vertex. The position is in the same clipmap-centred coordinates
-     * as the vertex being emitted, so its mid-block offset stays local.
+     * terrain-cell vertex. The caller supplies one shared cell-centre position
+     * for every vertex in both triangles of that cell, matching vanilla's
+     * per-block metadata convention and preventing a triangle-interpolated
+     * mc_midBlock gradient across the synthetic surface.
      */
     public static boolean beginBlock(Object builder, int blockId, byte renderType,
             int localX, int localY, int localZ) {
