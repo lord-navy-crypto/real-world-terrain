@@ -856,7 +856,7 @@ def inspect_experimental_warning() -> tuple[bool, tuple[int, int] | None, str]:
                     return True, point, recognized
         print(
             "EXPERIMENTAL_WARNING_BUTTON_OCR_NOT_FOUND:",
-            re.sub(r"\\s+", " ", recognized),
+            re.sub(r"\s+", " ", recognized),
             "button_crop=", button_crop, flush=True,
         )
         return True, None, recognized
