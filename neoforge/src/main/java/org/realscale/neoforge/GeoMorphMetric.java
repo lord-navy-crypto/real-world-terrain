@@ -59,13 +59,16 @@ public final class GeoMorphMetric {
                     double amplitude=profile.amplitude*(.8+.4*unit(mix(h+2)));
                     double wavelength=profile.wavelength*(.8+.4*unit(mix(h+3)));
                     candidate=new Anchor(profile,Math.cos(angle),Math.sin(angle),amplitude,wavelength,
-                            profile.microAmplitude*(.85+.3*unit(mix(h+4))),
+                            profile.microAmplitude*(.8+.2*unit(mix(h+4))),
                             profile.microWavelength*(.9+.2*unit(mix(h+5))),h);
                     replacement=new CachedAnchor(ax,az,candidate);
                 }
                 int slot=empty>=0?empty:bucket+victim;
                 CachedAnchor old=anchors.get(slot);
-                if(old!=null&&old.x()==ax&&old.z()==az)return old.anchor();
+                if(old!=null&&old.x()==ax&&old.z()==az){
+                    if(DensityPerfSampler.ENABLED)DensityPerfSampler.geomorphAnchorCacheProbe(true);
+                    return old.anchor();
+                }
                 if(anchors.compareAndSet(slot,old,replacement)){
                     if(old==null)occupied.incrementAndGet();
                     if(DensityPerfSampler.ENABLED)DensityPerfSampler.geomorphAnchorCacheProbe(false);
