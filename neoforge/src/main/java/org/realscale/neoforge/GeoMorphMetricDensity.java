@@ -10,23 +10,23 @@ import java.util.concurrent.atomic.AtomicReference;
  * existing world preset. All input functions must be Y invariant and callable
  * with SinglePointContext, as enforced by the experimental exporter. */
 public final class GeoMorphMetricDensity implements DensityFunction.SimpleFunction {
-    private final DensityFunction continent,erosion,temperature,humidity,geologyProxy;
+    private final DensityFunction continent,erosion,temperature,humidity,regionalSelector;
     private final AtomicReference<GeoMorphMetric.Engine> engine=new AtomicReference<>();
     private final ThreadLocal<MeasuredColumnMemo> memo=ThreadLocal.withInitial(MeasuredColumnMemo::new);
-    public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction geologyProxy){
-        this.continent=continent;this.erosion=erosion;this.temperature=temperature;this.humidity=humidity;this.geologyProxy=geologyProxy;
+    public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector){
+        this.continent=continent;this.erosion=erosion;this.temperature=temperature;this.humidity=humidity;this.regionalSelector=regionalSelector;
     }
     public static final MapCodec<GeoMorphMetricDensity> MAP_CODEC=RecordCodecBuilder.mapCodec(i->i.group(
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("continent").forGetter(d->d.continent),
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("erosion").forGetter(d->d.erosion),
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("temperature").forGetter(d->d.temperature),
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("humidity").forGetter(d->d.humidity),
-        DensityFunction.HOLDER_HELPER_CODEC.fieldOf("geology_proxy").forGetter(d->d.geologyProxy)
+        DensityFunction.HOLDER_HELPER_CODEC.fieldOf("regional_selector").forGetter(d->d.regionalSelector)
     ).apply(i,GeoMorphMetricDensity::new));
     private static final KeyDispatchDataCodec<GeoMorphMetricDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
     private GeoMorphMetric.Context at(int x,int z){
         var c=new DensityFunction.SinglePointContext(x,0,z);
-        return new GeoMorphMetric.Context(continent.compute(c),erosion.compute(c),temperature.compute(c),humidity.compute(c),geologyProxy.compute(c));
+        return new GeoMorphMetric.Context(continent.compute(c),erosion.compute(c),temperature.compute(c),humidity.compute(c),regionalSelector.compute(c));
     }
     private GeoMorphMetric.Engine engine(){
         GeoMorphMetric.Engine current=engine.get();
@@ -47,7 +47,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
                     ^Long.rotateLeft(Double.doubleToLongBits(c.erosion()),7)
                     ^Long.rotateLeft(Double.doubleToLongBits(c.temperature()),17)
                     ^Long.rotateLeft(Double.doubleToLongBits(c.moisture()),29)
-                    ^Long.rotateLeft(Double.doubleToLongBits(c.geologyProxy()),41)
+                    ^Long.rotateLeft(Double.doubleToLongBits(c.regionalSelector()),41)
                     ^(((long)point[0])<<32)^(point[1]&0xffffffffL));
         }
         return hash;
@@ -61,7 +61,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         m.store(value);return value;
     }
     @Override public DensityFunction mapAll(DensityFunction.Visitor visitor){
-        return visitor.apply(new GeoMorphMetricDensity(continent.mapAll(visitor),erosion.mapAll(visitor),temperature.mapAll(visitor),humidity.mapAll(visitor),geologyProxy.mapAll(visitor)));
+        return visitor.apply(new GeoMorphMetricDensity(continent.mapAll(visitor),erosion.mapAll(visitor),temperature.mapAll(visitor),humidity.mapAll(visitor),regionalSelector.mapAll(visitor)));
     }
     @Override public double minValue(){return (GeoMorphMetric.MIN_Y-GeoMorphMetric.SEA_Y)/128.0;}
     @Override public double maxValue(){return (GeoMorphMetric.MAX_Y-GeoMorphMetric.SEA_Y)/128.0;}

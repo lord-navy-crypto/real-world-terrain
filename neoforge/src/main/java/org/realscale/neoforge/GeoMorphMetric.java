@@ -13,9 +13,9 @@ public final class GeoMorphMetric {
     private static final double TAU=2*Math.PI;
     @FunctionalInterface public interface Environment { Context at(int x,int z); }
     /** Seeded regional proxies. They are not a measured climate or geology map. */
-    public record Context(double continent,double erosion,double temperature,double moisture,double geologyProxy) {
+    public record Context(double continent,double erosion,double temperature,double moisture,double regionalSelector) {
         public Context {
-            if(!Double.isFinite(continent)||!Double.isFinite(erosion)||!Double.isFinite(temperature)||!Double.isFinite(moisture)||!Double.isFinite(geologyProxy))
+            if(!Double.isFinite(continent)||!Double.isFinite(erosion)||!Double.isFinite(temperature)||!Double.isFinite(moisture)||!Double.isFinite(regionalSelector))
                 throw new IllegalArgumentException("non-finite environmental input");
         }
     }
@@ -58,12 +58,22 @@ public final class GeoMorphMetric {
             return blend(x,z,ix+1,iz+1,u+v-1,ix,iz+1,1-u,ix+1,iz,1-v);
         }
         private double blend(int x,int z,int ax,int az,double wa,int bx,int bz,double wb,int cx,int cz,double wc){
-            double a=smooth(wa),b=smooth(wb),c=smooth(wc),sum=a+b+c;
-            double result=0;
-            if(a>0)result+=a*shape(anchor(ax,az),x,z);
-            if(b>0)result+=b*shape(anchor(bx,bz),x,z);
-            if(c>0)result+=c*shape(anchor(cx,cz),x,z);
-            return result/sum;
+            double a=smooth(wa),b=smooth(wb),c=smooth(wc);
+            Anchor aa=a>0?anchor(ax,az):null,bb=b>0?anchor(bx,bz):null,cc=c>0?anchor(cx,cz):null;
+            // Penalize geologically implausible pairings. The support of each
+            // vertex depends only on the other vertices' weights, so a zero
+            // third weight cannot change a shared-edge result.
+            double ea=a>0?a*GeoMorphTransitionRules.support(aa.profile().group,
+                    bb==null?-1:bb.profile().group,b,cc==null?-1:cc.profile().group,c):0;
+            double eb=b>0?b*GeoMorphTransitionRules.support(bb.profile().group,
+                    aa==null?-1:aa.profile().group,a,cc==null?-1:cc.profile().group,c):0;
+            double ec=c>0?c*GeoMorphTransitionRules.support(cc.profile().group,
+                    aa==null?-1:aa.profile().group,a,bb==null?-1:bb.profile().group,b):0;
+            double sum=ea+eb+ec,result=0;
+            if(ea>0)result+=ea*shape(aa,x,z);
+            if(eb>0)result+=eb*shape(bb,x,z);
+            if(ec>0)result+=ec*shape(cc,x,z);
+            return sum>0?result/sum:0;
         }
         public double height(int x,int z,Context c) {
             double continental=clamp(c.continent,-1,1),erosion=clamp(c.erosion,-1,1);
@@ -80,12 +90,12 @@ public final class GeoMorphMetric {
         }
     }
     private static int group(Context c,long h) {
-        double g=clamp(c.geologyProxy,-1,1),t=clamp(c.temperature,-1,1),m=clamp(c.moisture,-1,1),r=clamp(c.erosion,-1,1);
+        double regional=clamp(c.regionalSelector,-1,1),t=clamp(c.temperature,-1,1),m=clamp(c.moisture,-1,1),r=clamp(c.erosion,-1,1);
         double pick=unit(h);
         if(clamp(c.continent,-1,1)<.13)return pick<.65?10:11;
         if(t<-.45)return r>.15?4:(pick<.75?5:11);
-        if(g>.62)return 6;
-        if(g<-.52&&m>-.25)return 7;
+        if(regional>.62)return 6;
+        if(regional<-.52&&m>-.25)return 7;
         if(m<-.48)return pick<.58?8:9;
         if(r>.45)return pick<.68?0:1;
         if(r>.02)return pick<.55?2:1;

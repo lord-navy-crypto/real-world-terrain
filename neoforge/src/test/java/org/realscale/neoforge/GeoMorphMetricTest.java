@@ -60,6 +60,20 @@ final class GeoMorphMetricTest {
         }finally{pool.shutdownNow();}
         assertTrue(shared.cachedAnchors()<=GeoMorphMetric.CACHE_LIMIT);
     }
+    @Test void transitionCompatibilityIsSymmetricAndProcessAware(){
+        for(int a=0;a<12;a++){
+            assertEquals(1.0,GeoMorphTransitionRules.compatibility(a,a),0);
+            for(int b=0;b<12;b++){
+                double value=GeoMorphTransitionRules.compatibility(a,b);
+                assertTrue(value>=0&&value<=1);
+                assertEquals(value,GeoMorphTransitionRules.compatibility(b,a),0);
+            }
+        }
+        assertTrue(GeoMorphTransitionRules.compatibility(2,3)>
+                GeoMorphTransitionRules.compatibility(2,6));
+        assertTrue(GeoMorphTransitionRules.compatibility(4,5)>
+                GeoMorphTransitionRules.compatibility(4,8));
+    }
     @Test void drainageConservesRunoff(){
         double[] h=new double[49],r=new double[49];Arrays.fill(h,10);Arrays.fill(r,1);h[24]=1;
         var result=GeoMorphDrainage.solve(7,7,h,r);assertEquals(9,result.lakeDepth()[24],0);
