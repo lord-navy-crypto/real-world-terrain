@@ -803,26 +803,61 @@ def inspect_experimental_warning() -> tuple[bool, tuple[int, int] | None, str]:
             return False, None, recognized
 
         print("EXPERIMENTAL_WARNING_SCREEN_CAPTURED:", png, flush=True)
+        window_geometry = active_game_window_geometry()
+        if window_geometry is None:
+            display = subprocess.run(
+                ["xdotool", "getdisplaygeometry"],
+                check=True, capture_output=True, text=True, timeout=10,
+            ).stdout.split()
+            window_x, window_y = 0, 0
+            window_width, window_height = (int(value) for value in display)
+        else:
+            window_x, window_y, window_width, window_height = window_geometry
+
+        # Minecraft's warning dialog places "I know what I'm doing!" in the
+        # right-hand button of the upper button row. Crop that control relative
+        # to the actual game window, not the Xvfb root, and OCR its pixel font
+        # after thresholding. The warning text above is still the gate that
+        # authorizes this targeted click.
+        crop_x = window_x + round(window_width * 0.484375)
+        crop_y = window_y + round(window_height * 0.375)
+        crop_width = max(1, round(window_width * 0.28125))
+        crop_height = max(1, round(window_height * 0.111111))
+        button_crop = BUILD / "experimental-warning-button-crop.png"
+        enlarged = BUILD / ".experimental-warning-button-4x.png"
         subprocess.run(
-            ["convert", str(png), "-resize", "200%", "-colorspace", "Gray",
-             "-contrast-stretch", "1%x1%", str(enlarged)],
+            ["convert", str(png), "-crop",
+             f"{crop_width}x{crop_height}+{crop_x}+{crop_y}",
+             "+repage", str(button_crop)],
             check=True, capture_output=True, timeout=30,
         )
-        for psm in ("11", "6"):
-            tsv = subprocess.run(
-                ["tesseract", str(enlarged), "stdout", "--psm", psm, "tsv"],
-                check=True, capture_output=True, text=True, timeout=25,
-            ).stdout
-            point = parse_experimental_warning_button_point(tsv, scale=2.0)
-            if point is not None:
-                print(
-                    "EXPERIMENTAL_WARNING_BUTTON_OCR:",
-                    point, "psm=", psm, flush=True,
+        for threshold in ("60%", "70%", "80%"):
+            subprocess.run(
+                ["convert", str(button_crop), "-colorspace", "Gray",
+                 "-threshold", threshold, "-negate", "-filter", "point",
+                 "-resize", "400%", str(enlarged)],
+                check=True, capture_output=True, timeout=30,
+            )
+            for psm in ("7", "6"):
+                tsv = subprocess.run(
+                    ["tesseract", str(enlarged), "stdout", "--psm", psm, "tsv"],
+                    check=True, capture_output=True, text=True, timeout=25,
+                ).stdout
+                local_point = parse_experimental_warning_button_point(
+                    tsv, scale=4.0
                 )
-                return True, point, recognized
+                if local_point is not None:
+                    point = (crop_x + local_point[0], crop_y + local_point[1])
+                    print(
+                        "EXPERIMENTAL_WARNING_BUTTON_OCR:",
+                        point, "psm=", psm, "threshold=", threshold,
+                        "window=", window_geometry, flush=True,
+                    )
+                    return True, point, recognized
         print(
             "EXPERIMENTAL_WARNING_BUTTON_OCR_NOT_FOUND:",
-            re.sub(r"\\s+", " ", recognized), flush=True,
+            re.sub(r"\\s+", " ", recognized),
+            "button_crop=", button_crop, flush=True,
         )
         return True, None, recognized
     finally:
