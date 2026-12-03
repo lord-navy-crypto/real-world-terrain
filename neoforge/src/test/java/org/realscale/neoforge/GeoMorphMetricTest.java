@@ -7,8 +7,8 @@ import java.util.stream.IntStream;
 final class GeoMorphMetricTest {
     private static GeoMorphMetric.Environment environment(){return (x,z)->new GeoMorphMetric.Context(.8,.6,-.1,.1,.7);}
     @Test void catalogAndDistinctShapes(){
-        assertEquals(72,GeoMorphMetric.Profile.values().length);
-        for(var p:GeoMorphMetric.Profile.values()){
+        assertEquals(72,GeoMorphProfile.values().length);
+        for(var p:GeoMorphProfile.values()){
             var a=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),p.amplitude,p.wavelength,p.microAmplitude,p.microWavelength,77);
             double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
             for(int z=-800;z<=800;z+=31)for(int x=-800;x<=800;x+=31){
