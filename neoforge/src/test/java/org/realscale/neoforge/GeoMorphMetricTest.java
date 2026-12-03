@@ -92,6 +92,15 @@ final class GeoMorphMetricTest {
         assertTrue(GeoMorphTransitionRules.compatibility(4,5)>
                 GeoMorphTransitionRules.compatibility(4,8));
     }
+    @Test void waterBalanceUsesMetricEventVolumes(){
+        double[] rain={20,5,0},snow={0,0,4},infiltration={5,4,1},evap={5,2,1};
+        double[] runoff=GeoMorphWaterBalance.runoffVolumeM3(rain,snow,infiltration,evap,10);
+        assertEquals(1.0,runoff[0],1e-12);
+        assertEquals(0.0,runoff[1],1e-12);
+        assertEquals(.02,runoff[2],1e-12);
+        assertThrows(IllegalArgumentException.class,
+                ()->GeoMorphWaterBalance.runoffVolumeM3(rain,snow,infiltration,evap,0));
+    }
     @Test void hydrologyPlannerSamplesMetricTerrainAndReturnsStreamOrder(){
         var terrain=new GeoMorphMetric.Engine(555,environment());
         double[] runoff=new double[25];Arrays.fill(runoff,1.0);

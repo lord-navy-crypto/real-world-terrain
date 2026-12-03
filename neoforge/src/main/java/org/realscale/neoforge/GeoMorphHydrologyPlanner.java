@@ -8,6 +8,15 @@ public final class GeoMorphHydrologyPlanner {
     private GeoMorphHydrologyPlanner(){}
     public record Plan(int width,int height,int sampleSpacingMeters,double[] elevationMeters,
                        GeoMorphDrainage.Result drainage,int[] strahlerOrder){}
+    /** Convert event rainfall/snowmelt and soil/ET losses into cell runoff
+     * volume, then route it over the sampled one-meter-per-block terrain. */
+    public static Plan planFromWaterBalance(GeoMorphMetric.Engine terrain,int originX,int originZ,
+            int width,int height,int sampleSpacingMeters,double[] precipitationMm,double[] snowmeltMm,
+            double[] infiltrationCapacityMm,double[] evapotranspirationMm){
+        double[] runoff=GeoMorphWaterBalance.runoffVolumeM3(precipitationMm,snowmeltMm,
+                infiltrationCapacityMm,evapotranspirationMm,sampleSpacingMeters);
+        return plan(terrain,originX,originZ,width,height,sampleSpacingMeters,runoff);
+    }
     public static Plan plan(GeoMorphMetric.Engine terrain,int originX,int originZ,
             int width,int height,int sampleSpacingMeters,double[] runoff){
         long count=(long)width*height;
