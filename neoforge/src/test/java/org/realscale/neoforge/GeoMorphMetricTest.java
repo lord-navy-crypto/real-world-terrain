@@ -33,6 +33,7 @@ final class GeoMorphMetricTest {
     }
     @Test void minecraftDensitySamplingSpacingIsExplicit(){
         assertEquals(8,GeoMorphMetric.DENSITY_SAMPLE_SPACING_BLOCKS);
+        assertEquals(3,GeoMorphMetric.MIN_RESOLVABLE_WAVELENGTH_SAMPLES);
         assertEquals(24.0,GeoMorphMetric.MIN_RESOLVABLE_WAVELENGTH_METERS,0);
         for(var p:GeoMorphProfile.values())
             assertTrue(GeoMorphMetric.resolveMicroWavelengthMeters(p.microWavelength,.9)>=24.0,p.id());

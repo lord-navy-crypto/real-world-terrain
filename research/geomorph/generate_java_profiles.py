@@ -45,6 +45,8 @@ def validate_dimension_contract(data):
             raise ValueError("Java "+name+" does not match the GeoMorph catalog scale")
     if java_constant("DENSITY_SAMPLE_SPACING_BLOCKS")!=horizontal_spacing:
         raise ValueError("Java density sample spacing does not match Minecraft noise settings")
+    if java_constant("MIN_RESOLVABLE_WAVELENGTH_SAMPLES")<2:
+        raise ValueError("micro-relief wavelength must meet the Nyquist minimum")
     if dimension["coordinate_scale"]!=1.0:
         raise ValueError("dimension coordinate_scale must preserve horizontal 1:1 meters")
     if noise["noise"]["height"]%16!=0:

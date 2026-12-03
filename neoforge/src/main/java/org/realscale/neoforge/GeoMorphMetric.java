@@ -8,8 +8,9 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 public final class GeoMorphMetric {
     public static final int SEA_Y=63, MIN_Y=-64, MAX_Y=2031, CELL=4096;
     public static final int DENSITY_SAMPLE_SPACING_BLOCKS=8;
-    /** Three horizontal density samples per wavelength avoid Nyquist-edge micro-relief aliasing. */
-    public static final double MIN_RESOLVABLE_WAVELENGTH_METERS=3.0*DENSITY_SAMPLE_SPACING_BLOCKS;
+    /** Require three horizontal density samples per micro-relief wavelength. */
+    public static final int MIN_RESOLVABLE_WAVELENGTH_SAMPLES=3;
+    public static final double MIN_RESOLVABLE_WAVELENGTH_METERS=MIN_RESOLVABLE_WAVELENGTH_SAMPLES*DENSITY_SAMPLE_SPACING_BLOCKS;
     public static final int MAX_ACTIVE=3, CACHE_LIMIT=256;
     private static final int CACHE_WAYS=4, CACHE_BUCKETS=CACHE_LIMIT/CACHE_WAYS;
     private static final GeoMorphProfile[] PROFILES=GeoMorphProfile.values();
