@@ -17,5 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r research/v1.1/requirements.txt
       - run: python3 research/geomorph/geomorph_contract.py
       - run: python3 -m unittest discover -s research/geomorph -p 'test_*.py'
