@@ -1,22 +1,53 @@
-# GeoMorph 72 — metric research foundation
+# GeoMorph 72 — metric research and runtime prototype
 
-This branch introduces a 72-type, 12-group candidate catalog. It is not a release of 72 fitted kernels. Six entries reference legacy calibration files; none is certified as strict metric runtime output. Candidate locations are research leads, not verified DEM acquisitions.
+GeoMorph is an opt-in research branch for a more natural, diverse RealScale terrain generator. It is not a release of 72 DEM-fitted landforms: all 72 catalog entries are candidate types, and the Java parameters remain explicitly authored placeholders.
 
-## Hard contract
-* X/Y/Z: 1 block = 1 meter; no vertical or horizontal rescaling. Maintain local relief and slopes. With sea level Y=63, reject sea-relative elevations outside the dimension's allowed interval. A deliberate integral datum translation preserves local distances but cannot claim absolute altitude or shoreline fidelity; do not use it independently per tile.
-* Do not change legacy registry IDs, existing saves, public presets, or rendering work. Introduce a versioned new generator only after acceptance.
-* Distinguish actual source resolution from generated detail. Use projected metric DTM where possible; acquire 1 m lidar for fine morphology where available, and 10–90 m products for broad-scale fits. Record dataset, CRS, vertical datum, source and crop hashes, native spacing, licenses, train/holdout sites. Never claim interpolation creates observed 1 m detail.
-* A future profile needs source measurements, joint parameter distribution, environmental eligibility, process compatibility, runtime implementation, saved-world comparisons and performance evidence. A catalog row is not a fit.
+## Source of truth
 
-## Performance and integration targets (not measured)
-* Index candidates by geology/process before regional selection. Plan once per region with bounded cache; do not scan 72 entries or allocate per voxel. Prototype uses stable seed/region ranking only after external eligibility filtering.
-* A maximum of three active morphology kernels at a sample, including transitions; shared base terrain, river routing and erosion are separate budgeted stages. Preserve continuity across region borders using shared anchors/halo and compatible cross-fades. Do not simply switch at 4096 m boundaries.
-* Proposed gates: paired same-machine cold and warm generation tests, same coordinates/seeds and JVM flags; median and p95 ms/chunk <= baseline × 1.05, peak heap <= baseline × 1.10; no generation-order differences or chunk seams. These are targets, not performance results.
-* Keep hydrology graph cross-region and deterministic; water level, rock layers and caves must consume the same context. Solve closed depressions and overflow separately.
-* Compare actual generated Anvil heightfields with independent metric DEM samples (elevation, slope, relief, curvature, wavelength, drainage and transition consistency). Reject incompatible height envelopes before generation; validate final terrain against the build bounds. Existing six density modifiers are not metric-certified.
+- `catalog.json` v3 is the authoritative list of 72 profile IDs, 12 ordered process groups, kernel variants, macro amplitude/wavelength and micro-relief parameters.
+- `generate_java_profiles.py` generates `GeoMorphProfile.java`. The NeoForge `compileJava` task has a pre-compile consistency gate; never edit the generated enum manually.
+- Group order is part of the runtime contract because transition compatibility and shape-kernel indices refer to it. The generator rejects an order change until the Java kernel and compatibility matrix are updated together.
 
-## Check
-`python3 research/geomorph/geomorph_contract.py`
-`python3 -m unittest discover -s research/geomorph -p 'test_*.py'`
+## Runtime prototype
 
-Next: source acquisition and meter-native fitting for first batch, shared process kernels, versioned runtime integration, deterministic boundary and benchmark gates. Catalog intentionally not on the chunk-generation hot path.
+- One block represents one meter in X, Y and Z. Macro amplitudes and wavelengths and the 5–22m micro-relief wavelengths are expressed in meters. No vertical compression, automatic clipping or rescaling is allowed.
+- The current prototype dimension is Y=-64..2031 with sea level Y=63. Any real DEM whose translated elevations exceed that range is rejected. This vertical span cannot represent the full Earth's deepest ocean basins and highest mountains simultaneously; those samples need a separately engineered dimension strategy, never compression.
+- The regional planner uses a 4096m anchor grid and shared triangle vertices. At most three profile kernels contribute at a sample. A process-compatibility matrix reduces implausible cross-fades such as unrelated desert/wetland or volcanic/marsh combinations.
+- The 256-entry four-way atomic anchor cache is shared by generation workers. Orientation, amplitude and wavelength are precomputed per anchor. Ocean columns bypass profile-kernel work; a per-thread horizontal memo avoids repeated Y-invariant calculations.
+- A multiscale contour-channel proxy replaces parallel sine grooves in fluvial, glacial, karst, arid, coastal and wetland profiles. It is a visual drainage hint, not a routed river network.
+- `GeoMorphDrainage` provides bounded priority-flood depression filling and runoff accumulation. Its boundary-aware overload accepts externally reconciled spill heights. It is not yet connected to cross-tile flow coordination or production river carving.
+- `DensityPerfSampler` records the GeoMorph density stage and anchor-cache hit rate when diagnostics are enabled. This is instrumentation only; no performance result has been measured.
+
+## DEM acquisition and evidence
+
+1. Acquire an original projected metric DTM/DEM with a documented license. Keep the original file unchanged and crop a working sample of at most four million pixels.
+2. Create metadata with dataset, source URL, license URL, source SHA-256, sample ID, train/holdout split, DTM/DSM type and vertical datum.
+3. For strict sea-relative eligibility, confirm the source is normalized to mean sea level, record the datum conversion source and an explicit integer datum offset. Unknown or unconverted datums are not eligible.
+4. Run `measure_dem.py`. It records native pixel spacing, projected/geographic bounds, slope, signed and absolute curvature, multiscale roughness and directional semivariograms. It never invents sub-pixel detail.
+5. Provide at least three independent training sites and two geographically independent holdout sites to `aggregate_samples.py`. It rejects overlapping sample bounds and preserves joint feature vectors. Its output is measured evidence, not a fitted runtime kernel.
+
+Example:
+
+```bash
+python3 research/geomorph/measure_dem.py \
+  --profile fold_mountains --dem data/fold_mountains/site01.tif \
+  --metadata data/fold_mountains/site01.json \
+  --out build/geomorph/site01.metrics.json
+
+python3 research/geomorph/aggregate_samples.py \
+  --profile fold_mountains --out build/geomorph/fold_mountains.evidence.json \
+  build/geomorph/site01.metrics.json build/geomorph/site02.metrics.json
+```
+
+The second command requires at least three eligible training samples and two holdout samples, so the example is illustrative rather than a complete dataset.
+
+## Performance acceptance targets — not measured
+
+- Compare the same seeds, coordinates, JVM, machine and worldgen flags against the current generator.
+- Target median and p95 generation time no worse than baseline ×1.05 and peak heap no worse than baseline ×1.10.
+- Verify generation-order determinism, shared-edge height/slope continuity, no cross-tile hydrology leaks and no vertical scale changes.
+- Keep the catalog off the per-voxel hot path. Cache collisions may cause recomputation but must never change output.
+
+## Development status
+
+The code-writing phase is separate from validation. No Minecraft client/server session, Gradle build, JAR packaging, screenshot acceptance or benchmark is claimed by this branch snapshot. Real DEM acquisition, physical calibration, holdout accuracy, cross-tile hydrology and full game acceptance remain open.

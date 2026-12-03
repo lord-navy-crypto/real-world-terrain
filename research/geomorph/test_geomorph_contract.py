@@ -11,6 +11,11 @@ class GeoMorphContractTest(unittest.TestCase):
         self.assertEqual(len(c["profiles"]), 72)
         self.assertTrue(all("prototype_parameters" in p for p in c["profiles"]))
         self.assertEqual(len({p["group"] for p in c["profiles"]}), 12)
+        self.assertEqual(list(dict.fromkeys(p["group"] for p in c["profiles"])),
+            ["mountain","plateau_basin","fluvial_erosion","fluvial_deposition",
+             "glacial_erosion","glacial_deposition","volcanic","karst","aeolian","arid","coastal","wetland_cold"])
+        self.assertTrue(all(0 < p["prototype_parameters"]["micro_amplitude_m"] <= 8
+            and 4 <= p["prototype_parameters"]["micro_wavelength_m"] <= 32 for p in c["profiles"]))
         self.assertEqual(sum("legacy_calibration" in p for p in c["profiles"]), 6)
 
     def test_metric(self):

@@ -11,7 +11,7 @@ DEFAULT_OUTPUT=ROOT/"neoforge/src/main/java/org/realscale/neoforge/GeoMorphProfi
 
 def render(data):
     if data.get("schema")!="realscale:geomorph_catalog/v3":
-        raise ValueError("expected GeoMorph catalog v2")
+        raise ValueError("expected GeoMorph catalog v3")
     profiles=data.get("profiles",[])
     groups=list(dict.fromkeys(p["group"] for p in profiles))
     expected_groups=["mountain","plateau_basin","fluvial_erosion","fluvial_deposition",
