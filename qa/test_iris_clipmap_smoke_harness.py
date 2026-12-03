@@ -68,7 +68,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("nativeProxyMeshesBuilt", SMOKE)
         self.assertIn("minimum_seconds=90", SMOKE)
         self.assertIn("iris-clipmap-after-motion-final", SMOKE)
-        self.assertIn("854x240+0+0", SMOKE)
+        self.assertIn("1280x360+0+0", SMOKE)
         self.assertIn("def move_camera_to_baseline", SMOKE)
         self.assertIn('["xdotool", "keydown", "a"]', SMOKE)
         self.assertIn("pulse_seconds = 0.35", SMOKE)
