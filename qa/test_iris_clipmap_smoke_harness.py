@@ -43,7 +43,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("nativeMeshesBuilt=", SMOKE)
         self.assertIn("heightRanges=", IRIS_RENDERER)
         self.assertIn('detailRingState = detailPlan == null ? "off" : "2-block"', IRIS_RENDERER)
-        self.assertIn('"detailRing=%s"', IRIS_RENDERER)
+        self.assertIn("detailRing=%s", IRIS_RENDERER)
         self.assertIn('"detailRing=2-block" in output', SMOKE)
         self.assertIn(r"levels=6", SMOKE)
         self.assertIn('["identify", "-format"', SMOKE)
