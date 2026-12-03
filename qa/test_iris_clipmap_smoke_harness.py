@@ -214,7 +214,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("[RealScale] Clipmap: OFF", SMOKE)
         self.assertIn("[RealScale] Clipmap: ON", SMOKE)
         self.assertEqual(
-            SMOKE.count('["xdotool", "mousemove", str(click_x), str(click_y)]'), 1
+            SMOKE.count('["xdotool", "mousemove", str(click_x), str(click_y)]'), 2
         )
         self.assertNotIn('["xdotool", "mousemove", "--sync", str(click_x), str(click_y)]', SMOKE)
         self.assertEqual(SMOKE.count('click_pause_menu_toggle(click_x, click_y)'), 2)
