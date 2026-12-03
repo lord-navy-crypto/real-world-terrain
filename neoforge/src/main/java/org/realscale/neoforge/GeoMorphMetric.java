@@ -25,7 +25,7 @@ public final class GeoMorphMetric {
     public static final class Engine {
         private final long seed;
         private final Environment environment;
-        // Fixed-size direct-mapped cache. Atomic slots remove the global
+        // Fixed-size four-way set-associative cache. Atomic slots remove the global
         // synchronized LRU bottleneck; collisions only trigger recomputation.
         private final AtomicReferenceArray<CachedAnchor> anchors=new AtomicReferenceArray<>(CACHE_LIMIT);
         private final AtomicInteger occupied=new AtomicInteger();
@@ -45,7 +45,10 @@ public final class GeoMorphMetric {
                 for(int way=0;way<CACHE_WAYS;way++){
                     int slot=bucket+way;
                     CachedAnchor old=anchors.get(slot);
-                    if(old!=null&&old.x()==ax&&old.z()==az)return old.anchor();
+                    if(old!=null&&old.x()==ax&&old.z()==az){
+                        if(DensityPerfSampler.ENABLED)DensityPerfSampler.geomorphAnchorCacheProbe(true);
+                        return old.anchor();
+                    }
                     if(old==null&&empty<0)empty=slot;
                 }
                 if(candidate==null){
@@ -65,6 +68,7 @@ public final class GeoMorphMetric {
                 if(old!=null&&old.x()==ax&&old.z()==az)return old.anchor();
                 if(anchors.compareAndSet(slot,old,replacement)){
                     if(old==null)occupied.incrementAndGet();
+                    if(DensityPerfSampler.ENABLED)DensityPerfSampler.geomorphAnchorCacheProbe(false);
                     return candidate;
                 }
             }
@@ -104,7 +108,7 @@ public final class GeoMorphMetric {
             // Ocean columns have no land morphology. Return before touching
             // the regional cache or evaluating any profile/noise kernels.
             if(continental<=0)return base;
-            // Shape kernels return [0, 2*amplitude] meters. The authored
+            // Macro shape returns [0, 2*amplitude] meters plus bounded +/-8m micro-relief. The authored
             // amplitude envelope <=540m and <=1.2 variation plus <=8m micro-relief stays in Y bounds.
             double height=base+smooth(continental/.32)*offset(x,z);
             if(!Double.isFinite(height)||height<MIN_Y||height>MAX_Y)

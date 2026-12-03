@@ -70,11 +70,20 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         return hash;
     }
     @Override public double compute(DensityFunction.FunctionContext ctx){
+        if(!DensityPerfSampler.ENABLED)return computeUnprofiled(ctx);
+        long started=DensityPerfSampler.begin(DensityPerfSampler.Stage.GEOMORPH_METRIC);
+        try{return computeUnprofiled(ctx);}
+        finally{DensityPerfSampler.finish(DensityPerfSampler.Stage.GEOMORPH_METRIC,started);}
+    }
+    private double computeUnprofiled(DensityFunction.FunctionContext ctx){
         int x=ctx.blockX(),z=ctx.blockZ();
         MeasuredColumnMemo m=memo.get();
-        if(m.lookup(x,z))return m.value();
+        boolean hit=m.lookup(x,z);
+        if(DensityPerfSampler.ENABLED)DensityPerfSampler.horizontalMemoProbe(hit);
+        if(hit)return m.value();
         var point=point(x,z);
         double land=continent.compute(point);
+        if(!Double.isFinite(land))throw new IllegalStateException("non-finite continental signal");
         double height;
         if(land<=0){
             height=GeoMorphMetric.SEA_Y+118*GeoMorphMetric.clamp(land,-1,1);

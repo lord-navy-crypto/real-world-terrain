@@ -21,7 +21,7 @@ final class DensityPerfSampler {
     static final int STRIDE=1024;
     enum Stage { OVERWORLD_CAVE, NETHER_CAVE, ECOTONE_BIOME, SKY_BIOME,
         MOUNTAIN_RELIEF, TERRAIN_ARCHETYPE, NATURAL_AUTOMATE_BLEND,
-        REAL_DEM_LEGACY, REAL_DEM_SEAMLESS }
+        REAL_DEM_LEGACY, REAL_DEM_SEAMLESS, GEOMORPH_METRIC }
     private static final ThreadLocal<int[]> CALLS=ThreadLocal.withInitial(
             ()->new int[Stage.values().length]);
     // Keep metric-array cardinality coupled to Stage so adding a new
@@ -41,6 +41,8 @@ final class DensityPerfSampler {
     private static final LongAdder CAVE_V2_COLUMN_HITS=new LongAdder();
     private static final LongAdder CAVE_V2_COLUMN_MISSES=new LongAdder();
     private static final LongAdder CAVE_V2_FEATURE_EVALUATIONS=new LongAdder();
+    private static final LongAdder GEOMORPH_ANCHOR_HITS=new LongAdder();
+    private static final LongAdder GEOMORPH_ANCHOR_MISSES=new LongAdder();
 
     static void caveV2ColumnCacheProbe(boolean hit) {
         if(!ENABLED)return;
@@ -58,6 +60,19 @@ final class DensityPerfSampler {
         return "column_hits="+hits+" column_misses="+misses
                 +" column_hit_rate_percent="+String.format(java.util.Locale.ROOT,"%.2f",rate)
                 +" exact_feature_evaluations="+CAVE_V2_FEATURE_EVALUATIONS.sum();
+    }
+
+    static void geomorphAnchorCacheProbe(boolean hit) {
+        if(!ENABLED)return;
+        (hit?GEOMORPH_ANCHOR_HITS:GEOMORPH_ANCHOR_MISSES).increment();
+    }
+
+    static String geomorphAnchorCacheSnapshot() {
+        long hits=GEOMORPH_ANCHOR_HITS.sum(),misses=GEOMORPH_ANCHOR_MISSES.sum();
+        long total=hits+misses;
+        double rate=total==0?0.0:hits*100.0/total;
+        return "hits="+hits+" misses="+misses
+                +" hit_rate_percent="+String.format(java.util.Locale.ROOT,"%.2f",rate);
     }
 
     static void horizontalMemoProbe(boolean hit) {
@@ -103,6 +118,9 @@ final class DensityPerfSampler {
             if(CAVE_V2_COLUMN_HITS.sum()+CAVE_V2_COLUMN_MISSES.sum()>0)
                 System.err.println("[RealScale cave V2 memo profile] "
                         +caveV2CacheSnapshot());
+            if(GEOMORPH_ANCHOR_HITS.sum()+GEOMORPH_ANCHOR_MISSES.sum()>0)
+                System.err.println("[RealScale GeoMorph anchor cache] "
+                        +geomorphAnchorCacheSnapshot());
         },"realscale-density-profile-summary"));
     }
 
