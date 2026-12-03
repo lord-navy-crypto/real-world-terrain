@@ -12,7 +12,15 @@ public final class GeoMorphErosionModel {
     public static Result simulate(GeoMorphHydrologyPlanner.Plan plan,double[] erodibility,
             double duration,double maxErosionDepthMeters,double transportCapacityCoefficient,
             double depositionFraction){
-        int width=plan.width(),height=plan.height(),n=width*height;
+        long count=(long)plan.width()*plan.height();
+        if(plan.width()<3||plan.height()<3||count>65536||plan.sampleSpacingMeters()<1
+                ||plan.sampleSpacingMeters()>256||count!=plan.elevationMeters().length
+                ||count!=plan.drainage().receiver().length
+                ||count!=plan.drainage().accumulatedRunoff().length
+                ||count!=plan.drainage().topologicalOrder().length
+                ||count!=plan.strahlerOrder().length)
+            throw new IllegalArgumentException("invalid hydrology plan");
+        int width=plan.width(),height=plan.height(),n=(int)count;
         if(erodibility.length!=n||!Double.isFinite(duration)||duration<0
                 ||!Double.isFinite(maxErosionDepthMeters)||maxErosionDepthMeters<0
                 ||!Double.isFinite(transportCapacityCoefficient)||transportCapacityCoefficient<0
@@ -34,6 +42,7 @@ public final class GeoMorphErosionModel {
             erosion[i]=GeoMorphDrainage.erosionMeters(
                     plan.drainage().accumulatedRunoff()[i],slope[i],k,duration,maxErosionDepthMeters);
             sediment[i]=erosion[i]*area;
+            if(!Double.isFinite(sediment[i]))throw new IllegalArgumentException("eroded sediment volume overflow");
             totalEroded+=sediment[i];
         }
         int[] receiver=plan.drainage().receiver(),topology=plan.drainage().topologicalOrder();

@@ -7,7 +7,19 @@ package org.realscale.neoforge;
 public final class GeoMorphHydrologyPlanner {
     private GeoMorphHydrologyPlanner(){}
     public record Plan(int width,int height,int sampleSpacingMeters,double[] elevationMeters,
-                       GeoMorphDrainage.Result drainage,int[] strahlerOrder){}
+                       GeoMorphDrainage.Result drainage,int[] strahlerOrder){
+        public Plan {
+            long count=(long)width*height;
+            if(width<3||height<3||count>65536||sampleSpacingMeters<1||sampleSpacingMeters>256
+                    ||elevationMeters==null||elevationMeters.length!=count||drainage==null
+                    ||strahlerOrder==null||strahlerOrder.length!=count
+                    ||drainage.receiver().length!=count||drainage.accumulatedRunoff().length!=count
+                    ||drainage.topologicalOrder().length!=count)
+                throw new IllegalArgumentException("invalid hydrology plan result");
+            for(double h:elevationMeters)if(!Double.isFinite(h))
+                throw new IllegalArgumentException("non-finite metric elevation");
+        }
+    }
     /** Convert event rainfall/snowmelt and soil/ET losses into cell runoff
      * volume, then route it over the sampled one-meter-per-block terrain. */
     public static Plan planFromWaterBalance(GeoMorphMetric.Engine terrain,int originX,int originZ,
