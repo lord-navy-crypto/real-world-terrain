@@ -9,6 +9,7 @@ class GeoMorphContractTest(unittest.TestCase):
     def test_catalog(self):
         c = load_catalog()
         self.assertEqual(len(c["profiles"]), 72)
+        self.assertTrue(all("prototype_parameters" in p for p in c["profiles"]))
         self.assertEqual(len({p["group"] for p in c["profiles"]}), 12)
         self.assertEqual(sum("legacy_calibration" in p for p in c["profiles"]), 6)
 

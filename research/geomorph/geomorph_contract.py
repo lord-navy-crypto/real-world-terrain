@@ -11,7 +11,7 @@ CATALOG = Path(__file__).with_name("catalog.json")
 
 def load_catalog(path=CATALOG):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if data["schema"] != "realscale:geomorph_catalog/v1":
+    if data["schema"] != "realscale:geomorph_catalog/v2":
         raise ValueError("unknown schema")
     scale = data["scale"]
     if scale["meters_per_block"] != dict(x=1,y=1,z=1) or scale["vertical_compression"] or scale["overflow_policy"] != "reject":
@@ -27,6 +27,13 @@ def load_catalog(path=CATALOG):
     for p in profiles:
         if not all(p.get(k) for k in ("id","group","process","substrate","reference_candidates")):
             raise ValueError("incomplete profile")
+        params=p.get("prototype_parameters",{})
+        if not all(k in params for k in ("group_index","kernel_variant","amplitude_m","wavelength_m","provenance")):
+            raise ValueError("missing generated Java profile parameters")
+        if not (0 <= params["group_index"] < 12 and 0 <= params["kernel_variant"] < 6
+                and 0 < params["amplitude_m"] <= 540 and 0 < params["wavelength_m"] <= 3000
+                and params["provenance"] == "authored_placeholder_not_dem_fit"):
+            raise ValueError("invalid authored prototype parameters")
         if p["status"] != "candidate_unfitted":
             raise ValueError("catalog is research-only; verified fits require a separate evidence manifest")
     return data

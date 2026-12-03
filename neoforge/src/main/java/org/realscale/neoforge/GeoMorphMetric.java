@@ -8,87 +8,8 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 public final class GeoMorphMetric {
     public static final int SEA_Y=63, MIN_Y=-64, MAX_Y=2031, CELL=4096;
     public static final int MAX_ACTIVE=3, CACHE_LIMIT=256;
-    public enum Profile {
-        FOLD_MOUNTAINS(0,0,180,1800),
-        FAULT_BLOCK_MOUNTAINS(0,1,300,2200),
-        SHARP_ALPINE_RIDGES(0,2,400,1200),
-        ROUNDED_OLD_MOUNTAINS(0,3,180,2000),
-        DISSECTED_HILLS(0,4,70,850),
-        CUESTA_RIDGES(0,5,120,1200),
-        HIGH_PLATEAU(1,0,180,3000),
-        DISSECTED_PLATEAU(1,1,190,2400),
-        LOESS_PLATEAU(1,2,100,850),
-        RIFT_BASIN(1,3,160,2500),
-        INTERMONTANE_BASIN(1,4,90,2200),
-        MESA_BUTTE(1,5,110,650),
-        V_VALLEY(2,0,90,450),
-        INCISED_CANYON(2,1,180,700),
-        SLOT_CANYON(2,2,35,95),
-        RIVER_TERRACES(2,3,45,600),
-        WATERFALL_GORGE(2,4,110,500),
-        MEANDER_BEDROCK(2,5,90,950),
-        MEANDER_FLOODPLAIN(3,0,8,850),
-        BRAIDED_RIVER(3,1,7,340),
-        ALLUVIAL_FAN(3,2,45,950),
-        INLAND_DELTA(3,3,10,1200),
-        OXBOW_LAKES(3,4,5,450),
-        LEVEE_BACKSWAMP(3,5,4,200),
-        U_VALLEY(4,0,160,900),
-        FJORD(4,1,300,1800),
-        CIRQUE(4,2,150,550),
-        ARETE_HORN(4,3,330,1400),
-        HANGING_VALLEY(4,4,130,600),
-        GLACIAL_TROUGH_LAKE(4,5,55,850),
-        MORAINE_RIDGES(5,0,35,350),
-        DRUMLIN_FIELD(5,1,30,220),
-        ESKER(5,2,16,180),
-        KETTLE_LAKES(5,3,12,170),
-        OUTWASH_PLAIN(5,4,10,700),
-        KAME_TERRACE(5,5,28,450),
-        SHIELD_VOLCANO(6,0,310,1700),
-        STRATOVOLCANO(6,1,540,1000),
-        CALDERA(6,2,220,1050),
-        CINDER_CONES(6,3,95,280),
-        LAVA_PLATEAU(6,4,85,2000),
-        VOLCANIC_NECK(6,5,160,220),
-        TOWER_KARST(7,0,120,190),
-        CONE_KARST(7,1,100,160),
-        DOLINE_FIELD(7,2,35,130),
-        POLJE(7,3,45,700),
-        KARST_GORGE(7,4,95,400),
-        PAVEMENT_KARST(7,5,12,110),
-        LINEAR_DUNES(8,0,30,220),
-        BARCHAN_DUNES(8,1,22,160),
-        STAR_DUNES(8,2,65,420),
-        TRANSVERSE_DUNES(8,3,24,100),
-        PARABOLIC_DUNES(8,4,30,250),
-        YARDANG_FIELD(8,5,17,100),
-        BADLANDS(9,0,70,190),
-        PEDIMENT(9,1,25,1300),
-        PLAYA(9,2,5,1000),
-        DESERT_PAVEMENT(9,3,6,160),
-        INSELBERG(9,4,240,550),
-        WADI(9,5,35,450),
-        SEA_CLIFFS(10,0,60,300),
-        SANDY_BEACH(10,1,8,200),
-        BARRIER_ISLAND(10,2,12,380),
-        TIDAL_FLAT(10,3,3,450),
-        ESTUARY(10,4,20,1000),
-        RIVER_DELTA(10,5,12,600),
-        PEAT_BOG(11,0,3,600),
-        FEN(11,1,4,450),
-        THERMOKARST_LAKES(11,2,12,200),
-        PATTERNED_GROUND(11,3,2,20),
-        PINGO(11,4,35,130),
-        COASTAL_LAGOON(11,5,8,450);
-        final int group, variant;
-        final double amplitude, wavelength;
-        Profile(int group,int variant,double amplitude,double wavelength) {
-            this.group=group;this.variant=variant;this.amplitude=amplitude;this.wavelength=wavelength;
-        }
-        public String id(){return name().toLowerCase(java.util.Locale.ROOT);}
-    }
-    private static final Profile[] PROFILES=Profile.values();
+    private static final GeoMorphProfile[] PROFILES=GeoMorphProfile.values();
+
     private static final double TAU=2*Math.PI;
     @FunctionalInterface public interface Environment { Context at(int x,int z); }
     /** Seeded regional proxies. They are not a measured climate or geology map. */
@@ -98,7 +19,7 @@ public final class GeoMorphMetric {
                 throw new IllegalArgumentException("non-finite environmental input");
         }
     }
-    record Anchor(Profile profile,double angle,double amplitudeScale,double wavelengthScale,long seed) {}
+    record Anchor(GeoMorphProfile profile,double angle,double amplitudeScale,double wavelengthScale,long seed) {}
     private record CachedAnchor(int x,int z,Anchor anchor) {}
     public static final class Engine {
         private final long seed;
@@ -175,7 +96,7 @@ public final class GeoMorphMetric {
      * Shared process primitives with 72 distinct authored configurations.
      * This is a first prototype, not a physical process simulator. */
     static double shape(Anchor a,double x,double z){
-        Profile p=a.profile;
+        GeoMorphProfile p=a.profile;
         double w=p.wavelength*a.wavelengthScale;
         double amp=p.amplitude*a.amplitudeScale;
         double cos=Math.cos(a.angle),sin=Math.sin(a.angle);
@@ -285,7 +206,7 @@ public final class GeoMorphMetric {
             };
             default -> throw new AssertionError();
         };
-        // Shift the normalized shape into [0,1] before applying its meter
+        // Shift the normalized shape into [0,2] before applying its meter
         // amplitude. This defines a low-point datum without clipping or
         // compressing vertical relief.
         return amp*(clamp(f,-1,1)+1.0);

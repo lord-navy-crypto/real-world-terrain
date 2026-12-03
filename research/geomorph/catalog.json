@@ -1,5 +1,5 @@
 {
-  "schema": "realscale:geomorph_catalog/v1",
+  "schema": "realscale:geomorph_catalog/v2",
   "scale": {
     "meters_per_block": {
       "x": 1,
@@ -17,7 +17,7 @@
     "region_size_m": 4096,
     "cache_max_regions_per_world": 256
   },
-  "status": "research_catalog_not_runtime",
+  "status": "research_catalog_with_authored_prototypes_not_runtime",
   "profiles": [
     {
       "id": "fold_mountains",
@@ -27,7 +27,14 @@
       "reference_candidates": [
         "Alps"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 0,
+        "amplitude_m": 180,
+        "wavelength_m": 1800,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "fault_block_mountains",
@@ -37,7 +44,14 @@
       "reference_candidates": [
         "Sierra Nevada"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 1,
+        "amplitude_m": 300,
+        "wavelength_m": 2200,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "sharp_alpine_ridges",
@@ -52,6 +66,13 @@
         "family": "alpine",
         "target": "everest_himalaya",
         "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 2,
+        "amplitude_m": 400,
+        "wavelength_m": 1200,
+        "provenance": "authored_placeholder_not_dem_fit"
       }
     },
     {
@@ -62,7 +83,14 @@
       "reference_candidates": [
         "Appalachians"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 3,
+        "amplitude_m": 180,
+        "wavelength_m": 2000,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "dissected_hills",
@@ -72,7 +100,14 @@
       "reference_candidates": [
         "Scottish Highlands"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 4,
+        "amplitude_m": 70,
+        "wavelength_m": 850,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "cuesta_ridges",
@@ -82,7 +117,14 @@
       "reference_candidates": [
         "Jura"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 5,
+        "amplitude_m": 120,
+        "wavelength_m": 1200,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "high_plateau",
@@ -92,7 +134,14 @@
       "reference_candidates": [
         "Tibetan Plateau"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 0,
+        "amplitude_m": 180,
+        "wavelength_m": 3000,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "dissected_plateau",
@@ -102,7 +151,14 @@
       "reference_candidates": [
         "Colorado Plateau"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 1,
+        "amplitude_m": 190,
+        "wavelength_m": 2400,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "loess_plateau",
@@ -112,7 +168,14 @@
       "reference_candidates": [
         "Chinese Loess Plateau"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 2,
+        "amplitude_m": 100,
+        "wavelength_m": 850,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "rift_basin",
@@ -122,7 +185,14 @@
       "reference_candidates": [
         "East African Rift"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 3,
+        "amplitude_m": 160,
+        "wavelength_m": 2500,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "intermontane_basin",
@@ -132,7 +202,14 @@
       "reference_candidates": [
         "Great Basin"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 4,
+        "amplitude_m": 90,
+        "wavelength_m": 2200,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "mesa_butte",
@@ -142,7 +219,14 @@
       "reference_candidates": [
         "Monument Valley"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 5,
+        "amplitude_m": 110,
+        "wavelength_m": 650,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "v_valley",
@@ -152,7 +236,14 @@
       "reference_candidates": [
         "Southern Alps New Zealand"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 0,
+        "amplitude_m": 90,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "incised_canyon",
@@ -167,6 +258,13 @@
         "family": "canyon",
         "target": "grand_canyon",
         "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 1,
+        "amplitude_m": 180,
+        "wavelength_m": 700,
+        "provenance": "authored_placeholder_not_dem_fit"
       }
     },
     {
@@ -177,7 +275,14 @@
       "reference_candidates": [
         "Utah slot canyons"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 2,
+        "amplitude_m": 35,
+        "wavelength_m": 95,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "river_terraces",
@@ -187,7 +292,14 @@
       "reference_candidates": [
         "Rhine valley"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 3,
+        "amplitude_m": 45,
+        "wavelength_m": 600,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "waterfall_gorge",
@@ -197,7 +309,14 @@
       "reference_candidates": [
         "Iceland river gorges"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 4,
+        "amplitude_m": 110,
+        "wavelength_m": 500,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "meander_bedrock",
@@ -207,7 +326,14 @@
       "reference_candidates": [
         "San Juan River Utah"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 5,
+        "amplitude_m": 90,
+        "wavelength_m": 950,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "meander_floodplain",
@@ -217,7 +343,14 @@
       "reference_candidates": [
         "Mississippi floodplain"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 0,
+        "amplitude_m": 8,
+        "wavelength_m": 850,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "braided_river",
@@ -227,7 +360,14 @@
       "reference_candidates": [
         "Waimakariri River"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 1,
+        "amplitude_m": 7,
+        "wavelength_m": 340,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "alluvial_fan",
@@ -237,7 +377,14 @@
       "reference_candidates": [
         "Death Valley"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 2,
+        "amplitude_m": 45,
+        "wavelength_m": 950,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "inland_delta",
@@ -247,7 +394,14 @@
       "reference_candidates": [
         "Okavango Delta"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 3,
+        "amplitude_m": 10,
+        "wavelength_m": 1200,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "oxbow_lakes",
@@ -257,7 +411,14 @@
       "reference_candidates": [
         "Mississippi floodplain"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 4,
+        "amplitude_m": 5,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "levee_backswamp",
@@ -267,7 +428,14 @@
       "reference_candidates": [
         "Lower Mississippi"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 5,
+        "amplitude_m": 4,
+        "wavelength_m": 200,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "u_valley",
@@ -282,6 +450,13 @@
         "family": "glacial",
         "target": "yosemite_glacial_valley",
         "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 0,
+        "amplitude_m": 160,
+        "wavelength_m": 900,
+        "provenance": "authored_placeholder_not_dem_fit"
       }
     },
     {
@@ -292,7 +467,14 @@
       "reference_candidates": [
         "Western Norway"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 1,
+        "amplitude_m": 300,
+        "wavelength_m": 1800,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "cirque",
@@ -302,7 +484,14 @@
       "reference_candidates": [
         "Rocky Mountains"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 2,
+        "amplitude_m": 150,
+        "wavelength_m": 550,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "arete_horn",
@@ -312,7 +501,14 @@
       "reference_candidates": [
         "Alps"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 3,
+        "amplitude_m": 330,
+        "wavelength_m": 1400,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "hanging_valley",
@@ -322,7 +518,14 @@
       "reference_candidates": [
         "Yosemite tributaries"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 4,
+        "amplitude_m": 130,
+        "wavelength_m": 600,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "glacial_trough_lake",
@@ -332,7 +535,14 @@
       "reference_candidates": [
         "Finger Lakes"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 5,
+        "amplitude_m": 55,
+        "wavelength_m": 850,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "moraine_ridges",
@@ -342,7 +552,14 @@
       "reference_candidates": [
         "Swiss Alpine forelands"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 0,
+        "amplitude_m": 35,
+        "wavelength_m": 350,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "drumlin_field",
@@ -352,7 +569,14 @@
       "reference_candidates": [
         "Ireland drumlin fields"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 1,
+        "amplitude_m": 30,
+        "wavelength_m": 220,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "esker",
@@ -362,7 +586,14 @@
       "reference_candidates": [
         "Finland"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 2,
+        "amplitude_m": 16,
+        "wavelength_m": 180,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "kettle_lakes",
@@ -372,7 +603,14 @@
       "reference_candidates": [
         "Wisconsin"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 3,
+        "amplitude_m": 12,
+        "wavelength_m": 170,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "outwash_plain",
@@ -382,7 +620,14 @@
       "reference_candidates": [
         "Iceland sandur"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 4,
+        "amplitude_m": 10,
+        "wavelength_m": 700,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "kame_terrace",
@@ -392,7 +637,14 @@
       "reference_candidates": [
         "New England"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 5,
+        "amplitude_m": 28,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "shield_volcano",
@@ -407,6 +659,13 @@
         "family": "volcanic",
         "target": "hawaii_volcanic",
         "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 0,
+        "amplitude_m": 310,
+        "wavelength_m": 1700,
+        "provenance": "authored_placeholder_not_dem_fit"
       }
     },
     {
@@ -417,7 +676,14 @@
       "reference_candidates": [
         "Mount Fuji"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 1,
+        "amplitude_m": 540,
+        "wavelength_m": 1000,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "caldera",
@@ -427,7 +693,14 @@
       "reference_candidates": [
         "Crater Lake Oregon"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 2,
+        "amplitude_m": 220,
+        "wavelength_m": 1050,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "cinder_cones",
@@ -437,7 +710,14 @@
       "reference_candidates": [
         "San Francisco volcanic field Arizona"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 3,
+        "amplitude_m": 95,
+        "wavelength_m": 280,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "lava_plateau",
@@ -447,7 +727,14 @@
       "reference_candidates": [
         "Columbia River Basalt"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 4,
+        "amplitude_m": 85,
+        "wavelength_m": 2000,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "volcanic_neck",
@@ -457,7 +744,14 @@
       "reference_candidates": [
         "Shiprock New Mexico"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 5,
+        "amplitude_m": 160,
+        "wavelength_m": 220,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "tower_karst",
@@ -472,6 +766,13 @@
         "family": "karst",
         "target": "guilin_karst",
         "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 0,
+        "amplitude_m": 120,
+        "wavelength_m": 190,
+        "provenance": "authored_placeholder_not_dem_fit"
       }
     },
     {
@@ -482,7 +783,14 @@
       "reference_candidates": [
         "Guizhou"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 1,
+        "amplitude_m": 100,
+        "wavelength_m": 160,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "doline_field",
@@ -492,7 +800,14 @@
       "reference_candidates": [
         "Slovenian Karst"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 2,
+        "amplitude_m": 35,
+        "wavelength_m": 130,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "polje",
@@ -502,7 +817,14 @@
       "reference_candidates": [
         "Dinaric karst"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 3,
+        "amplitude_m": 45,
+        "wavelength_m": 700,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "karst_gorge",
@@ -512,7 +834,14 @@
       "reference_candidates": [
         "Guizhou karst gorges"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 4,
+        "amplitude_m": 95,
+        "wavelength_m": 400,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "pavement_karst",
@@ -522,7 +851,14 @@
       "reference_candidates": [
         "The Burren Ireland"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 5,
+        "amplitude_m": 12,
+        "wavelength_m": 110,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "linear_dunes",
@@ -537,6 +873,13 @@
         "family": "dune",
         "target": "namib_dunes",
         "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 0,
+        "amplitude_m": 30,
+        "wavelength_m": 220,
+        "provenance": "authored_placeholder_not_dem_fit"
       }
     },
     {
@@ -547,7 +890,14 @@
       "reference_candidates": [
         "Western Sahara"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 1,
+        "amplitude_m": 22,
+        "wavelength_m": 160,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "star_dunes",
@@ -557,7 +907,14 @@
       "reference_candidates": [
         "Rub al Khali"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 2,
+        "amplitude_m": 65,
+        "wavelength_m": 420,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "transverse_dunes",
@@ -567,7 +924,14 @@
       "reference_candidates": [
         "Great Sand Dunes Colorado"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 3,
+        "amplitude_m": 24,
+        "wavelength_m": 100,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "parabolic_dunes",
@@ -577,7 +941,14 @@
       "reference_candidates": [
         "Lake Michigan dunes"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 4,
+        "amplitude_m": 30,
+        "wavelength_m": 250,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "yardang_field",
@@ -587,7 +958,14 @@
       "reference_candidates": [
         "Lop Nor"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 5,
+        "amplitude_m": 17,
+        "wavelength_m": 100,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "badlands",
@@ -597,7 +975,14 @@
       "reference_candidates": [
         "Badlands South Dakota"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 0,
+        "amplitude_m": 70,
+        "wavelength_m": 190,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "pediment",
@@ -607,7 +992,14 @@
       "reference_candidates": [
         "Mojave Desert"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 1,
+        "amplitude_m": 25,
+        "wavelength_m": 1300,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "playa",
@@ -617,7 +1009,14 @@
       "reference_candidates": [
         "Bonneville Salt Flats"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 2,
+        "amplitude_m": 5,
+        "wavelength_m": 1000,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "desert_pavement",
@@ -627,7 +1026,14 @@
       "reference_candidates": [
         "Mojave Desert"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 3,
+        "amplitude_m": 6,
+        "wavelength_m": 160,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "inselberg",
@@ -637,7 +1043,14 @@
       "reference_candidates": [
         "Uluru region"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 4,
+        "amplitude_m": 240,
+        "wavelength_m": 550,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "wadi",
@@ -647,7 +1060,14 @@
       "reference_candidates": [
         "Negev Desert"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 5,
+        "amplitude_m": 35,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "sea_cliffs",
@@ -657,7 +1077,14 @@
       "reference_candidates": [
         "Big Sur"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 0,
+        "amplitude_m": 60,
+        "wavelength_m": 300,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "sandy_beach",
@@ -667,7 +1094,14 @@
       "reference_candidates": [
         "Outer Banks"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 1,
+        "amplitude_m": 8,
+        "wavelength_m": 200,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "barrier_island",
@@ -677,7 +1111,14 @@
       "reference_candidates": [
         "Outer Banks"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 2,
+        "amplitude_m": 12,
+        "wavelength_m": 380,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "tidal_flat",
@@ -687,7 +1128,14 @@
       "reference_candidates": [
         "Wadden Sea"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 3,
+        "amplitude_m": 3,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "estuary",
@@ -697,7 +1145,14 @@
       "reference_candidates": [
         "Chesapeake Bay"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 4,
+        "amplitude_m": 20,
+        "wavelength_m": 1000,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "river_delta",
@@ -707,7 +1162,14 @@
       "reference_candidates": [
         "Mississippi Delta"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 5,
+        "amplitude_m": 12,
+        "wavelength_m": 600,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "peat_bog",
@@ -717,7 +1179,14 @@
       "reference_candidates": [
         "Flow Country Scotland"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 0,
+        "amplitude_m": 3,
+        "wavelength_m": 600,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "fen",
@@ -727,7 +1196,14 @@
       "reference_candidates": [
         "English Fens"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 1,
+        "amplitude_m": 4,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "thermokarst_lakes",
@@ -737,7 +1213,14 @@
       "reference_candidates": [
         "Alaska North Slope"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 2,
+        "amplitude_m": 12,
+        "wavelength_m": 200,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "patterned_ground",
@@ -747,7 +1230,14 @@
       "reference_candidates": [
         "Arctic tundra"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 3,
+        "amplitude_m": 2,
+        "wavelength_m": 20,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "pingo",
@@ -757,7 +1247,14 @@
       "reference_candidates": [
         "Mackenzie Delta"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 4,
+        "amplitude_m": 35,
+        "wavelength_m": 130,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     },
     {
       "id": "coastal_lagoon",
@@ -767,7 +1264,14 @@
       "reference_candidates": [
         "Venice Lagoon"
       ],
-      "status": "candidate_unfitted"
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 5,
+        "amplitude_m": 8,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit"
+      }
     }
   ]
 }

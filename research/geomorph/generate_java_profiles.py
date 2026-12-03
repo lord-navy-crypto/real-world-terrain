@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Generate the Java profile enum from the GeoMorph research catalog."""
+from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[2]
+DEFAULT_CATALOG=ROOT/"research/geomorph/catalog.json"
+DEFAULT_OUTPUT=ROOT/"neoforge/src/main/java/org/realscale/neoforge/GeoMorphProfile.java"
+
+def render(data):
+    if data.get("schema")!="realscale:geomorph_catalog/v2":
+        raise ValueError("expected GeoMorph catalog v2")
+    profiles=data.get("profiles",[])
+    groups=list(dict.fromkeys(p["group"] for p in profiles))
+    if len(groups)!=12:raise ValueError("current morphology kernel supports exactly 12 groups")
+    pairs=set();lines=[]
+    for p in profiles:
+        params=p["prototype_parameters"]
+        gi=params["group_index"];variant=params["kernel_variant"]
+        if gi!=groups.index(p["group"]) or not 0<=variant<6:
+            raise ValueError("profile group/kernel mapping is inconsistent: "+p["id"])
+        key=(gi,variant)
+        if key in pairs:raise ValueError("duplicate morphology kernel slot: "+str(key))
+        pairs.add(key)
+        if params["provenance"]!="authored_placeholder_not_dem_fit":
+            raise ValueError("prototype parameters must remain explicitly uncalibrated")
+        amp=float(params["amplitude_m"]);wave=float(params["wavelength_m"])
+        if not (0<amp<=540 and 0<wave<=3000):
+            raise ValueError("prototype parameters exceed current 1:1 envelope: "+p["id"])
+        lines.append(f"    {p['id'].upper()}({gi},{variant},{amp:g},{wave:g})")
+    if len(profiles)!=72 or len(pairs)!=72:
+        raise ValueError("current 12x6 kernel table must contain 72 unique profiles")
+    return """package org.realscale.neoforge;
+
+/** Generated from research/geomorph/catalog.json. Do not edit by hand. */
+public enum GeoMorphProfile {
+"""+",\n".join(lines)+""";
+    final int group,variant;
+    final double amplitude,wavelength;
+    GeoMorphProfile(int group,int variant,double amplitude,double wavelength){
+        this.group=group;this.variant=variant;this.amplitude=amplitude;this.wavelength=wavelength;
+    }
+    public String id(){return name().toLowerCase(java.util.Locale.ROOT);}
+}
+"""
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--check",action="store_true")
+    parser.add_argument("--catalog",type=Path,default=DEFAULT_CATALOG)
+    parser.add_argument("--output",type=Path,default=DEFAULT_OUTPUT)
+    args=parser.parse_args()
+    expected=render(json.loads(args.catalog.read_text(encoding="utf-8")))
+    if args.check:
+        if not args.output.exists() or args.output.read_text(encoding="utf-8")!=expected:
+            raise SystemExit("GeoMorphProfile.java is stale; regenerate it from catalog.json")
+        print("GeoMorph profile catalog/source match")
+    else:
+        args.output.parent.mkdir(parents=True,exist_ok=True)
+        args.output.write_text(expected,encoding="utf-8")
+        print(f"generated {args.output}")
+
+if __name__=="__main__":
+    main()

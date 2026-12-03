@@ -660,3 +660,16 @@ sourceSets.main.resources.srcDir(generatedStructureResources)
 tasks.named("processResources") {
     dependsOn("generateBuiltInStructurePacks")
 }
+
+// Keep the compiled morphology table synchronized with the research catalog.
+// Coefficients are authored placeholders, not measured or fitted terrain data.
+tasks.register("verifyGeoMorphProfileCatalog", Exec) {
+    inputs.file(file("../research/geomorph/catalog.json"))
+    inputs.file(file("../research/geomorph/generate_java_profiles.py"))
+    inputs.file(file("src/main/java/org/realscale/neoforge/GeoMorphProfile.java"))
+    commandLine(System.getenv("PYTHON") ?: "python3",
+            file("../research/geomorph/generate_java_profiles.py").absolutePath, "--check")
+}
+tasks.named("compileJava").configure {
+    dependsOn("verifyGeoMorphProfileCatalog")
+}
