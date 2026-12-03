@@ -135,7 +135,12 @@ public final class GeoMorphMetric {
         double warp=.27*noise(a.seed,u*.33,v*.33);
         double q=u+warp,r=v+.23*noise(a.seed+3,u*.31,v*.31);
         double n=noise(a.seed+4,q,r),n2=noise(a.seed+7,q*2.7,r*2.7);
-        double ridge=1-Math.abs(n),channel=Math.abs(Math.sin(TAU*(q+.22*noise(a.seed+8,r*.37,q*.12))));
+        double ridge=1-Math.abs(n);
+        // Fluvial/glacial/karst/arid/coastal families use nested noise
+        // contours as a branching drainage proxy, not parallel sine grooves.
+        double channel=(p.group==2||p.group==3||p.group==4||p.group==5
+                ||p.group==7||p.group==9||p.group==10||p.group==11)
+                ?drainageChannel(a.seed,q,r):0.0;
         double radial=Math.hypot(q-Math.floor(q)-.5,r-Math.floor(r)-.5)*2;
         double mound=Math.max(0,1-radial);
         double f=switch(p.group){
@@ -241,6 +246,13 @@ public final class GeoMorphMetric {
         // amplitude. This defines a low-point datum without clipping or
         // compressing vertical relief.
         return amp*(clamp(f,-1,1)+1.0);
+    }
+    /** Multi-scale warped contour field. Low absolute values form connected,
+     * branching valley corridors; it is a visual proxy, not a routed watershed. */
+    static double drainageChannel(long seed,double q,double r){
+        double broad=Math.abs(noise(seed+8,q*.31,r*.31));
+        double branch=Math.abs(noise(seed+9,q*.83,r*.83));
+        return clamp(Math.min(.72*broad+.18*branch,.52*branch+.12),0,1);
     }
     private static double dune(double q){return (Math.sin(TAU*q)+.25*Math.sin(2*TAU*q+.5))/1.25;}
     static double smooth(double t){t=clamp(t,0,1);return t*t*(3-2*t);}

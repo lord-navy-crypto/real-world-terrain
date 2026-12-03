@@ -60,6 +60,16 @@ final class GeoMorphMetricTest {
         }finally{pool.shutdownNow();}
         assertTrue(shared.cachedAnchors()<=GeoMorphMetric.CACHE_LIMIT);
     }
+    @Test void branchingDrainageProxyIsBoundedAndNonPeriodic(){
+        double min=1,max=0;double first=GeoMorphMetric.drainageChannel(7,0,0);
+        boolean changed=false;
+        for(int z=-80;z<=80;z++)for(int x=-80;x<=80;x++){
+            double v=GeoMorphMetric.drainageChannel(7,x*.17,z*.17);
+            assertTrue(v>=0&&v<=1);min=Math.min(min,v);max=Math.max(max,v);
+            if(Math.abs(v-first)>.05)changed=true;
+        }
+        assertTrue(max-min>.1);assertTrue(changed);
+    }
     @Test void oceanColumnsBypassAllMorphologyAnchors(){
         var engine=new GeoMorphMetric.Engine(1,(x,z)->{throw new AssertionError("ocean must not sample regional anchors");});
         var ocean=new GeoMorphMetric.Context(-1,0,0,0,0);
