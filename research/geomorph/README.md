@@ -15,7 +15,7 @@ GeoMorph is an opt-in research branch for a more natural, diverse RealScale terr
 - The regional planner uses a 4096m anchor grid and shared triangle vertices. At most three profile kernels contribute at a sample. A process-compatibility matrix reduces implausible cross-fades such as unrelated desert/wetland or volcanic/marsh combinations.
 - The 256-entry four-way atomic anchor cache is shared by generation workers. Orientation, amplitude and wavelength are precomputed per anchor. Ocean columns bypass profile-kernel work; a per-thread horizontal memo avoids repeated Y-invariant calculations.
 - A multiscale contour-channel proxy replaces parallel sine grooves in fluvial, glacial, karst, arid, coastal and wetland profiles. It is a visual drainage hint, not a routed river network.
-- `GeoMorphDrainage` provides bounded priority-flood depression filling and runoff accumulation. Its boundary-aware overload accepts externally reconciled spill heights. It is not yet connected to cross-tile flow coordination or production river carving.
+- `GeoMorphWaterBalance` converts event precipitation and snowmelt minus infiltration and evapotranspiration into cubic meters of runoff per cell. `GeoMorphHydrologyPlanner` samples the metric heightfield, runs priority-flood drainage and computes Strahler stream order. `GeoMorphDrainage` accepts externally reconciled spill heights; cross-tile orchestration and production river carving are still unfinished.
 - `DensityPerfSampler` records the GeoMorph density stage and anchor-cache hit rate when diagnostics are enabled. This is instrumentation only; no performance result has been measured.
 
 ## DEM acquisition and evidence
