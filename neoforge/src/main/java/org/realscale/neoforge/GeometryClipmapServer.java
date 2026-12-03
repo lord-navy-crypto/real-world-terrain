@@ -19,6 +19,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.realscale.neoforge.client.clipmap.ClipmapHeightGrid;
 import org.realscale.neoforge.client.clipmap.ClipmapHeightQuantizer;
+import org.realscale.neoforge.client.clipmap.ClipmapNearDetailRing;
 import org.realscale.neoforge.client.clipmap.ClipmapBiomeMaterial;
 import org.realscale.neoforge.client.clipmap.GeometryClipmapLayout;
 import org.realscale.neoforge.client.clipmap.NaturalAutomateHeightMapping;
@@ -230,6 +231,7 @@ public final class GeometryClipmapServer {
         RandomState randomState = level.getChunkSource().randomState();
         DensityFunction terrainDensity = randomState.router().depth();
         List<ClipmapHeightGrid> previousGrids = session.grids;
+        ClipmapHeightGrid previousDetailGrid = session.detailGrid;
         String targetDimension = dimensionKey;
         long targetSeed = seed;
         UUID playerId = player.getUUID();
@@ -240,6 +242,7 @@ public final class GeometryClipmapServer {
         session.completedLevels = 0;
         session.lastProgressNanos = System.nanoTime();
         session.cachedHeightPayloads = new ArrayList<>(MAX_LEVELS);
+        session.cachedDetailPayload = null;
         session.cachedProxyPayload = null;
         sendStatus(player, session, ClipmapStatusPayload.QUEUED, 0,
                 "sampler queue depth " + SAMPLER.getQueue().size());
@@ -332,11 +335,10 @@ public final class GeometryClipmapServer {
                         if (completedLevels == MAX_LEVELS) {
                             session.layout = nextLayout;
                             session.grids = List.copyOf(nextGrids);
-                            session.inFlight = false;
-                            session.ringTask = null;
-                            scheduleProxies(server, session, playerId, targetDimension,
-                                    targetRequestId, targetSeed, requestEpoch, generator,
-                                    randomState, nextLayout);
+                            scheduleNearDetailRing(server, live, session, playerId,
+                                    targetDimension, targetRequestId, targetSeed,
+                                    requestEpoch, generator, randomState, nextLayout,
+                                    heightSampler, previousDetailGrid);
                             }
                         } finally {
                             session.pendingRingCallbacks.decrementAndGet();
@@ -390,6 +392,144 @@ public final class GeometryClipmapServer {
             sendStatus(player, session, ClipmapStatusPayload.BUSY, 0,
                     "sampler queue full; retrying after backoff");
         }
+    }
+
+    private static void scheduleNearDetailRing(MinecraftServer server,
+            ServerPlayer player, Session session, UUID playerId,
+            String dimension, long requestId, long seed, long epoch,
+            NoiseBasedChunkGenerator generator, RandomState randomState,
+            GeometryClipmapLayout.Layout layout,
+            ClipmapHeightGrid.SurfaceHeightSampler heightSampler,
+            ClipmapHeightGrid previousDetailGrid) {
+        ClipmapNearDetailRing.Plan plan = ClipmapNearDetailRing.plan(layout);
+        if (plan == null) {
+            session.inFlight = false;
+            session.ringTask = null;
+            sendStatus(player, session, ClipmapStatusPayload.SNAPSHOT_SENT,
+                    MAX_LEVELS, "six LOD rings ready; two-block detail ring not needed at this view distance");
+            scheduleProxies(server, session, playerId, dimension, requestId, seed,
+                    epoch, generator, randomState, layout);
+            return;
+        }
+
+        sendStatus(player, session, ClipmapStatusPayload.SAMPLING,
+                MAX_LEVELS, "sampling independent 2-block near-detail ring");
+        Runnable detailTask = new Runnable() {
+            @Override
+            public void run() {
+                session.ringTaskRunning = true;
+                try {
+                    if (!session.requestEpoch.isCurrent(epoch)) return;
+                    long started = System.nanoTime();
+                    session.lastProgressNanos = started;
+                    GeometryClipmapLayout.Level detailLevel =
+                            ClipmapNearDetailRing.level(layout, plan);
+                    int[] nextProgressThreshold = {0};
+                    ClipmapHeightGrid detailGrid = ClipmapHeightGrid.sample(
+                            detailLevel, ClipmapNearDetailRing.GRID_CELLS,
+                            heightSampler, previousDetailGrid,
+                            () -> session.requestEpoch.isCurrent(epoch),
+                            percent -> {
+                                if (!session.requestEpoch.isCurrent(epoch)) return;
+                                session.lastProgressNanos = System.nanoTime();
+                                if (percent >= nextProgressThreshold[0]) {
+                                    nextProgressThreshold[0] = percent + 20;
+                                    server.execute(() -> {
+                                        ServerPlayer live = resolveLivePlayer(server,
+                                                session, playerId, requestId, epoch,
+                                                dimension, seed, generator);
+                                        if (live != null && session.layout == layout) {
+                                            sendStatus(live, session,
+                                                    ClipmapStatusPayload.SAMPLING,
+                                                    MAX_LEVELS,
+                                                    "sampling 2-block detail ring: " + percent + "%");
+                                        }
+                                    });
+                                }
+                            });
+                    if (!session.requestEpoch.isCurrent(epoch)) return;
+
+                    ClipmapHeightTilePayload payload = toPayload(dimension, requestId,
+                            session.nearChunks, layout,
+                            ClipmapNearDetailRing.PAYLOAD_LEVEL_INDEX,
+                            detailGrid, generator.getBiomeSource(), randomState.sampler());
+                    int newVertices = detailGrid.newlySampledVertexCount();
+                    double elapsedMs = (System.nanoTime() - started) / 1_000_000.0;
+                    double heightStep = (payload.maxHeight() - payload.minHeight())
+                            / (double) ClipmapHeightQuantizer.MAX_UNSIGNED_SHORT;
+                    session.pendingRingCallbacks.incrementAndGet();
+                    server.execute(() -> {
+                        try {
+                            ServerPlayer live = resolveLivePlayer(server, session,
+                                    playerId, requestId, epoch, dimension, seed, generator);
+                            if (live == null || session.layout != layout) return;
+                            session.detailGrid = detailGrid;
+                            session.cachedDetailPayload = payload;
+                            PacketDistributor.sendToPlayer(live, payload);
+                            session.inFlight = false;
+                            session.ringTask = null;
+                            sendStatus(live, session, ClipmapStatusPayload.SNAPSHOT_SENT,
+                                    MAX_LEVELS, String.format(java.util.Locale.ROOT,
+                                            "six LOD + 2-block detail ring ready; %d new vertices; %.1fms; R16 step=%.5f blocks",
+                                            newVertices, elapsedMs, heightStep));
+                            scheduleProxies(server, session, playerId, dimension,
+                                    requestId, seed, epoch, generator, randomState, layout);
+                        } finally {
+                            session.pendingRingCallbacks.decrementAndGet();
+                        }
+                    });
+                } catch (RuntimeException failure) {
+                    if (!session.requestEpoch.isCurrent(epoch)) return;
+                    session.pendingRingCallbacks.incrementAndGet();
+                    server.execute(() -> {
+                        try {
+                            ServerPlayer live = resolveLivePlayer(server, session,
+                                    playerId, requestId, epoch, dimension, seed, generator);
+                            if (live == null || session.layout != layout) return;
+                            session.cachedDetailPayload = null;
+                            session.inFlight = false;
+                            session.ringTask = null;
+                            sendStatus(live, session, ClipmapStatusPayload.SNAPSHOT_SENT,
+                                    MAX_LEVELS, "six LOD rings ready; 2-block detail ring skipped: "
+                                            + failure.getClass().getSimpleName() + ": "
+                                            + String.valueOf(failure.getMessage()));
+                            scheduleProxies(server, session, playerId, dimension,
+                                    requestId, seed, epoch, generator, randomState, layout);
+                        } finally {
+                            session.pendingRingCallbacks.decrementAndGet();
+                        }
+                    });
+                } finally {
+                    session.ringTaskRunning = false;
+                }
+            }
+        };
+
+        session.ringTask = detailTask;
+        try {
+            SAMPLER.execute(detailTask);
+        } catch (RuntimeException rejected) {
+            session.inFlight = false;
+            session.ringTask = null;
+            sendStatus(player, session, ClipmapStatusPayload.SNAPSHOT_SENT,
+                    MAX_LEVELS, "six LOD rings ready; detail-ring sampler queue is busy");
+            scheduleProxies(server, session, playerId, dimension, requestId,
+                    seed, epoch, generator, randomState, layout);
+        }
+    }
+
+    private static ServerPlayer resolveLivePlayer(MinecraftServer server,
+            Session session, UUID playerId, long requestId, long epoch,
+            String dimension, long seed, NoiseBasedChunkGenerator generator) {
+        if (SESSIONS.get(playerId) != session || session.requestId != requestId
+                || !session.requestEpoch.isCurrent(epoch)) return null;
+        ServerPlayer live = server.getPlayerList().getPlayer(playerId);
+        if (live == null || live.connection != session.connectionToken) return null;
+        ServerLevel world = live.serverLevel();
+        if (!world.dimension().location().toString().equals(dimension)
+                || world.getSeed() != seed
+                || world.getChunkSource().getGenerator() != generator) return null;
+        return live;
     }
 
     private static void cancelProxyTasksForHeightSampling() {
@@ -504,7 +644,7 @@ public final class GeometryClipmapServer {
         }
 
         return new ClipmapHeightTilePayload(dimension, requestId, nearChunks,
-                layout.gridCells(), levelIndex, spacing, grid.originX(), grid.originZ(),
+                grid.gridCells(), levelIndex, spacing, grid.originX(), grid.originZ(),
                 tileMinHeight, tileMaxHeight, encoded, materials);
     }
 
@@ -531,6 +671,9 @@ public final class GeometryClipmapServer {
         if (session.cachedHeightPayloads == null) return;
         for (ClipmapHeightTilePayload payload : session.cachedHeightPayloads) {
             PacketDistributor.sendToPlayer(player, payload);
+        }
+        if (session.cachedDetailPayload != null) {
+            PacketDistributor.sendToPlayer(player, session.cachedDetailPayload);
         }
         if (session.cachedProxyPayload != null)
             PacketDistributor.sendToPlayer(player, session.cachedProxyPayload);
@@ -564,6 +707,7 @@ public final class GeometryClipmapServer {
         private long seed;
         private GeometryClipmapLayout.Layout layout;
         private List<ClipmapHeightGrid> grids;
+        private ClipmapHeightGrid detailGrid;
         private boolean inFlight;
         private Runnable ringTask;
         private Runnable proxyTask;
@@ -583,6 +727,7 @@ public final class GeometryClipmapServer {
         private volatile int completedLevels;
         private volatile String statusDetail = "request accepted";
         private List<ClipmapHeightTilePayload> cachedHeightPayloads;
+        private ClipmapHeightTilePayload cachedDetailPayload;
         private ClipmapSurfaceProxyPayload cachedProxyPayload;
         private final ClipmapRequestEpoch requestEpoch = new ClipmapRequestEpoch();
 
@@ -613,8 +758,10 @@ public final class GeometryClipmapServer {
             requestEpoch.advance();
             layout = null;
             grids = null;
+            detailGrid = null;
             inFlight = false;
             cachedHeightPayloads = null;
+            cachedDetailPayload = null;
             cachedProxyPayload = null;
             completedLevels = 0;
             status = ClipmapStatusPayload.REQUEST_ACCEPTED;
@@ -631,8 +778,10 @@ public final class GeometryClipmapServer {
             requestEpoch.advance();
             layout = null;
             grids = null;
+            detailGrid = null;
             inFlight = false;
             cachedHeightPayloads = null;
+            cachedDetailPayload = null;
             cachedProxyPayload = null;
             completedLevels = 0;
             status = ClipmapStatusPayload.REQUEST_ACCEPTED;

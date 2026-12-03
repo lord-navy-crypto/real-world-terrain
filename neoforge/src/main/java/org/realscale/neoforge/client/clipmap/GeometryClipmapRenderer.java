@@ -290,9 +290,6 @@ final class GeometryClipmapRenderer {
         int nextNearChunks = first.nearRenderDistanceChunks();
         int nextBaseSpacing = first.cellSpacingBlocks();
         long nextRequestId = first.requestId();
-        int nextMinHeight = first.minHeight();
-        int nextMaxHeight = first.maxHeight();
-
         for (int i = 0; i < tiles.size(); i++) {
             var tile = tiles.get(i);
             long expectedSpacing = (long) nextBaseSpacing << i;
@@ -301,8 +298,7 @@ final class GeometryClipmapRenderer {
                     || tile.gridCells() != nextGridCells
                     || tile.nearRenderDistanceChunks() != nextNearChunks
                     || tile.cellSpacingBlocks() != expectedSpacing
-                    || tile.minHeight() != nextMinHeight
-                    || tile.maxHeight() != nextMaxHeight
+                    || tile.minHeight() >= tile.maxHeight()
                     || tile.levelIndex() != i) {
                 return false;
             }
