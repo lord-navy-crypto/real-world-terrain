@@ -81,10 +81,16 @@ public final class ClipmapSurfacePalette {
         if (verticalSkirt) return 0x6B665E;
 
         float macro = valueNoise(worldX, worldZ, 2048);
+        // The 512/256-block octaves were still visible as 10-20px stipple in
+        // high-altitude Iris views even though their world-space sampling was
+        // technically above Nyquist. Require a wider vertex footprint before
+        // restoring these bands: coarse LODs keep only the broad 2048-block field.
         float regional = lodFilteredNoise(
-                valueNoise(worldX, worldZ, 512), 512, sampleSpacingBlocks);
+                valueNoise(worldX, worldZ, 512), 512, sampleSpacingBlocks,
+                16.0f, 32.0f);
         float local = lodFilteredNoise(
-                valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks);
+                valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks,
+                8.0f, 16.0f);
         float moisture = clamp(0.72f * macro + 0.28f * regional, 0.0f, 1.0f);
         float slope = 1.0f - clamp(normalY, 0.0f, 1.0f);
 
@@ -168,9 +174,11 @@ public final class ClipmapSurfacePalette {
         green = mix(green, channel(SNOW, 8), snow);
         blue = mix(blue, channel(SNOW, 0), snow);
         float regional = lodFilteredNoise(
-                valueNoise(worldX, worldZ, 512), 512, sampleSpacingBlocks);
+                valueNoise(worldX, worldZ, 512), 512, sampleSpacingBlocks,
+                16.0f, 32.0f);
         float local = lodFilteredNoise(
-                valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks);
+                valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks,
+                8.0f, 16.0f);
         float macroLightness = 1.0f
                 + (macro - 0.5f) * MACRO_LIGHTNESS_AMPLITUDE;
         float lightness = macroLightness
@@ -190,13 +198,15 @@ public final class ClipmapSurfacePalette {
     }
 
     /**
-     * Fade an octave toward its neutral value when fewer than three samples
-     * cover one noise cell. This deterministic LOD filter preserves broad
-     * material fields while preventing subpixel noise from aliasing on coarse rings.
+     * Fade an octave toward its neutral value until its world-space cell is
+     * represented by enough clipmap vertices to survive high-altitude viewing.
+     * The wider thresholds intentionally suppress 256/512-block mottling on
+     * coarse rings while retaining it on fine terrain.
      */
-    private static float lodFilteredNoise(float value, int cellSize, int sampleSpacingBlocks) {
+    private static float lodFilteredNoise(float value, int cellSize,
+            int sampleSpacingBlocks, float fadeInSamples, float fullDetailSamples) {
         float samplesPerCell = cellSize / (float) sampleSpacingBlocks;
-        float attenuation = smoothstep(3.0f, 6.0f, samplesPerCell);
+        float attenuation = smoothstep(fadeInSamples, fullDetailSamples, samplesPerCell);
         return 0.5f + (value - 0.5f) * attenuation;
     }
 
