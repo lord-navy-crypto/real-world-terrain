@@ -1,0 +1,773 @@
+{
+  "schema": "realscale:geomorph_catalog/v1",
+  "scale": {
+    "meters_per_block": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "vertical_compression": false,
+    "overflow_policy": "reject",
+    "min_y": -64,
+    "max_y": 2031,
+    "sea_y": 63
+  },
+  "planning": {
+    "max_active_kernels": 3,
+    "region_size_m": 4096,
+    "cache_max_regions_per_world": 256
+  },
+  "status": "research_catalog_not_runtime",
+  "profiles": [
+    {
+      "id": "fold_mountains",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "folded rock",
+      "reference_candidates": [
+        "Alps"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "fault_block_mountains",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "faulted rock",
+      "reference_candidates": [
+        "Sierra Nevada"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "sharp_alpine_ridges",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "uplifted rock",
+      "reference_candidates": [
+        "Himalaya"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "alpine",
+        "target": "everest_himalaya",
+        "metric_validation": "not_verified"
+      }
+    },
+    {
+      "id": "rounded_old_mountains",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "weathered bedrock",
+      "reference_candidates": [
+        "Appalachians"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "dissected_hills",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "weathered bedrock",
+      "reference_candidates": [
+        "Scottish Highlands"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "cuesta_ridges",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "tilted strata",
+      "reference_candidates": [
+        "Jura"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "high_plateau",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "uplifted bedrock",
+      "reference_candidates": [
+        "Tibetan Plateau"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "dissected_plateau",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "layered bedrock",
+      "reference_candidates": [
+        "Colorado Plateau"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "loess_plateau",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "loess",
+      "reference_candidates": [
+        "Chinese Loess Plateau"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "rift_basin",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "faulted rock",
+      "reference_candidates": [
+        "East African Rift"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "intermontane_basin",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "basin sediment",
+      "reference_candidates": [
+        "Great Basin"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "mesa_butte",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "layered bedrock",
+      "reference_candidates": [
+        "Monument Valley"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "v_valley",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Southern Alps New Zealand"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "incised_canyon",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "layered bedrock",
+      "reference_candidates": [
+        "Grand Canyon"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "canyon",
+        "target": "grand_canyon",
+        "metric_validation": "not_verified"
+      }
+    },
+    {
+      "id": "slot_canyon",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "sandstone",
+      "reference_candidates": [
+        "Utah slot canyons"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "river_terraces",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Rhine valley"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "waterfall_gorge",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Iceland river gorges"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "meander_bedrock",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "San Juan River Utah"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "meander_floodplain",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Mississippi floodplain"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "braided_river",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "gravel",
+      "reference_candidates": [
+        "Waimakariri River"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "alluvial_fan",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Death Valley"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "inland_delta",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Okavango Delta"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "oxbow_lakes",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Mississippi floodplain"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "levee_backswamp",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Lower Mississippi"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "u_valley",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Yosemite Valley"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "glacial",
+        "target": "yosemite_glacial_valley",
+        "metric_validation": "not_verified"
+      }
+    },
+    {
+      "id": "fjord",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Western Norway"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "cirque",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Rocky Mountains"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "arete_horn",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Alps"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "hanging_valley",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Yosemite tributaries"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "glacial_trough_lake",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Finger Lakes"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "moraine_ridges",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "till",
+      "reference_candidates": [
+        "Swiss Alpine forelands"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "drumlin_field",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "till",
+      "reference_candidates": [
+        "Ireland drumlin fields"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "esker",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "glaciofluvial gravel",
+      "reference_candidates": [
+        "Finland"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "kettle_lakes",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "glacial sediment",
+      "reference_candidates": [
+        "Wisconsin"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "outwash_plain",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "gravel",
+      "reference_candidates": [
+        "Iceland sandur"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "kame_terrace",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "glacial sediment",
+      "reference_candidates": [
+        "New England"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "shield_volcano",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "volcanic rock",
+      "reference_candidates": [
+        "Hawaii"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "volcanic",
+        "target": "hawaii_volcanic",
+        "metric_validation": "not_verified"
+      }
+    },
+    {
+      "id": "stratovolcano",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "volcanic rock",
+      "reference_candidates": [
+        "Mount Fuji"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "caldera",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "volcanic rock",
+      "reference_candidates": [
+        "Crater Lake Oregon"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "cinder_cones",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "volcanic rock",
+      "reference_candidates": [
+        "San Francisco volcanic field Arizona"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "lava_plateau",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "basalt",
+      "reference_candidates": [
+        "Columbia River Basalt"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "volcanic_neck",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "volcanic rock",
+      "reference_candidates": [
+        "Shiprock New Mexico"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "tower_karst",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "Guilin"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "karst",
+        "target": "guilin_karst",
+        "metric_validation": "not_verified"
+      }
+    },
+    {
+      "id": "cone_karst",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "Guizhou"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "doline_field",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "Slovenian Karst"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "polje",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "Dinaric karst"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "karst_gorge",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "Guizhou karst gorges"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "pavement_karst",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "The Burren Ireland"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "linear_dunes",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Namib Sand Sea"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "dune",
+        "target": "namib_dunes",
+        "metric_validation": "not_verified"
+      }
+    },
+    {
+      "id": "barchan_dunes",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Western Sahara"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "star_dunes",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Rub al Khali"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "transverse_dunes",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Great Sand Dunes Colorado"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "parabolic_dunes",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Lake Michigan dunes"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "yardang_field",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "erodible sediment",
+      "reference_candidates": [
+        "Lop Nor"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "badlands",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "erodible sediment",
+      "reference_candidates": [
+        "Badlands South Dakota"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "pediment",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Mojave Desert"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "playa",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "evaporite",
+      "reference_candidates": [
+        "Bonneville Salt Flats"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "desert_pavement",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "gravel",
+      "reference_candidates": [
+        "Mojave Desert"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "inselberg",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "resistant bedrock",
+      "reference_candidates": [
+        "Uluru region"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "wadi",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Negev Desert"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "sea_cliffs",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Big Sur"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "sandy_beach",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Outer Banks"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "barrier_island",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Outer Banks"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "tidal_flat",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "mud",
+      "reference_candidates": [
+        "Wadden Sea"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "estuary",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "mixed sediment",
+      "reference_candidates": [
+        "Chesapeake Bay"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "river_delta",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Mississippi Delta"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "peat_bog",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "peat",
+      "reference_candidates": [
+        "Flow Country Scotland"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "fen",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "peat",
+      "reference_candidates": [
+        "English Fens"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "thermokarst_lakes",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "ice rich sediment",
+      "reference_candidates": [
+        "Alaska North Slope"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "patterned_ground",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "permafrost",
+      "reference_candidates": [
+        "Arctic tundra"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "pingo",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "ice rich sediment",
+      "reference_candidates": [
+        "Mackenzie Delta"
+      ],
+      "status": "candidate_unfitted"
+    },
+    {
+      "id": "coastal_lagoon",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "mixed sediment",
+      "reference_candidates": [
+        "Venice Lagoon"
+      ],
+      "status": "candidate_unfitted"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+name: GeoMorph research contracts
+on:
+  pull_request:
+    paths:
+      - 'research/geomorph/**'
+      - '.github/workflows/geomorph-research.yml'
+  push:
+    branches: ['feature/geomorph-72-metric-foundation']
+    paths:
+      - 'research/geomorph/**'
+      - '.github/workflows/geomorph-research.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 research/geomorph/geomorph_contract.py
+      - run: python3 -m unittest discover -s research/geomorph -p 'test_*.py'

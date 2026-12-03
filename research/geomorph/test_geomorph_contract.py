@@ -1,0 +1,50 @@
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from geomorph_contract import load_catalog, metric_bounds, plan_candidates, region_key
+
+class GeoMorphContractTest(unittest.TestCase):
+    def test_catalog(self):
+        c = load_catalog()
+        self.assertEqual(len(c["profiles"]), 72)
+        self.assertEqual(len({p["group"] for p in c["profiles"]}), 12)
+        self.assertEqual(sum("legacy_calibration" in p for p in c["profiles"]), 6)
+
+    def test_metric(self):
+        self.assertEqual(metric_bounds(0, 100, datum_offset_m=63), (63, 163))
+        self.assertEqual(metric_bounds(-20, 200, datum_offset_m=100), (80, 300))
+        self.assertEqual(metric_bounds(-64, 2031), (-64, 2031))
+        for args in [(0, 8849), (-65, 0), (float("nan"), 0), (10, 0)]:
+            with self.assertRaises(ValueError):
+                metric_bounds(*args)
+        with self.assertRaises(ValueError):
+            metric_bounds(0, 1, datum_offset_m=0.5)
+
+    def test_regional_budget_and_determinism(self):
+        ids = [p["id"] for p in load_catalog()["profiles"]]
+        a = plan_candidates(42, -1, -1, ids)
+        self.assertEqual(len(a), 3)
+        self.assertEqual(a, plan_candidates(42, -4096, -4096, reversed(ids)))
+        self.assertEqual(region_key(-1,-4097), (-1,-2))
+        self.assertEqual(plan_candidates(1,0,0,[]), ())
+        self.assertEqual(plan_candidates(1,0,0,["a","a"]), ("a",))
+        with self.assertRaises(ValueError):
+            plan_candidates(1,0,0,ids,4)
+
+    def test_reject_compression_and_duplicate(self):
+        for change in ("scale","duplicate"):
+            c = copy.deepcopy(load_catalog())
+            if change == "scale":
+                c["scale"]["meters_per_block"]["y"] = 2
+            else:
+                c["profiles"].append(c["profiles"][0])
+            with tempfile.TemporaryDirectory() as d:
+                p = Path(d)/"catalog.json"
+                p.write_text(json.dumps(c))
+                with self.assertRaises(ValueError):
+                    load_catalog(p)
+
+if __name__ == "__main__":
+    unittest.main()
