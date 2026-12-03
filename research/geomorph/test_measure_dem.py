@@ -29,15 +29,20 @@ class MetricDemTest(unittest.TestCase):
             h=np.tile(np.arange(32,dtype=np.float32),(32,1))
             with rasterio.open(f,"w",driver="GTiff",height=32,width=32,count=1,dtype="float32",crs="EPSG:32611",transform=from_origin(500000,4000000,1,1)) as dst:
                 dst.write(h,1)
-            meta={"dataset":"synthetic test fixture","source_url":"test fixture","license_url":"test fixture","vertical_datum":"test sea datum","sample_id":"fixture","source_sha256":sha256_file(f),"split":"holdout","surface_type":"DTM","elevation_unit":"meter","sea_relative_confirmed":True}
+            meta={"dataset":"synthetic test fixture","source_url":"test fixture","license_url":"test fixture","vertical_datum":"test sea datum","sample_id":"fixture","source_sha256":sha256_file(f),"split":"holdout","surface_type":"DTM","elevation_unit":"meter","sea_relative_confirmed":True,"vertical_datum_normalized_to_msl":True,"vertical_datum_offset_m":0,"vertical_datum_conversion_source":"documented synthetic MSL fixture"}
             r=measure("u_valley",f,meta)
             self.assertEqual(r["strict_sea_relative_height_eligibility"],{"eligible":True,"min_y":63,"max_y":94})
             self.assertEqual(r["status"],"measured_statistics_not_runtime_fit")
             self.assertEqual(r["spatial"]["native_bounds_m"],[500000.0,3999968.0,500032.0,4000000.0])
             self.assertEqual(r["spatial"]["area_m2"],1024.0)
             self.assertEqual(r["spatial"]["detail_limit_m"],1.0)
+            self.assertTrue(r["native_resolution_eligibility"]["one_meter_or_finer"])
             meta["sea_relative_confirmed"]=False
             self.assertFalse(measure("u_valley",f,meta)["strict_sea_relative_height_eligibility"]["eligible"])
+            meta["sea_relative_confirmed"]=True
+            meta["vertical_datum_conversion_source"]=""
+            self.assertFalse(measure("u_valley",f,meta)["strict_sea_relative_height_eligibility"]["eligible"])
+            meta["vertical_datum_conversion_source"]="documented synthetic MSL fixture"
             meta["source_sha256"]="wrong"
             with self.assertRaises(ValueError):
                 measure("u_valley",f,meta)

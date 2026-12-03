@@ -86,15 +86,29 @@ def measure(profile_id, dem, metadata):
     # Other datum types need a documented conversion, not an arbitrary offset.
     eligibility = {"eligible":False,"reason":"sea-relative datum not confirmed"}
     if metadata.get("sea_relative_confirmed") is True:
-        try:
-            lo,hi = metric_bounds(stats["min_m"],stats["max_m"],datum_offset_m=scale["sea_y"],min_y=scale["min_y"],max_y=scale["max_y"])
-            eligibility = {"eligible":True,"min_y":lo,"max_y":hi}
-        except ValueError as exc:
-            eligibility = {"eligible":False,"reason":str(exc)}
+        conversion=metadata.get("vertical_datum_conversion_source")
+        offset=metadata.get("vertical_datum_offset_m")
+        normalized=metadata.get("vertical_datum_normalized_to_msl") is True
+        if not normalized or not isinstance(conversion,str) or not conversion.strip() or type(offset) is not int:
+            eligibility={"eligible":False,"reason":"requires documented MSL normalization and an integer datum offset"}
+        else:
+            try:
+                lo,hi = metric_bounds(stats["min_m"],stats["max_m"],
+                    datum_offset_m=scale["sea_y"]+offset,min_y=scale["min_y"],max_y=scale["max_y"])
+                eligibility = {"eligible":True,"min_y":lo,"max_y":hi,
+                    "vertical_datum_offset_m":offset,"conversion_source":conversion}
+            except ValueError as exc:
+                eligibility = {"eligible":False,"reason":str(exc)}
+    detail_limit=max(stats["native_spacing_m"])
+    native_resolution={"one_meter_or_finer":detail_limit<=1.0,"detail_limit_m":detail_limit,
+        "status":"native_1m_or_finer" if detail_limit<=1.0 else "coarser_source_no_subpixel_detail"}
     return {"schema":"realscale:geomorph_sample/v1","profile_id":profile_id,
             "status":"measured_statistics_not_runtime_fit","source":{**metadata,"crs":crs},
-            "stats":stats,"spatial":{"native_bounds_m":bounds,"geographic_bounds_deg":geographic_bounds,"area_m2":area_m2,"detail_limit_m":max(stats["native_spacing_m"]),"crs":crs},"strict_sea_relative_height_eligibility":eligibility,
-            "limitations":["No unobserved 1 m detail is inferred","No runtime morphology or terrain-quality certification"]}
+            "stats":stats,"spatial":{"native_bounds_m":bounds,"geographic_bounds_deg":geographic_bounds,
+                "area_m2":area_m2,"detail_limit_m":detail_limit,"crs":crs},
+            "strict_sea_relative_height_eligibility":eligibility,"native_resolution_eligibility":native_resolution,
+            "limitations":["No unobserved 1 m detail is inferred","No vertical compression or datum guessing",
+                "No runtime morphology or terrain-quality certification"]}
 
 def main():
     p=argparse.ArgumentParser()
