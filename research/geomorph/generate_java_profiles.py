@@ -10,11 +10,14 @@ DEFAULT_CATALOG=ROOT/"research/geomorph/catalog.json"
 DEFAULT_OUTPUT=ROOT/"neoforge/src/main/java/org/realscale/neoforge/GeoMorphProfile.java"
 
 def render(data):
-    if data.get("schema")!="realscale:geomorph_catalog/v2":
+    if data.get("schema")!="realscale:geomorph_catalog/v3":
         raise ValueError("expected GeoMorph catalog v2")
     profiles=data.get("profiles",[])
     groups=list(dict.fromkeys(p["group"] for p in profiles))
-    if len(groups)!=12:raise ValueError("current morphology kernel supports exactly 12 groups")
+    expected_groups=["mountain","plateau_basin","fluvial_erosion","fluvial_deposition",
+        "glacial_erosion","glacial_deposition","volcanic","karst","aeolian","arid","coastal","wetland_cold"]
+    if groups!=expected_groups:
+        raise ValueError("catalog group order no longer matches transition/kernel indices")
     pairs=set();lines=[]
     for p in profiles:
         params=p["prototype_parameters"]

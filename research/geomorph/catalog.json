@@ -1,5 +1,5 @@
 {
-  "schema": "realscale:geomorph_catalog/v2",
+  "schema": "realscale:geomorph_catalog/v3",
   "scale": {
     "meters_per_block": {
       "x": 1,

@@ -11,7 +11,7 @@ CATALOG = Path(__file__).with_name("catalog.json")
 
 def load_catalog(path=CATALOG):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if data["schema"] != "realscale:geomorph_catalog/v2":
+    if data["schema"] != "realscale:geomorph_catalog/v3":
         raise ValueError("unknown schema")
     scale = data["scale"]
     if scale["meters_per_block"] != dict(x=1,y=1,z=1) or scale["vertical_compression"] or scale["overflow_policy"] != "reject":
