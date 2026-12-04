@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.block.state.BlockState;
 import org.realscale.neoforge.GeoMorphSolidCells;
+import org.realscale.neoforge.GeoMorphFillWork;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -41,9 +42,7 @@ public abstract class GeoMorphVerticalFillMixin {
             ResourceKey.create(Registries.NOISE_SETTINGS,ResourceLocation.fromNamespaceAndPath("realscale","georeal_ultimate_geomorph_preview"));
     @Unique private static final AtomicInteger REALSCALE$REPORTS=new AtomicInteger();
     @Unique private static final boolean REALSCALE$SOLID=Boolean.getBoolean("realscale.experimental.geomorph.solidCells");
-    @Unique private static final ThreadLocal<GeoMorphSolidCells> REALSCALE$PLAN=new ThreadLocal<>();
-    @Unique private static final ThreadLocal<Integer> REALSCALE$CELL_X=new ThreadLocal<>();
-    @Unique private static final ThreadLocal<Boolean> REALSCALE$IN_SOLID=new ThreadLocal<>();
+    @Unique private static final ThreadLocal<GeoMorphFillWork> REALSCALE$WORK=ThreadLocal.withInitial(GeoMorphFillWork::new);
     @Unique private static final AtomicInteger REALSCALE$SOLID_REPORTS=new AtomicInteger();
 
 
@@ -55,7 +54,7 @@ public abstract class GeoMorphVerticalFillMixin {
     @ModifyVariable(method="doFill",at=@At("HEAD"),argsOnly=true,ordinal=1,remap=false)
     private int realscale$trimProvenSky(int count,Blender blender,
             StructureManager structures,RandomState random,ChunkAccess chunk,int minCellY,int originalCount){
-        REALSCALE$PLAN.remove();REALSCALE$CELL_X.remove();REALSCALE$IN_SOLID.remove();
+        if(REALSCALE$SOLID)REALSCALE$WORK.get().reset();
         if(!settings.is(REALSCALE$PREVIEW)||count!=originalCount||blender!=Blender.empty())
             return count;
         var config=settings.value();
@@ -93,7 +92,8 @@ public abstract class GeoMorphVerticalFillMixin {
         if(!structures.startsForStructure(chunk.getPos(),s->true).isEmpty())return count;
         var density=random.router().finalDensity();
         int x=chunk.getPos().getMinBlockX(),z=chunk.getPos().getMinBlockZ();
-        GeoMorphSolidCells solid=REALSCALE$SOLID&&config.defaultBlock().getFluidState().isEmpty()
+        GeoMorphSolidCells solid=REALSCALE$SOLID&&noise.getCellWidth()==4&&step==4
+                &&config.defaultBlock().getFluidState().isEmpty()
                 &&!config.defaultBlock().isAir()
                 ?new GeoMorphSolidCells(noise.getCellWidth(),minY,step):null;
         double top=GeoMorphVerticalBand.upperSurface(x,z,minY,GeoMorphMetric.MAX_Y,(px,pz)->{
@@ -103,7 +103,7 @@ public abstract class GeoMorphVerticalFillMixin {
                 solid.observe((int)px-x,(int)pz-z,h);
             return h;
         });
-        if(solid!=null&&Double.isFinite(top))REALSCALE$PLAN.set(solid);
+        if(solid!=null&&Double.isFinite(top))REALSCALE$WORK.get().setPlan(solid);
         int retained=GeoMorphVerticalBand.retainedCells(minY,step,count,config.seaLevel(),top);
         if(retained>=count)return count;
         // Never skip a section containing existing blocks. The top partial
@@ -124,43 +124,43 @@ public abstract class GeoMorphVerticalFillMixin {
     // vanilla still writes blocks, heightmaps and section counters.
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;advanceCellX(I)V"),remap=false)
     private void realscale$advance(NoiseChunk noise,int cellX){
-        if(REALSCALE$PLAN.get()!=null)REALSCALE$CELL_X.set(cellX);
+        if(REALSCALE$SOLID)REALSCALE$WORK.get().advance(cellX);
         noise.advanceCellX(cellX);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;selectCellYZ(II)V"),remap=false)
     private void realscale$select(NoiseChunk noise,int cellY,int cellZ){
-        GeoMorphSolidCells plan=REALSCALE$PLAN.get();
-        Integer cellX=REALSCALE$CELL_X.get();
-        boolean solid=plan!=null&&cellX!=null&&plan.solid(cellX,cellY,cellZ);
-        if(solid){
-            REALSCALE$IN_SOLID.set(Boolean.TRUE);
-            if(REALSCALE$SOLID_REPORTS.getAndIncrement()<16)
-                System.err.println("REALSCALE_GEOMORPH_SOLID_CELL_SKIP cell="+cellX+","+cellY+","+cellZ);
-        }else{
-            REALSCALE$IN_SOLID.remove();noise.selectCellYZ(cellY,cellZ);
-        }
+        if(!REALSCALE$SOLID||!REALSCALE$WORK.get().select(cellY,cellZ))
+            noise.selectCellYZ(cellY,cellZ);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;updateForY(ID)V"),remap=false)
     private void realscale$y(NoiseChunk noise,int y,double delta){
-        if(REALSCALE$IN_SOLID.get()!=Boolean.TRUE)noise.updateForY(y,delta);
+        if(!REALSCALE$SOLID||!REALSCALE$WORK.get().isSolid())noise.updateForY(y,delta);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;updateForX(ID)V"),remap=false)
     private void realscale$x(NoiseChunk noise,int x,double delta){
-        if(REALSCALE$IN_SOLID.get()!=Boolean.TRUE)noise.updateForX(x,delta);
+        if(!REALSCALE$SOLID||!REALSCALE$WORK.get().isSolid())noise.updateForX(x,delta);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;updateForZ(ID)V"),remap=false)
     private void realscale$z(NoiseChunk noise,int z,double delta){
-        if(REALSCALE$IN_SOLID.get()!=Boolean.TRUE)noise.updateForZ(z,delta);
+        if(!REALSCALE$SOLID||!REALSCALE$WORK.get().isSolid())noise.updateForZ(z,delta);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;getInterpolatedState()Lnet/minecraft/world/level/block/state/BlockState;"),remap=false)
     private BlockState realscale$material(NoiseChunk noise){
         // Vanilla uses its configured default block when this method returns null.
-        if(REALSCALE$IN_SOLID.get()==Boolean.TRUE)return null;
+        if(REALSCALE$SOLID&&REALSCALE$WORK.get().isSolid())return null;
         return ((GeoMorphNoiseChunkInvoker)(Object)noise).realscale$originalMaterial();
     }
     @Inject(method="doFill",at=@At("RETURN"),remap=false)
     private void realscale$clear(Blender blender,StructureManager structures,RandomState random,
             ChunkAccess chunk,int minCellY,int count,CallbackInfoReturnable<ChunkAccess> cir){
-        REALSCALE$PLAN.remove();REALSCALE$CELL_X.remove();REALSCALE$IN_SOLID.remove();
+        if(REALSCALE$SOLID){
+            GeoMorphFillWork work=REALSCALE$WORK.get();
+            int skipped=work.skippedCells();
+            if(skipped>0&&REALSCALE$SOLID_REPORTS.get()<16
+                    &&REALSCALE$SOLID_REPORTS.getAndIncrement()<16)
+                System.err.println("REALSCALE_GEOMORPH_SOLID_CELL_SKIP chunk="+chunk.getPos()
+                        +" cells="+skipped+" avoided_density_positions="+(64L*skipped));
+            work.reset();
+        }
     }
 }
