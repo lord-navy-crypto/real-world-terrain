@@ -7,8 +7,10 @@ import re
 from pathlib import Path
 from geomorph_contract import load_catalog
 
-def _overlap(a,b):
-    return min(a[2],b[2])-max(a[0],b[0])>0 and min(a[3],b[3])-max(a[1],b[1])>0
+def _overlap(a,b,epsilon=0.0):
+    """Positive-area overlap, with a unit-aware tolerance for float round-off."""
+    return (min(a[2],b[2])-max(a[0],b[0])>epsilon
+            and min(a[3],b[3])-max(a[1],b[1])>epsilon)
 
 def aggregate(profile, paths):
     if profile not in {p["id"] for p in load_catalog()["profiles"]}:
@@ -38,12 +40,12 @@ def aggregate(profile, paths):
     for i,a in enumerate(eligible):
         for b in eligible[i+1:]:
             sa,sb=a["source"],b["source"];spa,spb=a["spatial"],b["spatial"]
-            if sa["crs"]==sb["crs"] and _overlap(spa["native_bounds_m"],spb["native_bounds_m"]):
+            if sa["crs"]==sb["crs"] and _overlap(spa["native_bounds_m"],spb["native_bounds_m"],epsilon=1e-6):
                 raise ValueError("overlapping DEM samples in the same projected CRS")
             ga,gb=spa["geographic_bounds_deg"],spb["geographic_bounds_deg"]
             if ga[0]>ga[2] or gb[0]>gb[2]:
                 spatial_unverified.append([sa["sample_id"],sb["sample_id"]])
-            elif _overlap(ga,gb):
+            elif _overlap(ga,gb,epsilon=1e-9):
                 raise ValueError("geographic sample bounds overlap; samples are not independent")
     roughness_scales=sorted(set.intersection(*[
         set(r["stats"]["residual_rms_m_by_smoothing_m"]) for r in eligible

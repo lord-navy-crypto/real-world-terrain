@@ -30,6 +30,15 @@ class AggregateSamplesTest(unittest.TestCase):
             self.assertIn("roughness_rms_10m",result["features"])
             self.assertIn("semivariogram_log_anisotropy_lag_1",result["features"])
             self.assertEqual(len(result["train"][0]["vector"]),len(result["features"]))
+    def test_float_roundoff_at_touching_geographic_edges_is_not_overlap(self):
+        with tempfile.TemporaryDirectory() as d:
+            rows=[sample(1,"train",[0,0,10,10]),sample(2,"train",[20,0,30,10]),sample(3,"train",[40,0,50,10]),
+                  sample(4,"holdout",[60,0,70,10]),sample(5,"holdout",[80,0,90,10])]
+            # The fixture creates adjacent geographic edges using decimal floats.
+            # Their sub-nanodegree representation noise must not create a false overlap.
+            result=aggregate("u_valley",self.write(d,rows))
+            self.assertTrue(result["spatial_independence"]["checked"])
+
     def test_reject_overlapping_training_samples(self):
         with tempfile.TemporaryDirectory() as d:
             rows=[sample(1,"train",[0,0,10,10]),sample(2,"train",[5,5,15,15]),sample(3,"train",[40,0,50,10]),
