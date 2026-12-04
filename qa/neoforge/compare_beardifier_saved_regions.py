@@ -68,7 +68,7 @@ def sections(nbt,blocks):
             values[y]=ids_from_palette(container,blocks)
     return values
 
-def summarize_mismatch(a,b):
+def summarize_mismatch(a,b,chunk_x,chunk_z):
     mismatches=[]
     for kind in ("blocks","biomes"):
         lhs=sections(a,kind=="blocks");rhs=sections(b,kind=="blocks")
@@ -80,27 +80,58 @@ def summarize_mismatch(a,b):
             for i,(x,y) in enumerate(zip(left,right)):
                 if x!=y:
                     count+=1
-                    if example is None:example=(sy,i,str(x)[:120],str(y)[:120])
+                    if example is None:
+                        if kind=="blocks":
+                            local_y=i//256
+                            local_z=(i%256)//16
+                            local_x=i%16
+                            example={
+                                "section_y":sy,
+                                "palette_index":i,
+                                "world_pos":[chunk_x*16+local_x,sy*16+local_y,chunk_z*16+local_z],
+                                "before":str(x)[:120],
+                                "after":str(y)[:120],
+                            }
+                        else:
+                            example={"section_y":sy,"palette_index":i,
+                                     "before":str(x)[:120],"after":str(y)[:120]}
         if count:mismatches.append((kind,count,example))
     for kind in ("Heightmaps","structures"):
-        if a.get(kind,{})!=b.get(kind,{}):
-            mismatches.append((kind,"NBT contents differ",None))
+        left=a.get(kind,{})
+        right=b.get(kind,{})
+        if left!=right:
+            if kind=="Heightmaps":
+                detail=[key for key in sorted(set(left)|set(right))
+                        if left.get(key)!=right.get(key)]
+            else:
+                detail=[key for key in sorted(set(left)|set(right))
+                        if left.get(key)!=right.get(key)]
+            mismatches.append((kind,detail[:20],None))
     return mismatches
 
-def compare(before,after):
+def compare_pair(before,after,label,pass_marker):
     failed=False
     for x,z in WAYPOINTS:
         a=load_chunk(before,x,z)
         b=load_chunk(after,x,z)
-        mismatch=summarize_mismatch(a,b)
+        mismatch=summarize_mismatch(a,b,x//16,z//16)
         if mismatch:
-            print(f"REALSCALE_BEARDIFIER_ANVIL_MISMATCH {x},{z}: {mismatch}",flush=True)
+            print(f"REALSCALE_BEARDIFIER_ANVIL_MISMATCH {label} {x},{z}: {mismatch}",flush=True)
             failed=True
         else:
-            print(f"REALSCALE_BEARDIFIER_ANVIL_BLOCK_PARITY_PASS: {x} {z}",flush=True)
+            print(f"{pass_marker}: {x} {z}",flush=True)
     if failed:
-        raise AssertionError("Saved blocks/biomes/heightmaps/structure data differ; do not merge experimental Mixin")
+        raise AssertionError(label+" saved blocks/biomes/heightmaps/structure data differ")
+
+def compare(baseline,control,optimized):
+    # First establish that two independent full-height runs are deterministic.
+    # If this fails, an optimized-vs-baseline mismatch cannot be attributed
+    # to the optimization because the baseline itself is not repeatable.
+    compare_pair(baseline,control,"FULL_HEIGHT_CONTROL",
+                 "REALSCALE_BEARDIFIER_ANVIL_CONTROL_PARITY_PASS")
+    compare_pair(baseline,optimized,"VERTICAL_TRIM",
+                 "REALSCALE_BEARDIFIER_ANVIL_BLOCK_PARITY_PASS")
 
 if __name__=="__main__":
-    if len(sys.argv)!=3:raise SystemExit("usage: compare_beardifier_saved_regions.py before after")
-    compare(sys.argv[1],sys.argv[2])
+    if len(sys.argv)!=4:raise SystemExit("usage: compare_beardifier_saved_regions.py baseline control optimized")
+    compare(sys.argv[1],sys.argv[2],sys.argv[3])

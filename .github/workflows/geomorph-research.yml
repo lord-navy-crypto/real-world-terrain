@@ -119,6 +119,21 @@ jobs:
             cp "build/geomorph-baseline/$dir/eula.txt" "$dir/eula.txt"
             cp "build/geomorph-baseline/$dir/server.properties" "$dir/server.properties"
           done
+      - name: Full-height control route to measure worldgen repeatability
+        working-directory: neoforge
+        env:
+          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true"
+        run: |
+          python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant_route
+          mkdir -p build/geomorph-baseline-control
+          cp build/rcon_distant_route_timing.json build/geomorph-baseline-control/timing.json
+          cp build/rcon_distant_route_server.log build/geomorph-baseline-control/server.log
+          mv run build/geomorph-baseline-control/run
+          for dir in run run/server run/gametestserver; do
+            mkdir -p "$dir"
+            cp "build/geomorph-baseline-control/$dir/eula.txt" "$dir/eula.txt"
+            cp "build/geomorph-baseline-control/$dir/server.properties" "$dir/server.properties"
+          done
       - name: Generate and save adaptive GeoMorph route
         working-directory: neoforge
         env:
@@ -143,7 +158,7 @@ jobs:
           fi
       - name: Require persisted blocks, biomes, heightmaps and structures to match baseline
         working-directory: neoforge
-        run: python3 ../qa/neoforge/compare_beardifier_saved_regions.py build/geomorph-baseline .
+        run: python3 ../qa/neoforge/compare_beardifier_saved_regions.py build/geomorph-baseline build/geomorph-baseline-control .
       - name: Summarize optional GeoMorph CPU samples
         if: success() && hashFiles('neoforge/build/realscale_worldgen_cpu.jfr') != ''
         working-directory: neoforge
@@ -161,6 +176,10 @@ jobs:
             neoforge/build/rcon_distant_route_timing.json
             neoforge/build/geomorph-baseline/timing.json
             neoforge/build/geomorph-baseline/server.log
+            neoforge/build/geomorph-baseline/run/**/region/*.mca
+            neoforge/build/geomorph-baseline-control/timing.json
+            neoforge/build/geomorph-baseline-control/server.log
+            neoforge/build/geomorph-baseline-control/run/**/region/*.mca
             neoforge/build/realscale_worldgen_cpu.jfr
             neoforge/build/realscale_geomorph_jfr_report.json
             neoforge/run/**/geomorph-preview-smoke/level.dat
