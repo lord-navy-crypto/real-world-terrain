@@ -77,3 +77,5 @@ The inner morphology blend now reads the already validated, immutable 12×12 com
 
 ### Worker-local interpolation-triangle plan
 The engine now keeps a 16-entry per-worker exact memo of the three regional anchors belonging to a 4096m interpolation triangle (lower/upper half stored separately). Once a worker enters a triangle, subsequent 1:1 height samples reuse the three immutable anchor references directly rather than performing three local-anchor lookups. The plan is scoped to one Engine and thread; exact signed triangle coordinates and half identity are checked on every hit. Collisions only evict a plan. Barycentric weights, support weights, shape functions, and final height arithmetic remain unchanged.
+
+The triangle memo lazily resolves each of its three anchor vertices only when that vertex's smoothed barycentric weight is positive. This preserves the original edge behavior and avoids constructing unused neighbor anchors when a worker samples only a triangle corner or edge.

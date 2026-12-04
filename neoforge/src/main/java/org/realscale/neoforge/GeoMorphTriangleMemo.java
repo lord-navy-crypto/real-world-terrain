@@ -5,7 +5,24 @@ package org.realscale.neoforge;
  * height sample inside the same triangle. Collisions only replace a plan.
  */
 final class GeoMorphTriangleMemo {
-    record Plan(GeoMorphMetric.Anchor a,GeoMorphMetric.Anchor b,GeoMorphMetric.Anchor c) {}
+    /** Lazy vertices avoid constructing a zero-weight neighbor at a triangle edge.
+     * The containing memo is ThreadLocal, so these mutable references are confined. */
+    static final class Plan {
+        private final int ax,az,bx,bz,cx,cz;
+        private GeoMorphMetric.Anchor a,b,c;
+        Plan(int ax,int az,int bx,int bz,int cx,int cz){
+            this.ax=ax;this.az=az;this.bx=bx;this.bz=bz;this.cx=cx;this.cz=cz;
+        }
+        GeoMorphMetric.Anchor a(GeoMorphMetric.Engine engine){
+            if(a==null)a=engine.anchor(ax,az);return a;
+        }
+        GeoMorphMetric.Anchor b(GeoMorphMetric.Engine engine){
+            if(b==null)b=engine.anchor(bx,bz);return b;
+        }
+        GeoMorphMetric.Anchor c(GeoMorphMetric.Engine engine){
+            if(c==null)c=engine.anchor(cx,cz);return c;
+        }
+    }
     private final int mask;
     private final int[] xs,zs;
     private final boolean[] upper;

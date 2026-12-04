@@ -76,7 +76,7 @@ public final class GeoMorphMetric {
         }
         public int cachedAnchors(){return occupied.get();}
         int anchorCacheCapacity(){return anchors.length();}
-        private Anchor anchor(int ax,int az) {
+        Anchor anchor(int ax,int az) {
             GeoMorphAnchorMemo local=localAnchors.get();
             Anchor localHit=local.get(ax,az);
             if(localHit!=null){
@@ -144,8 +144,8 @@ public final class GeoMorphMetric {
             GeoMorphTriangleMemo.Plan plan=memo.get(ix,iz,upper);
             if(plan==null){
                 plan=upper
-                        ?new GeoMorphTriangleMemo.Plan(anchor(ix+1,iz+1),anchor(ix,iz+1),anchor(ix+1,iz))
-                        :new GeoMorphTriangleMemo.Plan(anchor(ix,iz),anchor(ix+1,iz),anchor(ix,iz+1));
+                        ?new GeoMorphTriangleMemo.Plan(ix+1,iz+1,ix,iz+1,ix+1,iz)
+                        :new GeoMorphTriangleMemo.Plan(ix,iz,ix+1,iz,ix,iz+1);
                 memo.put(ix,iz,upper,plan);
             }
             if(!upper)return blend(x,z,plan,1-u-v,u,v);
@@ -153,7 +153,7 @@ public final class GeoMorphMetric {
         }
         private double blend(int x,int z,GeoMorphTriangleMemo.Plan plan,double wa,double wb,double wc){
             double a=smooth(wa),b=smooth(wb),c=smooth(wc);
-            Anchor aa=a>0?plan.a():null,bb=b>0?plan.b():null,cc=c>0?plan.c():null;
+            Anchor aa=a>0?plan.a(this):null,bb=b>0?plan.b(this):null,cc=c>0?plan.c(this):null;
             // Penalize geologically implausible pairings. The support of each
             // vertex depends only on the other vertices' weights, so a zero
             // third weight cannot change a shared-edge result.

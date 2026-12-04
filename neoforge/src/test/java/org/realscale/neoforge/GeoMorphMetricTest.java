@@ -177,11 +177,8 @@ final class GeoMorphMetricTest {
     }
     @Test void workerLocalTrianglePlanMemoKeysBothTriangleHalvesExactly(){
         var memo=new GeoMorphTriangleMemo(4);
-        var a=new GeoMorphMetric.Anchor(GeoMorphProfile.FOLD_MOUNTAINS,1,0,100,1800,2,24,false,false,false,11);
-        var b=new GeoMorphMetric.Anchor(GeoMorphProfile.FJORD,0,1,200,900,3,30,false,false,false,12);
-        var c=new GeoMorphMetric.Anchor(GeoMorphProfile.CIRQUE,0,1,150,550,2,24,false,false,false,13);
-        var lower=new GeoMorphTriangleMemo.Plan(a,b,c);
-        var upper=new GeoMorphTriangleMemo.Plan(c,b,a);
+        var lower=new GeoMorphTriangleMemo.Plan(-3,7,-2,7,-3,8);
+        var upper=new GeoMorphTriangleMemo.Plan(-2,8,-3,8,-2,7);
         memo.put(-3,7,false,lower);
         memo.put(-3,7,true,upper);
         assertSame(lower,memo.get(-3,7,false));
