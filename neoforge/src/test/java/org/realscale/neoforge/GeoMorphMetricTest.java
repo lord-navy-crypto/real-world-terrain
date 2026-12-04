@@ -206,6 +206,17 @@ final class GeoMorphMetricTest {
         assertEquals(GeoMorphMetric.SEA_Y,engine.height(0,0,sea),0);
         assertEquals(0,engine.cachedAnchors());
     }
+    @Test void hotTransitionSupportMatchesPublicCompatibilityMatrix(){
+        double[] weights={0,.0001,.05,.25,.5,.75,1};
+        for(int group=0;group<12;group++)for(int a=0;a<12;a++)for(int b=0;b<12;b++)
+            for(double wa:weights)for(double wb:weights){
+                double expected=(wa+wb)<=0?1.0:
+                        ((wa>0?wa*GeoMorphTransitionRules.compatibility(group,a):0)
+                        +(wb>0?wb*GeoMorphTransitionRules.compatibility(group,b):0))/(wa+wb);
+                assertEquals(expected,GeoMorphTransitionRules.support(group,a,wa,b,wb),1e-15);
+            }
+        assertEquals(1.0,GeoMorphTransitionRules.support(2,-1,0,-1,0),0);
+    }
     @Test void transitionCompatibilityIsSymmetricAndProcessAware(){
         for(int a=0;a<12;a++){
             assertEquals(1.0,GeoMorphTransitionRules.compatibility(a,a),0);

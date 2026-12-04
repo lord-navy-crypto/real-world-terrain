@@ -71,3 +71,6 @@ The GeoMorph 72-profile engine now adds a 16-entry per-worker exact memo in fron
 
 ### Precompiled profile-kernel flags
 Each regional anchor now stores its three immutable kernel requirements (drainage-channel noise, second octave, cellular/radial field) when the anchor is first created. The per-sample shape function no longer repeats three profile/variant switch dispatches for every anchor contribution. The flags are derived from the existing canonical lookup methods, covered for all 72 profiles, and do not change any formula or sampling coordinate.
+
+### Transition-matrix hot path
+The inner morphology blend now reads the already validated, immutable 12×12 compatibility matrix directly. Public compatibility queries retain their argument validation; the internal hot path receives group IDs exclusively from the 72-profile catalog and no longer repeats four bounds checks per contributing anchor. A 12×12×12×49 support-parity test covers all valid group triples, zero-weight edges, and representative barycentric weights.

@@ -31,8 +31,8 @@ public final class GeoMorphTransitionRules {
         double total=weightA+weightB;
         if(total<=0)return 1.0;
         double score=0;
-        if(weightA>0)score+=weightA*compatibility(group,otherA);
-        if(weightB>0)score+=weightB*compatibility(group,otherB);
+        if(weightA>0)score+=weightA*COMPATIBILITY[group][otherA];
+        if(weightB>0)score+=weightB*COMPATIBILITY[group][otherB];
         return score/total;
     }
 }
