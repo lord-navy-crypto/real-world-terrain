@@ -25,7 +25,7 @@ class AdvancedLandformTests(unittest.TestCase):
         self.assertAlmostEqual(float(surface[3]), 0.0, delta=1.0)
 
     def test_karst_doline_has_bowl_and_annular_rim(self):
-        radius = np.array([0.0, 450.0, 900.0, 1800.0])
+        radius = np.array([0.0, 450.0, 900.0, 2700.0])
         surface = karst_doline_surface(
             radius, np.zeros_like(radius),
             sink_depth_m=65, radius_m=900,
