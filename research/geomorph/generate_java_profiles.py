@@ -81,6 +81,7 @@ def validate_dimension_contract(data):
     preview_overworld=preview_preset["dimensions"]["minecraft:overworld"]
     preview_signal=json.loads((preview_dir/"density_function/georeal_ultimate_geomorph_preview/height_signal.json").read_text(encoding="utf-8"))
     preview_terrain=json.loads((preview_dir/"density_function/georeal_ultimate_geomorph_preview/terrain_density.json").read_text(encoding="utf-8"))
+    preview_preliminary=json.loads((preview_dir/"density_function/georeal_ultimate_geomorph_preview/preliminary_density.json").read_text(encoding="utf-8"))
     preview_gradient=preview_terrain["argument2"]
     preview_ref="realscale:georeal_ultimate_geomorph_preview/terrain_density"
     if preview_noise["noise"]!=noise["noise"] or preview_noise["sea_level"]!=scale["sea_y"]:
@@ -102,6 +103,9 @@ def validate_dimension_contract(data):
         raise ValueError("GeoMorph preview climate/landform input wiring drifted")
     if (preview_terrain.get("type")!="minecraft:add"
             or preview_terrain.get("argument1")!="realscale:georeal_ultimate_geomorph_preview/height_signal"
+            or preview_preliminary.get("type")!="minecraft:add"
+            or preview_preliminary.get("argument1")!=preview_ref
+            or preview_preliminary.get("argument2")!=0.390625
             or preview_gradient.get("type")!="minecraft:y_clamped_gradient"
             or preview_gradient.get("from_y")!=scale["min_y"]
             or preview_gradient.get("to_y")!=scale["max_y"]+1
