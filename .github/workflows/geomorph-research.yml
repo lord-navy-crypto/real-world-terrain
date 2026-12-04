@@ -1,4 +1,7 @@
 name: GeoMorph research contracts
+concurrency:
+  group: geomorph-research-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 on:
   pull_request:
     paths:
@@ -24,6 +27,11 @@ on:
       - 'neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json'
       - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate.json'
       - 'neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate_geomorph_preview/**'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate_geomorph_preview.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate_geomorph_preview.json'
+      - 'neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/extended.json'
+      - 'qa/neoforge/rcon_worldgen_smoke.py'
       - 'neoforge/build.gradle'
       - '.github/workflows/geomorph-research.yml'
   workflow_dispatch:
@@ -64,7 +72,7 @@ jobs:
         run: |
           for dir in run run/server run/gametestserver; do
             mkdir -p "$dir"
-            printf 'eula=true\\n' > "$dir/eula.txt"
+            printf 'eula=true\n' > "$dir/eula.txt"
             cat > "$dir/server.properties" <<'PROPERTIES'
           level-name=geomorph-preview-smoke
           level-type=realscale:georeal_ultimate_geomorph_preview
@@ -86,10 +94,18 @@ jobs:
         working-directory: neoforge
         env:
           JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true"
+          REALSCALE_JFR_DIAGNOSTIC: "1"
         run: python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant
       - name: Require actual GeoMorph density execution in the server
         working-directory: neoforge
         run: grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_server.log
+      - name: Summarize optional GeoMorph CPU samples
+        if: success() && hashFiles('neoforge/build/realscale_worldgen_cpu.jfr') != ''
+        working-directory: neoforge
+        run: python3 ../qa/neoforge/summarize_worldgen_jfr.py build/realscale_worldgen_cpu.jfr build/realscale_geomorph_jfr_report.json || echo "JFR sample parsing unavailable; worldgen and density-stage evidence remain separate."
+      - name: Note optional GeoMorph JFR unavailability
+        if: success() && hashFiles('neoforge/build/realscale_worldgen_cpu.jfr') == ''
+        run: echo "GeoMorph chunk generation and density-stage invocation passed; no JFR CPU profile is claimed."
       - name: Upload GeoMorph preview server evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -98,6 +114,7 @@ jobs:
           path: |
             neoforge/build/rcon_distant_server.log
             neoforge/build/realscale_worldgen_cpu.jfr
+            neoforge/build/realscale_geomorph_jfr_report.json
             neoforge/run/**/geomorph-preview-smoke/level.dat
             neoforge/run/**/geomorph-preview-smoke/region/*.mca
           if-no-files-found: warn
