@@ -86,6 +86,9 @@ def validate_dimension_contract(data):
     preview_ref="realscale:georeal_ultimate_geomorph_preview/terrain_density"
     if preview_noise["noise"]!=noise["noise"] or preview_noise["sea_level"]!=scale["sea_y"]:
         raise ValueError("GeoMorph preview must preserve the same 1:1 vertical build contract")
+    for key in ("continents","erosion","ridges","temperature","vegetation"):
+        if preview_router.get(key)!=noise["noise_router"].get(key):
+            raise ValueError("GeoMorph preview must preserve the baseline source for "+key)
     if (preview_router.get("depth")!=preview_ref
             or preview_router.get("final_density")!=preview_ref
             or preview_router.get("initial_density_without_jaggedness")!="realscale:georeal_ultimate_geomorph_preview/preliminary_density"):
