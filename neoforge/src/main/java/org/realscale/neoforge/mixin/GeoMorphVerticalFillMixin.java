@@ -177,20 +177,22 @@ public abstract class GeoMorphVerticalFillMixin {
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;selectCellYZ(II)V"),remap=false)
     private void realscale$select(NoiseChunk noise,int cellY,int cellZ){
-        if(!REALSCALE$SOLID||!REALSCALE$WORK.get().select(cellY,cellZ))
-            noise.selectCellYZ(cellY,cellZ);
+        // Keep NoiseChunk's aquifer/interpolator cursor synchronized even
+        // when the material fast path proves this cell solid.
+        if(REALSCALE$SOLID)REALSCALE$WORK.get().select(cellY,cellZ);
+        noise.selectCellYZ(cellY,cellZ);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;updateForY(ID)V"),remap=false)
     private void realscale$y(NoiseChunk noise,int y,double delta){
-        if(!REALSCALE$SOLID||!REALSCALE$WORK.get().isFast())noise.updateForY(y,delta);
+        noise.updateForY(y,delta);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;updateForX(ID)V"),remap=false)
     private void realscale$x(NoiseChunk noise,int x,double delta){
-        if(!REALSCALE$SOLID||!REALSCALE$WORK.get().isFast())noise.updateForX(x,delta);
+        noise.updateForX(x,delta);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;updateForZ(ID)V"),remap=false)
     private void realscale$z(NoiseChunk noise,int z,double delta){
-        if(!REALSCALE$SOLID||!REALSCALE$WORK.get().isFast())noise.updateForZ(z,delta);
+        noise.updateForZ(z,delta);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;getInterpolatedState()Lnet/minecraft/world/level/block/state/BlockState;"),remap=false)
     private BlockState realscale$material(NoiseChunk noise){
