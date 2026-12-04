@@ -712,7 +712,7 @@ final class IrisNativeClipmapRenderer {
                                             Math.max(blendedHeight, seaLevel),
                                             smoothNormals[normalIndex + 1], seaLevel, false,
                                             biomeMaterials[heightIndex], cornerWorldX,
-                                            cornerWorldZ, spacing);
+                                            cornerWorldZ, spacing, paletteAltitudeBand);
                         }
                     }
                 }
