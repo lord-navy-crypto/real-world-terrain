@@ -7,9 +7,9 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
  * prototype values, NOT DEM fits. No legacy generator calls this class. */
 public final class GeoMorphMetric {
     public static final int SEA_Y=63, MIN_Y=-64, MAX_Y=2031, CELL=4096;
-    public static final int DENSITY_SAMPLE_SPACING_BLOCKS=8;
-    /** Require three horizontal density samples per micro-relief wavelength. */
-    public static final int MIN_RESOLVABLE_WAVELENGTH_SAMPLES=3;
+    public static final int DENSITY_SAMPLE_SPACING_BLOCKS=4;
+    /** Preserve the existing 24m micro-relief floor with six 4m cells. */
+    public static final int MIN_RESOLVABLE_WAVELENGTH_SAMPLES=6;
     public static final double MIN_RESOLVABLE_WAVELENGTH_METERS=MIN_RESOLVABLE_WAVELENGTH_SAMPLES*DENSITY_SAMPLE_SPACING_BLOCKS;
     public static final int MAX_ACTIVE=3, CACHE_LIMIT=256;
     private static final int CACHE_WAYS=4;

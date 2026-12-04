@@ -10,6 +10,9 @@ on:
       - 'scripts/validate_preset_catalog.py'
       - 'qa/test_realscale_branding_compat.py'
       - 'neoforge/src/main/java/org/realscale/neoforge/GeoMorph*.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphVerticalFillMixin.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/ExperimentalVanillaMixinPlugin.java'
+      - 'neoforge/src/main/resources/realscale.experimental.mixins.json'
       - 'neoforge/src/test/java/org/realscale/neoforge/GeoMorph*.java'
       - 'neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json'
       - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate.json'
@@ -25,6 +28,9 @@ on:
     paths:
       - 'research/geomorph/**'
       - 'neoforge/src/main/java/org/realscale/neoforge/GeoMorph*.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphVerticalFillMixin.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/ExperimentalVanillaMixinPlugin.java'
+      - 'neoforge/src/main/resources/realscale.experimental.mixins.json'
       - 'neoforge/src/test/java/org/realscale/neoforge/GeoMorph*.java'
       - 'neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json'
       - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate.json'
@@ -42,7 +48,7 @@ permissions:
 jobs:
   contract:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -94,15 +100,34 @@ jobs:
           rcon.password=realscale_ci_probe_only
           PROPERTIES
           done
-      - name: Generate and save a real distant GeoMorph chunk
+      - name: Baseline full-height GeoMorph route
         working-directory: neoforge
         env:
           JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true"
-          REALSCALE_JFR_DIAGNOSTIC: "1"
-        run: python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant
+        run: |
+          python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant_route
+          mkdir -p build/geomorph-baseline
+          cp build/rcon_distant_route_timing.json build/geomorph-baseline/timing.json
+          cp build/rcon_distant_route_server.log build/geomorph-baseline/server.log
+          mv run build/geomorph-baseline/run
+          for dir in run run/server run/gametestserver; do
+            mkdir -p "$dir"
+            cp "build/geomorph-baseline/$dir/eula.txt" "$dir/eula.txt"
+            cp "build/geomorph-baseline/$dir/server.properties" "$dir/server.properties"
+          done
+      - name: Generate and save adaptive GeoMorph route
+        working-directory: neoforge
+        env:
+          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true -Drealscale.experimental.geomorph.verticalFill=true"
+        run: python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant_route
       - name: Require actual GeoMorph density execution in the server
         working-directory: neoforge
-        run: grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_server.log
+        run: |
+          grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_route_server.log
+          grep -q "REALSCALE_GEOMORPH_VERTICAL_SKIP" build/rcon_distant_route_server.log
+      - name: Require persisted blocks, biomes, heightmaps and structures to match baseline
+        working-directory: neoforge
+        run: python3 ../qa/neoforge/compare_beardifier_saved_regions.py build/geomorph-baseline .
       - name: Summarize optional GeoMorph CPU samples
         if: success() && hashFiles('neoforge/build/realscale_worldgen_cpu.jfr') != ''
         working-directory: neoforge
@@ -116,7 +141,10 @@ jobs:
         with:
           name: GeoMorph-72-Preview-Server-Evidence
           path: |
-            neoforge/build/rcon_distant_server.log
+            neoforge/build/rcon_distant_route_server.log
+            neoforge/build/rcon_distant_route_timing.json
+            neoforge/build/geomorph-baseline/timing.json
+            neoforge/build/geomorph-baseline/server.log
             neoforge/build/realscale_worldgen_cpu.jfr
             neoforge/build/realscale_geomorph_jfr_report.json
             neoforge/run/**/geomorph-preview-smoke/level.dat

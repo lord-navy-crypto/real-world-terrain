@@ -5,7 +5,8 @@
   "package": "org.realscale.neoforge.mixin",
   "plugin": "org.realscale.neoforge.mixin.ExperimentalVanillaMixinPlugin",
   "mixins": [
-    "BeardifierYHeightCullMixin"
+    "BeardifierYHeightCullMixin",
+    "GeoMorphVerticalFillMixin"
   ],
   "injectors": {
     "defaultRequire": 1

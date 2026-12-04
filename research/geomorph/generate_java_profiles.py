@@ -26,13 +26,13 @@ def validate_dimension_contract(data):
         raise ValueError("GeoMorph Y bounds do not match the selected noise settings")
     if noise["sea_level"]!=scale["sea_y"]:
         raise ValueError("GeoMorph sea-level datum does not match noise settings")
-    # Minecraft cell spacing is 4 << size; size=1 therefore samples every 8 blocks
+    # Minecraft cell spacing is 4 * size; size=1 therefore uses 4-block cells
     # horizontally and vertically, then interpolates. This preserves 1:1 scale,
     # but does not claim one-meter procedural sampling resolution.
-    if noise["noise"]["size_horizontal"]<0 or noise["noise"]["size_vertical"]<0:
-        raise ValueError("negative Minecraft density cell size")
-    horizontal_spacing=4 << noise["noise"]["size_horizontal"]
-    vertical_spacing=4 << noise["noise"]["size_vertical"]
+    if noise["noise"]["size_horizontal"]<=0 or noise["noise"]["size_vertical"]<=0:
+        raise ValueError("nonpositive Minecraft density cell size")
+    horizontal_spacing=4 * noise["noise"]["size_horizontal"]
+    vertical_spacing=4 * noise["noise"]["size_vertical"]
     if horizontal_spacing!=vertical_spacing:
         raise ValueError("anisotropic density sampling is not allowed by the current metric contract")
     metric_source=(ROOT/"neoforge/src/main/java/org/realscale/neoforge/GeoMorphMetric.java").read_text(encoding="utf-8")
@@ -46,8 +46,8 @@ def validate_dimension_contract(data):
             raise ValueError("Java "+name+" does not match the GeoMorph catalog scale")
     if java_constant("DENSITY_SAMPLE_SPACING_BLOCKS")!=horizontal_spacing:
         raise ValueError("Java density sample spacing does not match Minecraft noise settings")
-    if java_constant("MIN_RESOLVABLE_WAVELENGTH_SAMPLES")<3:
-        raise ValueError("micro-relief wavelength must meet the Nyquist minimum")
+    if java_constant("MIN_RESOLVABLE_WAVELENGTH_SAMPLES")*horizontal_spacing<24:
+        raise ValueError("preserve the 24m micro-relief wavelength floor for existing preview worlds")
     if dimension["coordinate_scale"]!=1.0:
         raise ValueError("dimension coordinate_scale must preserve horizontal 1:1 meters")
     if noise["noise"]["height"]%16!=0:
