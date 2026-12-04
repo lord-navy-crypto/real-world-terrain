@@ -124,9 +124,10 @@ def validate_dimension_contract(data):
     if (preview_overworld["type"]!=overworld["type"]
             or preview_overworld["generator"]["settings"]!=preview_id):
         raise ValueError("GeoMorph preview world preset must use the existing dimension type and its isolated noise settings")
-    extended=json.loads((ROOT/"neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/extended.json").read_text(encoding="utf-8"))
-    if preview_id not in extended.get("values",[]):
-        raise ValueError("GeoMorph preview must remain opt-in under Extended World Types")
+    for tag_name in ("normal","extended"):
+        menu=json.loads((ROOT/"neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset"/(tag_name+".json")).read_text(encoding="utf-8"))
+        if preview_id in menu.get("values",[]):
+            raise ValueError("GeoMorph preview must remain hidden from the public "+tag_name+" world menu")
 
 def render(data):
     if data.get("schema")!="realscale:geomorph_catalog/v4":

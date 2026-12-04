@@ -14,7 +14,6 @@ on:
       - 'neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate_geomorph_preview/**'
       - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate_geomorph_preview.json'
       - 'neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate_geomorph_preview.json'
-      - 'neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/extended.json'
       - 'qa/neoforge/rcon_worldgen_smoke.py'
       - 'neoforge/build.gradle'
       - '.github/workflows/geomorph-research.yml'

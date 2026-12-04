@@ -64,6 +64,11 @@ class RealScaleBrandingAndSaveCompatibility(unittest.TestCase):
             self.assertEqual(len(set(tag["values"])), 1)
             self.assertNotIn("realscale:usgs_big_sur", tag["values"])
 
+    def test_geomorph_preview_is_packaged_but_hidden_from_both_world_menus(self):
+        self.assertTrue((WORLD / "georeal_ultimate_geomorph_preview.json").is_file())
+        for menu in ("normal.json", "extended.json"):
+            self.assertNotIn("realscale:georeal_ultimate_geomorph_preview", read(TAG_ROOT / menu)["values"])
+
     def test_natural_baseline_and_six_fitted_presets_remain_packaged_but_hidden(self):
         names = ("natural_three_realms", "alpine_three_realms", "canyon_three_realms",
                  "glacial_three_realms", "volcanic_three_realms", "karst_three_realms",
