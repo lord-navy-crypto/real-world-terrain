@@ -239,7 +239,7 @@ public final class GeoMorphMetric {
         if(needsRadial){
             radial=(p.group==6||p.group==7||p.group==9||p.group==11)
                     ?cellularRadius(a.seed+19,q,r)
-                    :Math.hypot(q-Math.floor(q)-.5,r-Math.floor(r)-.5)*2;
+                    :unitCellRadius(q,r);
             mound=Math.max(0,1-radial);
         }
         double f=switch(p.group){
@@ -346,6 +346,11 @@ public final class GeoMorphMetric {
         // compressing vertical relief.
         double micro=noise(a.seed+17,x/a.microWavelengthMeters,z/a.microWavelengthMeters);
         return amp*(clamp(f,-1,1)+1.0)+a.microAmplitudeMeters*micro;
+    }
+    /** Bounded unit-cell radial coordinate; components are each in [-0.5,0.5]. */
+    private static double unitCellRadius(double q,double r){
+        double dx=q-Math.floor(q)-.5,dz=r-Math.floor(r)-.5;
+        return 2.0*Math.sqrt(dx*dx+dz*dz);
     }
     /** Jittered 3x3 cellular distance for volcanic cones, karst towers,
      * desert residual hills and periglacial mounds. Nearest-site search keeps

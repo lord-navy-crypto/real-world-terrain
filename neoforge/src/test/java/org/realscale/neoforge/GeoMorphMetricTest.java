@@ -100,7 +100,7 @@ final class GeoMorphMetricTest {
                             assertTrue(Double.isFinite(h));
                             assertTrue(h>=GeoMorphMetric.MIN_Y&&h<=GeoMorphMetric.MAX_Y,"height="+h+" context="+c);
                         }
-        assertTrue(engine.cachedAnchors()<=GeoMorphMetric.CACHE_LIMIT);
+        assertTrue(engine.cachedAnchors()<=engine.anchorCacheCapacity());
     }
     @Test void sharedCellEdgesHaveNoHeightJump(){
         var engine=new GeoMorphMetric.Engine(1234,environment());
@@ -115,7 +115,7 @@ final class GeoMorphMetricTest {
         for(int z=-25000;z<=25000;z+=997)for(int x=-25000;x<=25000;x+=991){
             double h=a.height(x,z,env.at(x,z));assertTrue(h>=-64&&h<=2031);
         }
-        assertTrue(a.cachedAnchors()<=256);
+        assertTrue(a.cachedAnchors()<=a.anchorCacheCapacity());
         for(int x=30000;x>=-30000;x-=431)assertEquals(a.offset(x,-123),b.offset(x,-123),0);
     }
     @Test void concurrentCacheCollisionsRemainDeterministic() throws Exception {
@@ -128,7 +128,7 @@ final class GeoMorphMetricTest {
             })).toList();
             for(var f:futures)f.get();
         }finally{pool.shutdownNow();}
-        assertTrue(shared.cachedAnchors()<=GeoMorphMetric.CACHE_LIMIT);
+        assertTrue(shared.cachedAnchors()<=shared.anchorCacheCapacity());
     }
     @Test void cellularLandformCentersAreIrregularAndContinuous(){
         double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
