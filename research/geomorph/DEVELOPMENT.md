@@ -10,3 +10,11 @@ Code-only development batch. The 72-entry v4 research catalog remains the source
 - Performance limits and 1:1 coordinate contract are design targets; actual generated terrain and performance must be checked separately. The current noise lattice is 4m noise cells (size=1 means 4 * 1); the linear final density need not be interpolated. Runtime micro-relief remains floored at 24m (six cells per wavelength) to prevent aliasing. The conservative prototype height envelope includes the 1.2 amplitude jitter: -55m to 1807m. Unit test source is included, not executed as part of this code-only task.
 
 Deferred validation: compile, registry boot, multi-seed saved world, metric height/slope comparisons, boundary checks, same-machine p95 generation/memory benchmarks, hydrology reconciliation, actual 1m DEM acquisition and calibration.
+
+## Terrain signature measurement update
+
+The current offline measurement schema is `realscale:geomorph_sample/v2` and records `metric_version=multiscale_tpi_curvature_relief_tri_v1`. The evidence aggregator emits `realscale:geomorph_evidence/v3`.
+
+Metric radii are expressed in meters and converted to the projected DEM grid. Unsupported scales are omitted rather than upsampled. The pipeline keeps native source resolution and source hashes in every sample, and it refuses to combine DTM and DSM evidence or different metric versions in one profile.
+
+Before a sample can be considered for sea-relative terrain fitting, its vertical datum must be normalized to mean sea level with a documented conversion. An integer offset without provenance is not sufficient.
