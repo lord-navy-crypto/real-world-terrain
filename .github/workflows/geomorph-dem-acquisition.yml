@@ -1,0 +1,84 @@
+name: GeoMorph GLO-90 macro DEM acquisition
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/geomorph-dem-acquisition.yml'
+      - 'research/geomorph/acquire_copdem_target.py'
+  workflow_dispatch:
+    inputs:
+      split:
+        description: Dataset split to record for the acquired sample set
+        type: choice
+        required: true
+        default: train
+        options:
+          - train
+          - holdout
+
+permissions:
+  contents: read
+
+concurrency:
+  group: geomorph-dem-acquisition-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  acquire-macro-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - target: everest_himalaya
+            profile: sharp_alpine_ridges
+          - target: grand_canyon
+            profile: incised_canyon
+          - target: yosemite_glacial_valley
+            profile: u_valley
+          - target: hawaii_volcanic
+            profile: shield_volcano
+          - target: guilin_karst
+            profile: tower_karst
+          - target: namib_dunes
+            profile: linear_dunes
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: research/v1.1/requirements.txt
+      - name: Install DEM measurement dependencies
+        run: python3 -m pip install -r research/v1.1/requirements.txt
+      - name: Acquire, crop and project the declared GLO-90 DSM tile
+        env:
+          TARGET: \${{ matrix.target }}
+          PROFILE: \${{ matrix.profile }}
+          SPLIT: \${{ inputs.split || 'train' }}
+        run: |
+          python3 research/geomorph/acquire_copdem_target.py \
+            --target "$TARGET" \
+            --profile "$PROFILE" \
+            --split "$SPLIT" \
+            --out-dir build/geomorph/dem
+      - name: Measure the projected macro-morphology signature
+        env:
+          TARGET: \${{ matrix.target }}
+          PROFILE: \${{ matrix.profile }}
+        run: |
+          python3 research/geomorph/measure_dem.py \
+            --profile "$PROFILE" \
+            --dem "build/geomorph/dem/samples/$TARGET/\${TARGET}_glo90_utm.tif" \
+            --metadata "build/geomorph/dem/samples/$TARGET/\${TARGET}_glo90.metadata.json" \
+            --out "build/geomorph/dem/samples/$TARGET/\${TARGET}_glo90.metrics.json"
+      - name: Preserve source provenance, projected samples and metric evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeoMorph-GLO90-\${{ matrix.target }}
+          path: build/geomorph/dem/
+          if-no-files-found: warn
