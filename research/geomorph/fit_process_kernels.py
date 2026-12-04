@@ -15,7 +15,7 @@ from scipy.optimize import least_squares
 from process_kernels import fluvial_valley_surface, glacial_u_valley_surface
 
 
-SUPPORTED_PROFILES = {"fluvial_v_valley", "u_valley"}
+SUPPORTED_PROFILES = {"v_valley", "fluvial_v_valley", "u_valley"}
 
 
 def fit_process_kernel(
