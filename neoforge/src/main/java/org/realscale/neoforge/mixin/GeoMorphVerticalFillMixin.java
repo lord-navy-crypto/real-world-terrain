@@ -106,8 +106,14 @@ public abstract class GeoMorphVerticalFillMixin {
                         (config.seaLevel()-minY)/128.0,
                         (config.seaLevel()-(GeoMorphMetric.MAX_Y+1))/128.0));
         var raw=config.noiseRouter();
-        if(!expected.equals(realscale$unwrap(raw.finalDensity())))
-            return realscale$reject(count,chunk,"router_final_density_mismatch");
+        DensityFunction rawFinal=raw.finalDensity();
+        DensityFunction actualFinal=realscale$unwrap(rawFinal);
+        if(!expected.equals(actualFinal))
+            return realscale$reject(count,chunk,"router_final_density_mismatch rawClass="
+                    +rawFinal.getClass().getName()+" raw="+rawFinal
+                    +" actualClass="+actualFinal.getClass().getName()+" actual="+actualFinal
+                    +" expectedClass="+expected.getClass().getName()+" expected="+expected
+                    +" registryTerrain="+realscale$unwrap(terrain.get().value()));
         if(!expected.equals(realscale$unwrap(terrain.get().value())))
             return realscale$reject(count,chunk,"registry_terrain_density_mismatch");
         if(!(realscale$unwrap(raw.initialDensityWithoutJaggedness()) instanceof GeoMorphPreliminaryDensity preliminary))
