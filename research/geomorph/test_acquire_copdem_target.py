@@ -18,7 +18,7 @@ class CopernicusAcquisitionTests(unittest.TestCase):
         self.assertEqual(tile_name("N27_00_E086_00"), name)
         self.assertEqual(
             tile_url("N27_00_E086_00"),
-            "https://copernicus-dem-90m.s3.eu-central-1.amazonaws.com/"
+            "https://copernicus-dem-90m.s3.amazonaws.com/"
             + name + "/" + name + ".tif",
         )
 
