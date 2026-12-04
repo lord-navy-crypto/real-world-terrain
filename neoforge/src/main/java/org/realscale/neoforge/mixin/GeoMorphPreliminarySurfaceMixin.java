@@ -21,8 +21,11 @@ public abstract class GeoMorphPreliminarySurfaceMixin {
     @Shadow @Final private DensityFunction initialDensityNoJaggedness;
     @Shadow @Final private NoiseSettings noiseSettings;
     @Unique private static final AtomicInteger REALSCALE$SCAN_REPORTS=new AtomicInteger();
+    @Unique private static final boolean REALSCALE$ANALYTIC_ENABLED=
+            !Boolean.getBoolean("realscale.experimental.geomorph.disableAnalyticSurface");
     @Inject(method="computePreliminarySurfaceLevel",at=@At("HEAD"),cancellable=true,remap=false)
     private void realscale$analyticSurface(long packed,CallbackInfoReturnable<Integer> cir){
+        if(!REALSCALE$ANALYTIC_ENABLED)return;
         if(!(GeoMorphPreliminaryDensity.unwrap(initialDensityNoJaggedness)
                 instanceof GeoMorphPreliminaryDensity linear))return;
         int result=linear.trySurface(ColumnPos.getX(packed),ColumnPos.getZ(packed),

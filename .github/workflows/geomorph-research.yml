@@ -124,7 +124,8 @@ jobs:
         env:
           # Vertical-only parity ablation: solid/air cell skipping stays off until its Aquifer state is independently proven safe.
           # Second-seed vertical-only parity isolation; solid-cell fast path is disabled.
-          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true -Drealscale.experimental.geomorph.verticalFill=true -Drealscale.experimental.geomorph.trace=true"
+          # Disable analytic preliminary-surface shortcut to isolate vertical-fill parity.
+          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true -Drealscale.experimental.geomorph.verticalFill=true -Drealscale.experimental.geomorph.trace=true -Drealscale.experimental.geomorph.disableAnalyticSurface=true"
         run: python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant_route
       - name: Require actual GeoMorph density execution in the server
         working-directory: neoforge
