@@ -35,10 +35,57 @@ class CaveExplorationPresetContracts(unittest.TestCase):
                          "realscale:tva_cave_exploration")
         self.assertEqual(natural["dimensions"]["minecraft:overworld"]["generator"]["settings"],
                          "realscale:tva_natural_smoothed")
+        # Cave Exploration remains terrain/cave focused. Its biome source
+        # delegates to vanilla multi-noise instead of injecting RealScale's
+        # ecological or cave-habitat biome families.
+        source=world["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]
+        self.assertEqual(source["type"],"realscale:sky_ocean")
+        self.assertEqual(source["source"]["type"],"realscale:geo_wonders_opt_in")
+        self.assertEqual(source["source"]["source"],{
+            "preset":"minecraft:overworld","type":"minecraft:multi_noise"
+        })
+        self.assertNotIn("natural_ecotones",json.dumps(source))
+        self.assertNotIn("cave_depth_habitats",json.dumps(source))
         normal=json.loads((ROOT/"neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/normal.json").read_text())
         extended=json.loads((ROOT/"neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/extended.json").read_text())
         self.assertNotIn("realscale:cave_exploration_three_realms",normal["values"])
         self.assertNotIn("realscale:cave_exploration_three_realms",extended["values"])
+
+
+    def test_bedded_cave_density_is_opt_in_and_does_not_change_public_natural(self):
+        preview=json.loads((D/"noise_settings/tva_cave_exploration.json").read_text())
+        small=preview["noise_router"]["final_density"]["small_caves"]
+        self.assertEqual(small["type"],"realscale:strata")
+        self.assertEqual(small["base"],"realscale:realism_max/cave_core")
+        self.assertEqual(small["strength"],0.03)
+        self.assertEqual(small["period"],96)
+        self.assertEqual(small["warp"]["type"],"minecraft:cache_2d")
+        self.assertEqual(small["warp"]["argument"],{
+            "type":"minecraft:noise","noise":"minecraft:erosion",
+            "xz_scale":0.008,"y_scale":0
+        })
+
+        # The public and legacy Natural Automate settings retain their
+        # original cave-core signal bit-for-bit; this is only an experiment.
+        for name in ("natural_automate.json","natural_automate_v2.json"):
+            data=json.loads((D/"noise_settings"/name).read_text())
+            with self.subTest(settings=name):
+                self.assertEqual(
+                    data["noise_router"]["final_density"]["small_caves"],
+                    "realscale:realism_max/cave_core"
+                )
+
+        registration=(J/"RealScaleMod.java").read_text()
+        strata=(J/"StrataDensity.java").read_text()
+        math=(J/"GeoMath.java").read_text()
+        self.assertIn(
+            'fromNamespaceAndPath("realscale", "strata"), StrataDensity.MAP_CODEC',
+            registration
+        )
+        self.assertIn("GeoMath.strata(",strata)
+        self.assertIn("Math.sin(2.0*Math.PI*(y+warpOffset)/period)",math)
+        self.assertIn("Codec.doubleRange(0.0,0.06)",strata)
+        self.assertIn("Codec.intRange(24,128)",strata)
 
     def test_legacy_codec_defaults_off_and_extra_caves_have_safe_bounds(self):
         codec=(J/"GrandOverworldCaverns.java").read_text()
