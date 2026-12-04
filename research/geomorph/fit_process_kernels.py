@@ -131,7 +131,7 @@ def fit_process_kernel(
         "profile_id": profile_id,
         "status": "candidate_fit_not_validated",
         "fit_scope": "single training raster; no holdout evidence or runtime certification",
-        "kernel": "fluvial_valley_surface" if profile_id == "fluvial_v_valley" else "glacial_u_valley_surface",
+        "kernel": "fluvial_valley_surface" if profile_id in {"v_valley", "fluvial_v_valley"} else "glacial_u_valley_surface",
         "axis_azimuth_rad_fixed": float(axis_azimuth_rad),
         "meander_wavelength_m_fixed": float(meander_wavelength_m) if profile_id == "fluvial_v_valley" else None,
         "native_spacing_m": [float(dx_m), float(dz_m)],
