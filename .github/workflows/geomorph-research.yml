@@ -122,7 +122,7 @@ jobs:
       - name: Generate and save adaptive GeoMorph route
         working-directory: neoforge
         env:
-          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true -Drealscale.experimental.geomorph.verticalFill=true -Drealscale.experimental.geomorph.solidCells=true"
+          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true -Drealscale.experimental.geomorph.verticalFill=true -Drealscale.experimental.geomorph.solidCells=true -Drealscale.experimental.geomorph.airCells=true"
         run: python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant_route
       - name: Require actual GeoMorph density execution in the server
         working-directory: neoforge

@@ -26,7 +26,7 @@ public final class GeoMorphSolidCells {
     }
     public boolean solid(int cellX,int cellY,int cellZ){
         if(!valid||observed!=256||cellX<0||cellZ<0||cellX>=cells||cellZ>=cells||cellY<0)return false;
-        double top=minY+(long)(cellY+1)*verticalStep-1;
+        double top=minY+(cellY+1L)*verticalStep-1;
         return top<=floors[cellZ*cells+cellX]-2.0;
     }
 }
