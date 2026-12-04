@@ -184,15 +184,15 @@ public abstract class GeoMorphVerticalFillMixin {
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;updateForY(ID)V"),remap=false)
     private void realscale$y(NoiseChunk noise,int y,double delta){
-        noise.updateForY(y,delta);
+        if(!REALSCALE$SOLID||!REALSCALE$WORK.get().isFast())noise.updateForY(y,delta);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;updateForX(ID)V"),remap=false)
     private void realscale$x(NoiseChunk noise,int x,double delta){
-        noise.updateForX(x,delta);
+        if(!REALSCALE$SOLID||!REALSCALE$WORK.get().isFast())noise.updateForX(x,delta);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;updateForZ(ID)V"),remap=false)
     private void realscale$z(NoiseChunk noise,int z,double delta){
-        noise.updateForZ(z,delta);
+        if(!REALSCALE$SOLID||!REALSCALE$WORK.get().isFast())noise.updateForZ(z,delta);
     }
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;getInterpolatedState()Lnet/minecraft/world/level/block/state/BlockState;"),remap=false)
     private BlockState realscale$material(NoiseChunk noise){
