@@ -134,6 +134,46 @@ final class ClipmapSurfacePaletteTest {
     }
 
     @Test
+    void cameraAltitudeSelectsStablePaletteLodBands() {
+        assertEquals(0, ClipmapSurfacePalette.cameraAltitudeBand(600.0, 63.0));
+        assertEquals(1, ClipmapSurfacePalette.cameraAltitudeBand(1500.0, 63.0));
+        assertEquals(2, ClipmapSurfacePalette.cameraAltitudeBand(3000.0, 63.0));
+        assertEquals(3, ClipmapSurfacePalette.cameraAltitudeBand(5000.0, 63.0));
+    }
+
+    @Test
+    void highAltitudePaletteSuppressesFineWorldNoiseWithoutChangingLowAltitudePalette() {
+        int lowOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 4, 0);
+        int lowOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                128L, 128L, 4, 0);
+        int highOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 4, 2);
+        int highOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                128L, 128L, 4, 2);
+
+        assertTrue(maxChannelDelta(highOrigin, highOffset)
+                        < maxChannelDelta(lowOrigin, lowOffset),
+                "high-altitude views must attenuate regional/local material mottling");
+        assertEquals(lowOrigin, ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 4, 0),
+                "the low-altitude palette must remain deterministic");
+    }
+
+    @Test
+    void rejectsInvalidCameraAltitudeBands() {
+        assertThrows(IllegalArgumentException.class, () ->
+                ClipmapSurfacePalette.terrainColorAt(
+                        100.0f, 1.0f, 63.0f, false,
+                        ClipmapBiomeMaterial.GRASSLAND, 0L, 0L, 4, 4));
+    }
+
+    @Test
     void rejectsNonPositivePaletteSampleSpacing() {
         assertThrows(IllegalArgumentException.class, () ->
                 ClipmapSurfacePalette.terrainColorAt(
@@ -145,6 +185,14 @@ final class ClipmapSurfacePaletteTest {
     void rejectsNonFinitePaletteInputs() {
         assertThrows(IllegalArgumentException.class, () ->
                 ClipmapSurfacePalette.colorAt(Float.NaN, 1.0f, 63.0f, false));
+    }
+
+    private static int maxChannelDelta(int first, int second) {
+        return Math.max(
+                Math.abs(((first >>> 16) & 0xFF) - ((second >>> 16) & 0xFF)),
+                Math.max(
+                        Math.abs(((first >>> 8) & 0xFF) - ((second >>> 8) & 0xFF)),
+                        Math.abs((first & 0xFF) - (second & 0xFF))));
     }
 
     private static void assertChannelDeltaAtMost(int first, int second, int maximum) {
