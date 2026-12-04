@@ -162,17 +162,21 @@ final class GeoMorphMetricTest {
     }
     @Test void workerLocalAnchorMemoIsExactAndCollisionOnlyEvicts(){
         var memo=new GeoMorphAnchorMemo(4);
-        var p=GeoMorphProfile.FOLD_MOUNTAINS;
-        var a=new GeoMorphMetric.Anchor(p,1,0,100,1800,2,24,11);
+        var a=new GeoMorphMetric.Anchor(GeoMorphProfile.FOLD_MOUNTAINS,1,0,100,1800,2,24,11);
         var b=new GeoMorphMetric.Anchor(GeoMorphProfile.FJORD,0,1,200,900,3,30,12);
         assertNull(memo.get(1,2));
         memo.put(1,2,a);assertSame(a,memo.get(1,2));
-        int x=1,z=2;
-        long k=((long)x<<32)|(z&0xffffffffL);
-        long h=k;h^=h>>>33;h*=0xff51afd7ed558ccdL;h^=h>>>33;h*=0xc4ceb9fe1a85ec53L;h^=h>>>33;
-        int slot=(int)h&3;
-        int cx=slot,cz=slot;
-        while(cx==x&&cz==z){cx+=4;cz+=8;}
+        long key=((long)1<<32)|2L;
+        long h=key;h^=h>>>33;h*=0xff51afd7ed558ccdL;
+        h^=h>>>33;h*=0xc4ceb9fe1a85ec53L;h^=h>>>33;
+        int target=(int)h&3,cx=0,cz=0;boolean found=false;
+        for(int i=0;i<10000;i++){
+            long candidate=((long)i<<32)|((-i)&0xffffffffL);
+            long q=candidate;q^=q>>>33;q*=0xff51afd7ed558ccdL;
+            q^=q>>>33;q*=0xc4ceb9fe1a85ec53L;q^=q>>>33;
+            if(((int)q&3)==target&&(i!=1||-i!=2)){cx=i;cz=-i;found=true;break;}
+        }
+        assertTrue(found);
         memo.put(cx,cz,b);
         assertSame(b,memo.get(cx,cz));
         assertNull(memo.get(1,2));
