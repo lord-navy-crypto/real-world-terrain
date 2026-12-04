@@ -154,6 +154,12 @@ final class GeoMorphMetricTest {
         }
         assertTrue(max-min>.1);assertTrue(changed);
     }
+    @Test void anchorCacheCapacityFollowsTheActiveMemoryProfile(){
+        var engine=new GeoMorphMetric.Engine(1,environment());
+        assertEquals(RealScalePerformanceProfile.cacheSlots("geomorph_anchor",GeoMorphMetric.CACHE_LIMIT),engine.anchorCacheCapacity());
+        assertTrue(engine.anchorCacheCapacity()>=16);
+        assertTrue((engine.anchorCacheCapacity()&(engine.anchorCacheCapacity()-1))==0);
+    }
     @Test void oceanColumnsBypassAllMorphologyAnchors(){
         var engine=new GeoMorphMetric.Engine(1,(x,z)->{throw new AssertionError("ocean must not sample regional anchors");});
         var ocean=new GeoMorphMetric.Context(-1,0,0,0,0);

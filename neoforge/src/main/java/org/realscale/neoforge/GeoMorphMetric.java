@@ -12,7 +12,7 @@ public final class GeoMorphMetric {
     public static final int MIN_RESOLVABLE_WAVELENGTH_SAMPLES=3;
     public static final double MIN_RESOLVABLE_WAVELENGTH_METERS=MIN_RESOLVABLE_WAVELENGTH_SAMPLES*DENSITY_SAMPLE_SPACING_BLOCKS;
     public static final int MAX_ACTIVE=3, CACHE_LIMIT=256;
-    private static final int CACHE_WAYS=4, CACHE_BUCKETS=CACHE_LIMIT/CACHE_WAYS;
+    private static final int CACHE_WAYS=4;
     private static final GeoMorphProfile[] PROFILES=GeoMorphProfile.values();
 
     private static final double TAU=2*Math.PI;
@@ -59,16 +59,21 @@ public final class GeoMorphMetric {
         private final Environment environment;
         // Fixed-size four-way set-associative cache. Atomic slots remove the global
         // synchronized LRU bottleneck; collisions only trigger recomputation.
-        private final AtomicReferenceArray<CachedAnchor> anchors=new AtomicReferenceArray<>(CACHE_LIMIT);
+        private final AtomicReferenceArray<CachedAnchor> anchors;
+        private final int cacheBucketMask;
         private final AtomicInteger occupied=new AtomicInteger();
         public Engine(long seed,Environment environment) {
             this.seed=seed;this.environment=java.util.Objects.requireNonNull(environment);
+            int slots=RealScalePerformanceProfile.cacheSlots("geomorph_anchor",CACHE_LIMIT);
+            this.anchors=new AtomicReferenceArray<>(slots);
+            this.cacheBucketMask=(slots/CACHE_WAYS)-1;
         }
         public int cachedAnchors(){return occupied.get();}
+        int anchorCacheCapacity(){return anchors.length();}
         private Anchor anchor(int ax,int az) {
             long h=mix(seed ^ mix(ax*0x9e3779b97f4a7c15L) ^ mix(az*0xc2b2ae3d27d4eb4fL));
             long regionHash=mix(((long)ax<<32)^(az&0xffffffffL));
-            int bucket=(int)(regionHash&(CACHE_BUCKETS-1))*CACHE_WAYS;
+            int bucket=(int)(regionHash&cacheBucketMask)*CACHE_WAYS;
             int victim=(int)(mix(h+29)&(CACHE_WAYS-1));
             Anchor candidate=null;
             CachedAnchor replacement=null;
