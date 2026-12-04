@@ -135,10 +135,10 @@ final class ClipmapSurfacePaletteTest {
 
     @Test
     void cameraAltitudeSelectsStablePaletteLodBands() {
-        assertEquals(0, ClipmapSurfacePalette.cameraAltitudeBand(600.0, 63.0));
-        assertEquals(1, ClipmapSurfacePalette.cameraAltitudeBand(1500.0, 63.0));
-        assertEquals(2, ClipmapSurfacePalette.cameraAltitudeBand(3000.0, 63.0));
-        assertEquals(3, ClipmapSurfacePalette.cameraAltitudeBand(5000.0, 63.0));
+        assertEquals(0, ClipmapSurfacePalette.cameraAltitudeBand(300.0, 63.0));
+        assertEquals(5, ClipmapSurfacePalette.cameraAltitudeBand(1500.0, 63.0));
+        assertEquals(11, ClipmapSurfacePalette.cameraAltitudeBand(3000.0, 63.0));
+        assertEquals(16, ClipmapSurfacePalette.cameraAltitudeBand(5000.0, 63.0));
     }
 
     @Test
@@ -151,10 +151,10 @@ final class ClipmapSurfacePaletteTest {
                 128L, 128L, 4, 0);
         int highOrigin = ClipmapSurfacePalette.terrainColorAt(
                 100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
-                0L, 0L, 4, 2);
+                0L, 0L, 4, 11);
         int highOffset = ClipmapSurfacePalette.terrainColorAt(
                 100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
-                128L, 128L, 4, 2);
+                128L, 128L, 4, 11);
 
         assertTrue(maxChannelDelta(highOrigin, highOffset)
                         < maxChannelDelta(lowOrigin, lowOffset),
@@ -170,7 +170,7 @@ final class ClipmapSurfacePaletteTest {
         assertThrows(IllegalArgumentException.class, () ->
                 ClipmapSurfacePalette.terrainColorAt(
                         100.0f, 1.0f, 63.0f, false,
-                        ClipmapBiomeMaterial.GRASSLAND, 0L, 0L, 4, 4));
+                        ClipmapBiomeMaterial.GRASSLAND, 0L, 0L, 4, 17));
     }
 
     @Test
