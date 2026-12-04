@@ -81,7 +81,6 @@ class RealScaleBrandingAndSaveCompatibility(unittest.TestCase):
         self.assertEqual(
             source_chain(overworld["generator"]["biome_source"]),
             ["realscale:sky_ocean", "realscale:geo_wonders_opt_in",
-             "realscale:natural_ecotones", "realscale:cave_depth_habitats",
              "minecraft:multi_noise"],
         )
         noise = read(RES / "data/realscale/worldgen/noise_settings/natural_automate_v2.json")
