@@ -51,6 +51,23 @@ def start_worldgen_jfr(pid):
           result.stdout.strip(),flush=True)
 
 
+def ensure_worldgen_jfr_on_active_pid(previous_pid=None):
+    """Re-detect the server JVM after RCON is ready, not just Gradle startup.
+
+    Gradle may launch the actual game JVM after an earlier matching launcher
+    process. If the startup PID has exited, attaching JFR to it later fails
+    even though the dedicated server is still serving RCON requests.
+    """
+    active_pid=find_game_jvm_pid()
+    if active_pid is None:
+        return previous_pid
+    if active_pid != previous_pid:
+        print("REALSCALE_JFR_PID_REFRESHED:",previous_pid,"->",active_pid,
+              flush=True)
+        start_worldgen_jfr(active_pid)
+    return active_pid
+
+
 def dump_worldgen_jfr(root,pid):
     recording=root/"build"/"realscale_worldgen_cpu.jfr"
     recording.parent.mkdir(parents=True,exist_ok=True)
@@ -295,11 +312,10 @@ def main(root,expected_preset,profile):
                 time.sleep(1)
 
         if rcon is None:raise RuntimeError("Cannot authenticate to enabled RCON")
-        if diagnostic_jfr and jfr_pid is None:
-            jfr_pid=find_game_jvm_pid()
+        if diagnostic_jfr:
+            jfr_pid=ensure_worldgen_jfr_on_active_pid(jfr_pid)
             if jfr_pid is None:
                 raise RuntimeError("JFR profile could not identify exactly one active game server")
-            start_worldgen_jfr(jfr_pid)
         try:
             if profile=="usgs":
                 # Previous QA requested 25 + 9*9 chunks at once in a
