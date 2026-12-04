@@ -92,9 +92,32 @@ class RealCaveBiomeTests(unittest.TestCase):
             p=load(presets/(legacy+".json"))
             self.assertNotIn("cave_depth_habitats",json.dumps(p))
 
-        # New canonical presets compose the cave layer with the shared wonder/ecotone stack.
-        for canonical in ("natural_automate_three_realms","natural_three_realms",
-                          "alpine_three_realms","canyon_three_realms",
+        # The public Natural Automate preset is terrain-first. It preserves
+        # the underlying multi-noise source and only keeps the optional sky
+        # island / GeoWonders terrain decorators; ecology biomes are not injected.
+        public=load(presets/"natural_automate_three_realms.json")
+        public_source=public["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]
+        self.assertEqual(public_source["type"],"realscale:sky_ocean")
+        wonders=public_source["source"]
+        self.assertEqual(wonders["type"],"realscale:geo_wonders_opt_in")
+        self.assertEqual(wonders["source"],{
+            "preset":"minecraft:overworld","type":"minecraft:multi_noise"
+        })
+        self.assertNotIn("natural_ecotones",json.dumps(public))
+        self.assertNotIn("cave_depth_habitats",json.dumps(public))
+
+        # The hidden Natural baseline remains available as an explicit
+        # ecotone diagnostic preset; it is not in the public world menu.
+        hidden_natural=load(presets/"natural_three_realms.json")
+        hidden_source=hidden_natural["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]
+        self.assertEqual(hidden_source["type"],"realscale:sky_ocean")
+        self.assertEqual(hidden_source["source"]["type"],"realscale:natural_ecotones")
+        self.assertEqual(hidden_source["source"]["source"],{
+            "preset":"minecraft:overworld","type":"minecraft:multi_noise"
+        })
+
+        # Fitted legacy profiles keep their explicit, opt-in ecology/cave stack.
+        for canonical in ("alpine_three_realms","canyon_three_realms",
                           "glacial_three_realms","volcanic_three_realms",
                           "karst_three_realms","dune_three_realms"):
             p=load(presets/(canonical+".json"))
