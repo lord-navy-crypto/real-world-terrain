@@ -12,6 +12,24 @@ neoForge {
         client {
             client()
         }
+        // Dedicated client smoke run: keep quick-play args inside ModDevGradle's
+        // generated program-argument file and isolate its game directory.
+        irisClipmapSmoke {
+            client()
+            gameDirectory = project.file('run/iris-clipmap-client')
+            // Allows controlled render A/B runs without changing production defaults.
+            systemProperty 'realscale.experimental.geometryclipmap.irisShadowPass',
+                    project.findProperty('realscaleIrisShadowPass') ?: 'true'
+            // Keep expensive renderer diagnostics enabled only in this isolated
+            // screenshot run; normal players default to the quiet fast path.
+            systemProperty 'realscale.experimental.geometryclipmap.debug', 'true'
+            programArgument '--width'
+            programArgument '1280'
+            programArgument '--height'
+            programArgument '720'
+            programArgument '--quickPlaySingleplayer'
+            programArgument 'iris-clipmap-smoke'
+        }
         server {
             server()
             programArgument '--nogui'
@@ -80,7 +98,10 @@ dependencies {
 }
 tasks.named('test', Test) {
     useJUnitPlatform()
-    testLogging { events 'passed', 'skipped', 'failed' }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat 'full'
+    }
 }
 
 // NeoForge ModDev supplies the mapped Minecraft/NeoForge compile classpath to
