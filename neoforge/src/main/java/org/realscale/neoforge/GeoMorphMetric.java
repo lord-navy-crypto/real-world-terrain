@@ -379,7 +379,8 @@ public final class GeoMorphMetric {
     static double clamp(double x,double lo,double hi){return Math.max(lo,Math.min(hi,x));}
     static long mix(long z){z=(z^(z>>>30))*0xbf58476d1ce4e5b9L;z=(z^(z>>>27))*0x94d049bb133111ebL;return z^(z>>>31);}
     static double unit(long h){return (h>>>11)*0x1.0p-53;}
-    private static double fade(double t){return t*t*(3-2*t);}
+    /** Quintic fade gives value-noise interpolation C2 continuity at lattice edges. */
+    private static double fade(double t){return t*t*t*(t*(t*6.0-15.0)+10.0);}
     static double noise(long seed,double x,double z){
         long i=(long)Math.floor(x),j=(long)Math.floor(z);
         double u=fade(x-i),v=fade(z-j);

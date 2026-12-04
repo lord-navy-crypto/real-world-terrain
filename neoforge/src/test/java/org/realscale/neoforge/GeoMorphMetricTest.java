@@ -40,6 +40,26 @@ final class GeoMorphMetricTest {
         assertEquals(24.0,GeoMorphMetric.resolveMicroWavelengthMeters(5.0,.9),0);
         assertEquals(28.8,GeoMorphMetric.resolveMicroWavelengthMeters(32.0,.9),1e-12);
     }
+    @Test void valueNoiseHasFlatFirstDerivativeAtLatticeBoundaries(){
+        double epsilon=1e-3;
+        for(long seed:new long[]{1,7,99,Long.MIN_VALUE}){
+            for(int boundary=-4;boundary<=4;boundary++){
+                double left=GeoMorphMetric.noise(seed,boundary-epsilon,.371);
+                double center=GeoMorphMetric.noise(seed,boundary,.371);
+                double right=GeoMorphMetric.noise(seed,boundary+epsilon,.371);
+                double leftSlope=(center-left)/epsilon;
+                double rightSlope=(right-center)/epsilon;
+                assertTrue(Math.abs(leftSlope)<.02,"left lattice slope="+leftSlope);
+                assertTrue(Math.abs(rightSlope)<.02,"right lattice slope="+rightSlope);
+            }
+        }
+    }
+    @Test void microWavelengthRejectsInvalidInputs(){
+        for(double value:new double[]{0,-1,Double.NaN,Double.POSITIVE_INFINITY})
+            assertThrows(IllegalArgumentException.class,()->GeoMorphMetric.resolveMicroWavelengthMeters(value,1));
+        assertThrows(IllegalArgumentException.class,()->GeoMorphMetric.resolveMicroWavelengthMeters(32,0));
+        assertThrows(IllegalArgumentException.class,()->GeoMorphMetric.resolveMicroWavelengthMeters(32,Double.NaN));
+    }
     @Test void profileKernelFeatureGatesSkipUnusedExpensiveFields(){
         assertTrue(GeoMorphMetric.usesChannel(2,5));
         assertFalse(GeoMorphMetric.usesChannel(6,1));
