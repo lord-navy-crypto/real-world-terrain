@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Raw-bit regression oracle for the Natural Automate hot-path refactor.
- * The paired real-server A/B workflow separately measures its generation cost.
+ * The paired real-server A/B workflow separately measures its generation cost on matched routes.
  * The reference deliberately retains the former per-family climate
  * calculations and calls each fitted kernel through its original compute()
  * entry point. The production path shares the climate gates and land gate.
