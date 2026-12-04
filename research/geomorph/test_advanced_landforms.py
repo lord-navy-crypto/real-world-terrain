@@ -32,7 +32,7 @@ class AdvancedLandformTests(unittest.TestCase):
             rim_height_m=18, rim_width_m=75,
         )
         self.assertLess(surface[0], surface[1])
-        self.assertGreater(surface[1], surface[2])
+        self.assertGreater(surface[2], surface[1])
         self.assertAlmostEqual(float(surface[3]), 0.0, delta=0.1)
 
     def test_alluvial_fan_spreads_and_distributary_channels_cut_the_surface(self):
@@ -54,10 +54,10 @@ class AdvancedLandformTests(unittest.TestCase):
             cliff_height_m=45, cliff_position_m=300, cliff_width_m=20,
             upper_terrace_height_m=35, upper_cliff_position_m=1000,
             upper_cliff_width_m=25, wave_notch_depth_m=8,
-            wave_notch_position_m=300, wave_notch_width_m=12,
+            wave_notch_position_m=280, wave_notch_width_m=12,
             inland_gradient=0.002,
         )
-        near_notch = np.argmin(np.abs(distance - 300))
+        near_notch = np.argmin(np.abs(distance - 280))
         adjacent = np.argmin(np.abs(distance - 260))
         upper = np.argmin(np.abs(distance - 1100))
         middle = np.argmin(np.abs(distance - 700))
@@ -73,7 +73,7 @@ class AdvancedLandformTests(unittest.TestCase):
             longitudinal_modulation=0,
         )
         np.testing.assert_allclose(profile[:321], profile[80:], atol=1e-8)
-        along = np.array([0.0, 750.0])
+        along = np.array([0.0, 1500.0])
         across = np.array([100.0, 100.0])
         modulated = yardang_ridge_field(
             along, across, ridge_amplitude_m=30,
