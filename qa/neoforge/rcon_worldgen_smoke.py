@@ -43,26 +43,61 @@ def find_game_jvm_pid():
 
 
 def start_worldgen_jfr(pid):
-    result=subprocess.run(
-        ["jcmd",pid,"JFR.start","name=realscale_worldgen",
-         "settings=profile","disk=true","maxsize=128m"],
-        capture_output=True,text=True,timeout=30,check=True)
+    try:
+        result=subprocess.run(
+            ["jcmd",pid,"JFR.start","name=realscale_worldgen",
+             "settings=profile","disk=true","maxsize=128m"],
+            capture_output=True,text=True,timeout=30,check=False)
+    except (OSError,subprocess.SubprocessError) as exc:
+        print("REALSCALE_JFR_START_UNAVAILABLE:",repr(exc),flush=True)
+        return False
+    if result.returncode!=0:
+        print("REALSCALE_JFR_START_UNAVAILABLE:",
+              "returncode=",result.returncode,
+              "stdout=",result.stdout[-1200:],
+              "stderr=",result.stderr[-1200:],flush=True)
+        return False
     print("REALSCALE_JFR_STARTED_DURING_STARTUP:",pid,
           result.stdout.strip(),flush=True)
+    return True
 
 
 def dump_worldgen_jfr(root,pid):
     recording=root/"build"/"realscale_worldgen_cpu.jfr"
     recording.parent.mkdir(parents=True,exist_ok=True)
-    result=subprocess.run(
-        ["jcmd",pid,"JFR.dump","name=realscale_worldgen",
-         "filename="+str(recording)],
-        capture_output=True,text=True,timeout=45,check=True)
+    try:
+        result=subprocess.run(
+            ["jcmd",pid,"JFR.dump","name=realscale_worldgen",
+             "filename="+str(recording)],
+            capture_output=True,text=True,timeout=45,check=False)
+    except (OSError,subprocess.SubprocessError) as exc:
+        print("REALSCALE_JFR_DUMP_UNAVAILABLE:",repr(exc),flush=True)
+        return False
+    if result.returncode!=0:
+        print("REALSCALE_JFR_DUMP_UNAVAILABLE:",
+              "returncode=",result.returncode,
+              "stdout=",result.stdout[-1600:],
+              "stderr=",result.stderr[-1600:],flush=True)
+        try:
+            check=subprocess.run(["jcmd",pid,"JFR.check"],
+                capture_output=True,text=True,timeout=15,check=False)
+            print("REALSCALE_JFR_CHECK_AFTER_DUMP_FAILURE:",
+                  check.stdout[-1600:],check.stderr[-800:],flush=True)
+        except (OSError,subprocess.SubprocessError) as exc:
+            print("REALSCALE_JFR_CHECK_UNAVAILABLE:",repr(exc),flush=True)
+        return False
+    if not recording.is_file() or recording.stat().st_size==0:
+        print("REALSCALE_JFR_DUMP_UNAVAILABLE:",
+              "jcmd reported success but no non-empty recording exists",flush=True)
+        return False
     print("REALSCALE_JFR_DUMP:",recording,
           "bytes=",recording.stat().st_size,flush=True)
     print("REALSCALE_JFR_CAPTURE_MESSAGE:",result.stdout.strip(),flush=True)
-    subprocess.run(["jcmd",pid,"JFR.stop","name=realscale_worldgen"],
-                   capture_output=True,text=True,timeout=30,check=True)
+    stop=subprocess.run(["jcmd",pid,"JFR.stop","name=realscale_worldgen"],
+        capture_output=True,text=True,timeout=30,check=False)
+    if stop.returncode!=0:
+        print("REALSCALE_JFR_STOP_WARNING:",stop.stderr[-800:],flush=True)
+    return True
 
 
 def capture_worldgen_thread_diagnostics(root,profile,pid):
@@ -241,8 +276,8 @@ def main(root,expected_preset,profile):
                 try:
                     candidate=find_game_jvm_pid()
                     if candidate is not None:
-                        start_worldgen_jfr(candidate)
-                        jfr_pid=candidate
+                        if start_worldgen_jfr(candidate):
+                            jfr_pid=candidate
                 except (OSError,subprocess.SubprocessError) as diag_error:
                     print("REALSCALE_JFR_STARTUP_PROBE_FAILED:",
                           repr(diag_error),flush=True)
@@ -279,10 +314,14 @@ def main(root,expected_preset,profile):
 
         if rcon is None:raise RuntimeError("Cannot authenticate to enabled RCON")
         if diagnostic_jfr and jfr_pid is None:
-            jfr_pid=find_game_jvm_pid()
-            if jfr_pid is None:
-                raise RuntimeError("JFR profile could not identify exactly one active game server")
-            start_worldgen_jfr(jfr_pid)
+            try:
+                candidate=find_game_jvm_pid()
+                if candidate is not None and start_worldgen_jfr(candidate):
+                    jfr_pid=candidate
+                else:
+                    print("REALSCALE_JFR_UNAVAILABLE: no unique game JVM or recording could not start; worldgen QA continues",flush=True)
+            except (OSError,subprocess.SubprocessError) as diag_error:
+                print("REALSCALE_JFR_UNAVAILABLE:",repr(diag_error),flush=True)
         try:
             if profile=="usgs":
                 # Previous QA requested 25 + 9*9 chunks at once in a
@@ -456,8 +495,7 @@ def main(root,expected_preset,profile):
                 for command in commands:
                     rcon.send(command)
             if jfr_pid is not None and not jfr_dumped:
-                dump_worldgen_jfr(root,jfr_pid)
-                jfr_dumped=True
+                jfr_dumped=dump_worldgen_jfr(root,jfr_pid)
             time.sleep(5 if profile=="structures" else (100 if profile=="fantasy" else (5 if profile=="usgs" else 35)))
             rcon.send("save-all flush")
             time.sleep(5)
@@ -483,8 +521,7 @@ def main(root,expected_preset,profile):
                           repr(diag_error),flush=True)
             if jfr_pid is not None and not jfr_dumped:
                 try:
-                    dump_worldgen_jfr(root,jfr_pid)
-                    jfr_dumped=True
+                    jfr_dumped=dump_worldgen_jfr(root,jfr_pid)
                 except (OSError,subprocess.SubprocessError) as diag_error:
                     print("REALSCALE_JFR_DUMP_FAILED:",
                           repr(diag_error),flush=True)
