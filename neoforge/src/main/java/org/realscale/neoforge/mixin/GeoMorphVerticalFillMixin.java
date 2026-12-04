@@ -101,10 +101,14 @@ public abstract class GeoMorphVerticalFillMixin {
         if(terrain.isEmpty())return realscale$reject(count,chunk,"terrain_density_key_missing");
         if(!(realscale$unwrap(height.get().value()) instanceof GeoMorphMetricDensity))
             return realscale$reject(count,chunk,"height_density_not_geomorph_metric");
+        // HOLDER_HELPER_CODEC wraps both referenced and inline density
+        // arguments in HolderHolder. Mirror that exact runtime graph: the
+        // inline gradient is represented by Holder.direct(...), not bare.
         var expected=DensityFunctions.add(new DensityFunctions.HolderHolder(height.get()),
-                DensityFunctions.yClampedGradient(minY,GeoMorphMetric.MAX_Y+1,
-                        (config.seaLevel()-minY)/128.0,
-                        (config.seaLevel()-(GeoMorphMetric.MAX_Y+1))/128.0));
+                new DensityFunctions.HolderHolder(Holder.direct(
+                        DensityFunctions.yClampedGradient(minY,GeoMorphMetric.MAX_Y+1,
+                                (config.seaLevel()-minY)/128.0,
+                                (config.seaLevel()-(GeoMorphMetric.MAX_Y+1))/128.0))));
         var raw=config.noiseRouter();
         DensityFunction rawFinal=raw.finalDensity();
         DensityFunction actualFinal=realscale$unwrap(rawFinal);
