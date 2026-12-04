@@ -78,7 +78,10 @@ class CaveExplorationPresetContracts(unittest.TestCase):
         registration=(J/"RealScaleMod.java").read_text()
         strata=(J/"StrataDensity.java").read_text()
         math=(J/"GeoMath.java").read_text()
-        self.assertIn('"strata", StrataDensity.MAP_CODEC',registration)
+        self.assertIn(
+            'fromNamespaceAndPath("realscale", "strata"), StrataDensity.MAP_CODEC',
+            registration
+        )
         self.assertIn("GeoMath.strata(",strata)
         self.assertIn("Math.sin(2.0*Math.PI*(y+warpOffset)/period)",math)
         self.assertIn("Codec.doubleRange(0.0,0.06)",strata)
