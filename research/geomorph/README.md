@@ -74,3 +74,6 @@ Each regional anchor now stores its three immutable kernel requirements (drainag
 
 ### Transition-matrix hot path
 The inner morphology blend now reads the already validated, immutable 12×12 compatibility matrix directly. Public compatibility queries retain their argument validation; the internal hot path receives group IDs exclusively from the 72-profile catalog and no longer repeats four bounds checks per contributing anchor. A 12×12×12×49 support-parity test covers all valid group triples, zero-weight edges, and representative barycentric weights.
+
+### Worker-local interpolation-triangle plan
+The engine now keeps a 16-entry per-worker exact memo of the three regional anchors belonging to a 4096m interpolation triangle (lower/upper half stored separately). Once a worker enters a triangle, subsequent 1:1 height samples reuse the three immutable anchor references directly rather than performing three local-anchor lookups. The plan is scoped to one Engine and thread; exact signed triangle coordinates and half identity are checked on every hit. Collisions only evict a plan. Barycentric weights, support weights, shape functions, and final height arithmetic remain unchanged.

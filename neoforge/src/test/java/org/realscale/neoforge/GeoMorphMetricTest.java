@@ -175,6 +175,20 @@ final class GeoMorphMetricTest {
         assertTrue(engine.anchorCacheCapacity()>=16);
         assertTrue((engine.anchorCacheCapacity()&(engine.anchorCacheCapacity()-1))==0);
     }
+    @Test void workerLocalTrianglePlanMemoKeysBothTriangleHalvesExactly(){
+        var memo=new GeoMorphTriangleMemo(4);
+        var a=new GeoMorphMetric.Anchor(GeoMorphProfile.FOLD_MOUNTAINS,1,0,100,1800,2,24,false,false,false,11);
+        var b=new GeoMorphMetric.Anchor(GeoMorphProfile.FJORD,0,1,200,900,3,30,false,false,false,12);
+        var c=new GeoMorphMetric.Anchor(GeoMorphProfile.CIRQUE,0,1,150,550,2,24,false,false,false,13);
+        var lower=new GeoMorphTriangleMemo.Plan(a,b,c);
+        var upper=new GeoMorphTriangleMemo.Plan(c,b,a);
+        memo.put(-3,7,false,lower);
+        memo.put(-3,7,true,upper);
+        assertSame(lower,memo.get(-3,7,false));
+        assertSame(upper,memo.get(-3,7,true));
+        assertNull(memo.get(3,7,false));
+        assertEquals(4,memo.capacity());
+    }
     @Test void workerLocalAnchorMemoIsExactAndCollisionOnlyEvicts(){
         var memo=new GeoMorphAnchorMemo(4);
         var a=new GeoMorphMetric.Anchor(GeoMorphProfile.FOLD_MOUNTAINS,1,0,100,1800,2,24,false,false,false,11);

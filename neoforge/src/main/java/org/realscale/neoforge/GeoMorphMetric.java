@@ -66,6 +66,8 @@ public final class GeoMorphMetric {
         // memo avoids repeated atomic probes for neighboring samples on one worker.
         private final ThreadLocal<GeoMorphAnchorMemo> localAnchors=
                 ThreadLocal.withInitial(GeoMorphAnchorMemo::new);
+        private final ThreadLocal<GeoMorphTriangleMemo> trianglePlans=
+                ThreadLocal.withInitial(GeoMorphTriangleMemo::new);
         public Engine(long seed,Environment environment) {
             this.seed=seed;this.environment=java.util.Objects.requireNonNull(environment);
             int slots=RealScalePerformanceProfile.cacheSlots("geomorph_anchor",CACHE_LIMIT);
@@ -137,12 +139,21 @@ public final class GeoMorphMetric {
         public double offset(int x,int z) {
             int ix=Math.floorDiv(x,CELL),iz=Math.floorDiv(z,CELL);
             double u=Math.floorMod(x,CELL)/(double)CELL,v=Math.floorMod(z,CELL)/(double)CELL;
-            if(u+v<=1) return blend(x,z,ix,iz,1-u-v,ix+1,iz,u,ix,iz+1,v);
-            return blend(x,z,ix+1,iz+1,u+v-1,ix,iz+1,1-u,ix+1,iz,1-v);
+            boolean upper=u+v>1;
+            GeoMorphTriangleMemo memo=trianglePlans.get();
+            GeoMorphTriangleMemo.Plan plan=memo.get(ix,iz,upper);
+            if(plan==null){
+                plan=upper
+                        ?new GeoMorphTriangleMemo.Plan(anchor(ix+1,iz+1),anchor(ix,iz+1),anchor(ix+1,iz))
+                        :new GeoMorphTriangleMemo.Plan(anchor(ix,iz),anchor(ix+1,iz),anchor(ix,iz+1));
+                memo.put(ix,iz,upper,plan);
+            }
+            if(!upper)return blend(x,z,plan,1-u-v,u,v);
+            return blend(x,z,plan,u+v-1,1-u,1-v);
         }
-        private double blend(int x,int z,int ax,int az,double wa,int bx,int bz,double wb,int cx,int cz,double wc){
+        private double blend(int x,int z,GeoMorphTriangleMemo.Plan plan,double wa,double wb,double wc){
             double a=smooth(wa),b=smooth(wb),c=smooth(wc);
-            Anchor aa=a>0?anchor(ax,az):null,bb=b>0?anchor(bx,bz):null,cc=c>0?anchor(cx,cz):null;
+            Anchor aa=a>0?plan.a():null,bb=b>0?plan.b():null,cc=c>0?plan.c():null;
             // Penalize geologically implausible pairings. The support of each
             // vertex depends only on the other vertices' weights, so a zero
             // third weight cannot change a shared-edge result.
