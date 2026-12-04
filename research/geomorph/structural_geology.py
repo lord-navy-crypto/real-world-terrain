@@ -211,7 +211,7 @@ def stratigraphic_unit_index(y_m, horizon_elevation_m, layer_thicknesses_m):
     cumulative = np.cumsum(thicknesses)
     indices = np.searchsorted(cumulative, depth, side="right").astype(np.int32)
     outside = (depth < 0.0) | (depth >= cumulative[-1])
-    indices[outside] = -1
+    indices = np.where(outside, -1, indices).astype(np.int32)
     return int(indices) if indices.ndim == 0 else indices
 
 
@@ -234,8 +234,12 @@ def saturated_aquifer_mask(
     if not np.isfinite(conductivity).all() or np.any(conductivity < 0):
         raise ValueError("conductivity values must be finite and nonnegative")
     _positive("minimum_conductivity_m_per_s", minimum_conductivity_m_per_s)
+    raw_units = np.asarray(unit_index)
+    if not np.issubdtype(raw_units.dtype, np.integer):
+        if not np.isfinite(raw_units).all() or not np.equal(raw_units, np.floor(raw_units)).all():
+            raise ValueError("unit indices must be finite integers")
     units, y, water = np.broadcast_arrays(
-        np.asarray(unit_index, dtype=np.int64),
+        raw_units.astype(np.int64),
         np.asarray(y_m, dtype=np.float64),
         np.asarray(water_table_elevation_m, dtype=np.float64),
     )
