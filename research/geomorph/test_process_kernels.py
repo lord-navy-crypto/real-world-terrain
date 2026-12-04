@@ -12,18 +12,23 @@ from process_kernels import (
 
 class ProcessKernelTests(unittest.TestCase):
     def test_fluvial_valley_has_a_low_thalweg_and_meandering_planform(self):
-        x = np.linspace(-500, 500, 101)
-        z = np.zeros_like(x)
+        cross = np.linspace(-500, 500, 101)
         straight = fluvial_valley_surface(
-            x, z, depth_m=120, width_m=80, meander_amplitude_m=0
+            np.zeros_like(cross), cross, depth_m=120, width_m=80,
+            meander_amplitude_m=0,
+        )
+        along = np.linspace(-500, 500, 101)
+        straight_axis = fluvial_valley_surface(
+            along, np.zeros_like(along), depth_m=120, width_m=80,
+            meander_amplitude_m=0,
         )
         meandering = fluvial_valley_surface(
-            x, z, depth_m=120, width_m=80,
-            meander_amplitude_m=60, meander_wavelength_m=700
+            along, np.zeros_like(along), depth_m=120, width_m=80,
+            meander_amplitude_m=60, meander_wavelength_m=700,
         )
         self.assertAlmostEqual(float(straight[50]), 0.0, places=6)
         self.assertGreater(float(straight[0]), 100.0)
-        self.assertGreater(float(np.max(np.abs(meandering - straight))), 5.0)
+        self.assertGreater(float(np.max(np.abs(meandering - straight_axis))), 5.0)
 
     def test_glacial_u_valley_has_a_finite_flat_floor_and_monotonic_walls(self):
         across = np.linspace(-400, 400, 801)
