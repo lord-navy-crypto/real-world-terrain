@@ -39,8 +39,8 @@ class GeoMorphContractTest(unittest.TestCase):
         signal=json.loads((root/"neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate_geomorph_preview/height_signal.json").read_text())
         self.assertEqual(signal["type"],"realscale:geomorph_metric")
         preliminary=json.loads((root/"neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate_geomorph_preview/preliminary_density.json").read_text())
-        self.assertEqual(preliminary["argument1"],"realscale:georeal_ultimate_geomorph_preview/terrain_density")
-        self.assertEqual(preliminary["argument2"],0.390625)
+        self.assertEqual(preliminary["type"],"realscale:geomorph_preliminary")
+        self.assertEqual(preliminary["height_signal"],"realscale:georeal_ultimate_geomorph_preview/height_signal")
         gradient=json.loads((root/"neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate/terrain_density.json").read_text())["argument2"]
         self.assertEqual(gradient["from_y"],-64)
         self.assertEqual(gradient["to_y"],2032)

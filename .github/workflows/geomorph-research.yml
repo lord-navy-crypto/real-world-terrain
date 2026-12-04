@@ -11,6 +11,7 @@ on:
       - 'qa/test_realscale_branding_compat.py'
       - 'neoforge/src/main/java/org/realscale/neoforge/GeoMorph*.java'
       - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphVerticalFillMixin.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphPreliminarySurfaceMixin.java'
       - 'neoforge/src/main/java/org/realscale/neoforge/mixin/ExperimentalVanillaMixinPlugin.java'
       - 'neoforge/src/main/resources/realscale.experimental.mixins.json'
       - 'neoforge/src/test/java/org/realscale/neoforge/GeoMorph*.java'
@@ -29,6 +30,7 @@ on:
       - 'research/geomorph/**'
       - 'neoforge/src/main/java/org/realscale/neoforge/GeoMorph*.java'
       - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphVerticalFillMixin.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphPreliminarySurfaceMixin.java'
       - 'neoforge/src/main/java/org/realscale/neoforge/mixin/ExperimentalVanillaMixinPlugin.java'
       - 'neoforge/src/main/resources/realscale.experimental.mixins.json'
       - 'neoforge/src/test/java/org/realscale/neoforge/GeoMorph*.java'
@@ -125,6 +127,7 @@ jobs:
         run: |
           grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_route_server.log
           grep -q "REALSCALE_GEOMORPH_VERTICAL_SKIP" build/rcon_distant_route_server.log
+          grep -q "REALSCALE_GEOMORPH_ANALYTIC_SURFACE" build/rcon_distant_route_server.log
       - name: Require persisted blocks, biomes, heightmaps and structures to match baseline
         working-directory: neoforge
         run: python3 ../qa/neoforge/compare_beardifier_saved_regions.py build/geomorph-baseline .

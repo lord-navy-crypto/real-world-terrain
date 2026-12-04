@@ -20,6 +20,14 @@ final class GeoMorphVerticalBandTest {
         assertTrue(Double.isNaN(GeoMorphVerticalBand.upperSurface(0,0,-64,2031,(x,z)->-64)));
         assertTrue(Double.isNaN(GeoMorphVerticalBand.upperSurface(0,0,-64,2031,(x,z)->Double.NaN)));
     }
+    @Test void noDuplicateCoreAndHaloProbes(){
+        var seen=new java.util.HashSet<Long>();
+        GeoMorphVerticalBand.upperSurface(-16,32,-64,2031,(x,z)->{
+            assertTrue(seen.add(((long)(int)x<<32)|((int)z&0xffffffffL)));
+            return 100;
+        });
+        assertEquals(681,seen.size());
+    }
     @Test void negativeCoordinatesAndCellAlignment(){
         double h=GeoMorphVerticalBand.upperSurface(-48,-32,-64,2031,(x,z)->x==-33&&z==-17?199.5:60);
         assertEquals(199.5,h,0);

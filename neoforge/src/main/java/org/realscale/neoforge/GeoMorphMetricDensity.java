@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class GeoMorphMetricDensity implements DensityFunction.SimpleFunction {
     private final DensityFunction continent,erosion,temperature,humidity,regionalSelector;
     private final AtomicReference<GeoMorphMetric.Engine> engine=new AtomicReference<>();
-    private final ThreadLocal<MeasuredColumnMemo> memo=ThreadLocal.withInitial(MeasuredColumnMemo::new);
+    private final ThreadLocal<GeoMorphColumnMemo> memo=ThreadLocal.withInitial(GeoMorphColumnMemo::new);
     public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector){
         this.continent=continent;this.erosion=erosion;this.temperature=temperature;this.humidity=humidity;this.regionalSelector=regionalSelector;
     }
@@ -77,7 +77,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     }
     private double computeUnprofiled(DensityFunction.FunctionContext ctx){
         int x=ctx.blockX(),z=ctx.blockZ();
-        MeasuredColumnMemo m=memo.get();
+        GeoMorphColumnMemo m=memo.get();
         boolean hit=m.lookup(x,z);
         if(DensityPerfSampler.ENABLED)DensityPerfSampler.horizontalMemoProbe(hit);
         if(hit)return m.value();
@@ -100,7 +100,12 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         m.store(value);return value;
     }
     @Override public DensityFunction mapAll(DensityFunction.Visitor visitor){
-        return visitor.apply(new GeoMorphMetricDensity(continent.mapAll(visitor),erosion.mapAll(visitor),temperature.mapAll(visitor),humidity.mapAll(visitor),regionalSelector.mapAll(visitor)));
+        DensityFunction c=continent.mapAll(visitor),e=erosion.mapAll(visitor),
+                t=temperature.mapAll(visitor),h=humidity.mapAll(visitor),s=regionalSelector.mapAll(visitor);
+        // Reuse only when every mapped child is the identical object. Never
+        // share a cache across changed seeds or mutable NoiseChunk wrappers.
+        return visitor.apply(c==continent&&e==erosion&&t==temperature&&h==humidity&&s==regionalSelector
+                ?this:new GeoMorphMetricDensity(c,e,t,h,s));
     }
     @Override public double minValue(){return (GeoMorphMetric.MIN_Y-GeoMorphMetric.SEA_Y)/128.0;}
     @Override public double maxValue(){return (GeoMorphMetric.MAX_Y-GeoMorphMetric.SEA_Y)/128.0;}

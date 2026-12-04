@@ -106,9 +106,8 @@ def validate_dimension_contract(data):
         raise ValueError("GeoMorph preview climate/landform input wiring drifted")
     if (preview_terrain.get("type")!="minecraft:add"
             or preview_terrain.get("argument1")!="realscale:georeal_ultimate_geomorph_preview/height_signal"
-            or preview_preliminary.get("type")!="minecraft:add"
-            or preview_preliminary.get("argument1")!=preview_ref
-            or preview_preliminary.get("argument2")!=0.390625
+            or preview_preliminary.get("type")!="realscale:geomorph_preliminary"
+            or preview_preliminary.get("height_signal")!="realscale:georeal_ultimate_geomorph_preview/height_signal"
             or preview_gradient.get("type")!="minecraft:y_clamped_gradient"
             or preview_gradient.get("from_y")!=scale["min_y"]
             or preview_gradient.get("to_y")!=scale["max_y"]+1

@@ -9,9 +9,10 @@ import java.util.function.DoubleBinaryOperator;
 public final class GeoMorphVerticalBand {
     private GeoMorphVerticalBand(){}
     public static final int AIR_GUARD_METERS=64;
-    // Aquifer centers are at most one 16-block grid cell outside this chunk;
-    // include another cell and quart alignment margin. The 64m Y guard keeps
-    // all nearby aquifer centers above their own preliminary surface.
+    // The 12 candidate aquifer centers lie in adjacent 16x12x16 cells.
+    // A 32m halo covers their quart-snapped central surface probes. For
+    // skipped Y, the 64m guard makes each center take the vanilla early
+    // global-fluid return at its own probe, before other offsets are used.
     public static final int AQUIFER_HALO_METERS=32;
 
     /** Sample the complete core and quart-aligned halo. NaN means no proof. */
@@ -25,6 +26,7 @@ public final class GeoMorphVerticalBand {
         }
         for(int dz=-AQUIFER_HALO_METERS;dz<=16+AQUIFER_HALO_METERS;dz+=4)
             for(int dx=-AQUIFER_HALO_METERS;dx<=16+AQUIFER_HALO_METERS;dx+=4){
+                if(dx>=0&&dx<16&&dz>=0&&dz<16)continue; // already sampled exactly
                 double h=heightAt.applyAsDouble(x+dx,z+dz);
                 if(!Double.isFinite(h)||h<=minY||h>maxY)return Double.NaN;
                 upper=Math.max(upper,h);

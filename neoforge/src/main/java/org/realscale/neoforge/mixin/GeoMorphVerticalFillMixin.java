@@ -15,6 +15,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import org.realscale.neoforge.GeoMorphMetric;
 import org.realscale.neoforge.GeoMorphMetricDensity;
+import org.realscale.neoforge.GeoMorphPreliminaryDensity;
 import org.realscale.neoforge.GeoMorphVerticalBand;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -71,9 +72,8 @@ public abstract class GeoMorphVerticalFillMixin {
         var raw=config.noiseRouter();
         if(!expected.equals(realscale$unwrap(raw.finalDensity()))
                 ||!expected.equals(realscale$unwrap(terrain.get().value())))return count;
-        var preliminary=DensityFunctions.add(new DensityFunctions.HolderHolder(terrain.get()),
-                DensityFunctions.constant(.390625));
-        if(!preliminary.equals(realscale$unwrap(raw.initialDensityWithoutJaggedness())))return count;
+        if(!(realscale$unwrap(raw.initialDensityWithoutJaggedness()) instanceof GeoMorphPreliminaryDensity preliminary)
+                ||!preliminary.usesHeight(height.get().value()))return count;
 
         // Beardifier uses the chunk's structure-reference list. If there are
         // any terrain-adapting starts (including custom structures), fall back.
