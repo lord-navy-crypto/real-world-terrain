@@ -14,6 +14,8 @@ public final class GeoMorphMetric {
     public static final int MAX_ACTIVE=3, CACHE_LIMIT=256;
     private static final int CACHE_WAYS=4;
     private static final GeoMorphProfile[] PROFILES=GeoMorphProfile.values();
+    private static final ThreadLocal<GeoMorphCellularSiteMemo> CELLULAR_SITE_MEMO=
+            ThreadLocal.withInitial(GeoMorphCellularSiteMemo::new);
 
     private static final double TAU=2*Math.PI;
     private static final double MAX_OCEAN_DEPTH_METERS=118.0;
@@ -52,7 +54,7 @@ public final class GeoMorphMetric {
                 throw new IllegalArgumentException("non-finite environmental input");
         }
     }
-    record Anchor(GeoMorphProfile profile,double axisCos,double axisSin,double amplitudeMeters,double wavelengthMeters,double microAmplitudeMeters,double microWavelengthMeters,boolean needsChannel,boolean needsSecondOctave,boolean needsRadial,long seed) {}
+    record Anchor(GeoMorphProfile profile,double axisCos,double axisSin,double amplitudeMeters,double wavelengthMeters,double microAmplitudeMeters,double microWavelengthMeters,boolean needsChannel,boolean needsSecondOctave,boolean needsRadial,boolean needsCellularRadial,long seed) {}
     private record CachedAnchor(int x,int z,Anchor anchor) {}
     public static final class Engine {
         private final long seed;
@@ -114,7 +116,7 @@ public final class GeoMorphMetric {
                                     +(MAX_MICRO_AMPLITUDE_MULTIPLIER-MIN_MICRO_AMPLITUDE_MULTIPLIER)*unit(mix(h+4))),
                             resolveMicroWavelengthMeters(profile.microWavelength,.9+.2*unit(mix(h+5))),
                             usesChannel(group,variant),usesSecondOctave(group,variant),
-                            usesRadial(group,variant),h);
+                            usesRadial(group,variant),usesCellularRadial(group,variant),h);
                     replacement=new CachedAnchor(ax,az,candidate);
                 }
                 int slot=empty>=0?empty:bucket+victim;
@@ -231,6 +233,10 @@ public final class GeoMorphMetric {
             default -> false;
         };
     }
+    static boolean usesCellularRadial(int group,int variant){
+        return usesRadial(group,variant)
+                &&(group==6||group==7||group==9||group==11);
+    }
     static boolean usesRadial(int group,int variant){
         return switch(group){
             case 3 -> variant==2||variant==4;
@@ -264,7 +270,7 @@ public final class GeoMorphMetric {
         boolean needsRadial=a.needsRadial();
         double radial=0.0,mound=0.0;
         if(needsRadial){
-            radial=(p.group==6||p.group==7||p.group==9||p.group==11)
+            radial=a.needsCellularRadial()
                     ?cellularRadius(a.seed+19,q,r)
                     :unitCellRadius(q,r);
             mound=Math.max(0,1-radial);
@@ -385,12 +391,12 @@ public final class GeoMorphMetric {
     static double cellularRadius(long seed,double x,double z){
         long ix=(long)Math.floor(x),iz=(long)Math.floor(z);
         double nearest=Double.POSITIVE_INFINITY;
+        GeoMorphCellularSiteMemo memo=CELLULAR_SITE_MEMO.get();
         for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){
             long cx=ix+dx,cz=iz+dz;
-            long h=mix(seed^mix(cx*0x9e3779b97f4a7c15L)^mix(cz*0xc2b2ae3d27d4eb4fL));
-            double sx=cx+.2+.6*unit(h);
-            double sz=cz+.2+.6*unit(mix(h+1));
-            double ox=x-sx,oz=z-sz;
+            boolean hit=memo.load(seed,cx,cz);
+            if(DensityPerfSampler.ENABLED)DensityPerfSampler.geomorphCellularSiteProbe(hit);
+            double ox=x-memo.siteX(),oz=z-memo.siteZ();
             double distance=ox*ox+oz*oz;
             if(distance<nearest)nearest=distance;
         }

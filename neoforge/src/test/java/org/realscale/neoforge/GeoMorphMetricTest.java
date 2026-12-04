@@ -12,7 +12,7 @@ final class GeoMorphMetricTest {
             var a=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),p.amplitude*1.2,p.wavelength,p.microAmplitude,GeoMorphMetric.resolveMicroWavelengthMeters(p.microWavelength,.9),
                     GeoMorphMetric.usesChannel(p.group,p.variant),
                     GeoMorphMetric.usesSecondOctave(p.group,p.variant),
-                    GeoMorphMetric.usesRadial(p.group,p.variant),77);
+                    GeoMorphMetric.usesRadial(p.group,p.variant),GeoMorphMetric.usesCellularRadial(p.group,p.variant),77);
             double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
             for(int z=-800;z<=800;z+=31)for(int x=-800;x<=800;x+=31){
                 double v=GeoMorphMetric.shape(a,x,z);assertTrue(Double.isFinite(v));
@@ -69,10 +69,11 @@ final class GeoMorphMetricTest {
                     p.microAmplitude,p.microWavelength,
                     GeoMorphMetric.usesChannel(p.group,p.variant),
                     GeoMorphMetric.usesSecondOctave(p.group,p.variant),
-                    GeoMorphMetric.usesRadial(p.group,p.variant),17);
+                    GeoMorphMetric.usesRadial(p.group,p.variant),GeoMorphMetric.usesCellularRadial(p.group,p.variant),17);
             assertEquals(GeoMorphMetric.usesChannel(p.group,p.variant),a.needsChannel(),p.id());
             assertEquals(GeoMorphMetric.usesSecondOctave(p.group,p.variant),a.needsSecondOctave(),p.id());
             assertEquals(GeoMorphMetric.usesRadial(p.group,p.variant),a.needsRadial(),p.id());
+            assertEquals(GeoMorphMetric.usesCellularRadial(p.group,p.variant),a.needsCellularRadial(),p.id());
         }
     }
     @Test void profileKernelFeatureGatesSkipUnusedExpensiveFields(){
@@ -159,6 +160,37 @@ final class GeoMorphMetricTest {
             assertTrue(Math.abs(a-b)<1e-3);
         }
     }
+    private static double uncachedCellularRadius(long seed,double x,double z){
+        long ix=(long)Math.floor(x),iz=(long)Math.floor(z);
+        double nearest=Double.POSITIVE_INFINITY;
+        for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){
+            long cx=ix+dx,cz=iz+dz;
+            long h=GeoMorphMetric.mix(seed
+                    ^GeoMorphMetric.mix(cx*0x9e3779b97f4a7c15L)
+                    ^GeoMorphMetric.mix(cz*0xc2b2ae3d27d4eb4fL));
+            double sx=cx+.2+.6*GeoMorphMetric.unit(h);
+            double sz=cz+.2+.6*GeoMorphMetric.unit(GeoMorphMetric.mix(h+1));
+            double ox=x-sx,oz=z-sz;
+            double distance=ox*ox+oz*oz;
+            if(distance<nearest)nearest=distance;
+        }
+        return Math.sqrt(nearest)*1.7;
+    }
+    @Test void cellularSiteMemoIsRawBitExactAcrossSeedsAndEvictions(){
+        long[] seeds={0,1,99,Long.MIN_VALUE,0x123456789abcdef0L};
+        for(long seed:seeds)for(int i=-90;i<=90;i++){
+            double x=i*.137+(i%3)*.003,z=(i%47)*.219-(i%5)*.007;
+            assertEquals(Double.doubleToRawLongBits(uncachedCellularRadius(seed,x,z)),
+                    Double.doubleToRawLongBits(GeoMorphMetric.cellularRadius(seed,x,z)),
+                    "cellular output changed seed="+seed+" x="+x+" z="+z);
+        }
+    }
+    @Test void cellularSiteMemoCapacityFollowsMemoryProfile(){
+        var memo=new GeoMorphCellularSiteMemo();
+        assertEquals(RealScalePerformanceProfile.cacheSlots("geomorph_cellular_sites",128),memo.capacity());
+        assertTrue(memo.capacity()>=16);
+        assertTrue((memo.capacity()&(memo.capacity()-1))==0);
+    }
     @Test void branchingDrainageProxyIsBoundedAndNonPeriodic(){
         double min=1,max=0;double first=GeoMorphMetric.drainageChannel(7,0,0);
         boolean changed=false;
@@ -215,8 +247,8 @@ final class GeoMorphMetricTest {
     }
     @Test void workerLocalAnchorMemoIsExactAndCollisionOnlyEvicts(){
         var memo=new GeoMorphAnchorMemo(4);
-        var a=new GeoMorphMetric.Anchor(GeoMorphProfile.FOLD_MOUNTAINS,1,0,100,1800,2,24,false,false,false,11);
-        var b=new GeoMorphMetric.Anchor(GeoMorphProfile.FJORD,0,1,200,900,3,30,false,false,false,12);
+        var a=new GeoMorphMetric.Anchor(GeoMorphProfile.FOLD_MOUNTAINS,1,0,100,1800,2,24,false,false,false,false,11);
+        var b=new GeoMorphMetric.Anchor(GeoMorphProfile.FJORD,0,1,200,900,3,30,false,false,false,false,12);
         assertNull(memo.get(1,2));
         memo.put(1,2,a);assertSame(a,memo.get(1,2));
         long key=((long)1<<32)|2L;

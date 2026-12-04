@@ -45,6 +45,8 @@ final class DensityPerfSampler {
     private static final LongAdder GEOMORPH_ANCHOR_MISSES=new LongAdder();
     private static final LongAdder GEOMORPH_TRIANGLE_HITS=new LongAdder();
     private static final LongAdder GEOMORPH_TRIANGLE_MISSES=new LongAdder();
+    private static final LongAdder GEOMORPH_CELLULAR_SITE_HITS=new LongAdder();
+    private static final LongAdder GEOMORPH_CELLULAR_SITE_MISSES=new LongAdder();
 
     static void caveV2ColumnCacheProbe(boolean hit) {
         if(!ENABLED)return;
@@ -67,6 +69,19 @@ final class DensityPerfSampler {
     static void geomorphAnchorCacheProbe(boolean hit) {
         if(!ENABLED)return;
         (hit?GEOMORPH_ANCHOR_HITS:GEOMORPH_ANCHOR_MISSES).increment();
+    }
+
+    static void geomorphCellularSiteProbe(boolean hit) {
+        if(!ENABLED)return;
+        (hit?GEOMORPH_CELLULAR_SITE_HITS:GEOMORPH_CELLULAR_SITE_MISSES).increment();
+    }
+
+    static String geomorphCellularSiteSnapshot() {
+        long hits=GEOMORPH_CELLULAR_SITE_HITS.sum(),misses=GEOMORPH_CELLULAR_SITE_MISSES.sum();
+        long total=hits+misses;
+        double rate=total==0?0.0:hits*100.0/total;
+        return "hits="+hits+" misses="+misses
+                +" hit_rate_percent="+String.format(java.util.Locale.ROOT,"%.2f",rate);
     }
 
     static void geomorphTrianglePlanProbe(boolean hit) {
@@ -133,6 +148,9 @@ final class DensityPerfSampler {
             if(CAVE_V2_COLUMN_HITS.sum()+CAVE_V2_COLUMN_MISSES.sum()>0)
                 System.err.println("[RealScale cave V2 memo profile] "
                         +caveV2CacheSnapshot());
+            if(GEOMORPH_CELLULAR_SITE_HITS.sum()+GEOMORPH_CELLULAR_SITE_MISSES.sum()>0)
+                System.err.println("[RealScale GeoMorph cellular-site cache] "
+                        +geomorphCellularSiteSnapshot());
             if(GEOMORPH_TRIANGLE_HITS.sum()+GEOMORPH_TRIANGLE_MISSES.sum()>0)
                 System.err.println("[RealScale GeoMorph triangle-plan cache] "
                         +geomorphTrianglePlanSnapshot());

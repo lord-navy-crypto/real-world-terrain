@@ -82,3 +82,9 @@ The triangle memo lazily resolves each of its three anchor vertices only when th
 
 ### Triangle-plan cache bank isolation and diagnostics
 The worker-local triangle memo now uses separate lower/upper banks. Two halves of the same 4096m square therefore cannot evict each other; ordinary collisions only replace entries within the same half. Optional density diagnostics report triangle-plan hit rate separately from regional anchor hits. Added tests cover half-bank isolation, collision eviction and raw-bit-identical offsets under reversed traversal order.
+
+### Exact cellular-site memo
+Radial landform profiles now reuse the exact jittered feature-site coordinates for their 3×3 cellular neighborhoods. A bounded per-worker direct-mapped memo keys every site by the full world/anchor seed and signed lattice coordinates. Cache collisions only recompute the site; the original hash, jitter and distance arithmetic are unchanged. Capacity is 128 sites in balanced mode and follows the existing compact-memory profile. Diagnostics report hit rate. Tests compare raw double bits against an uncached reference across five seeds and 905 coordinates, including repeated cache eviction.
+
+### Precompiled cellular-radial dispatch
+Each anchor now precomputes whether its radial field uses cellular sites or the cheaper unit-cell radial field. The sample hot path no longer repeats the group-family check for every radial contribution. The flag is derived from the canonical radial-profile rules and verified across all 72 catalog entries.
