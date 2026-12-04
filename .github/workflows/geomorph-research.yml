@@ -107,13 +107,14 @@ jobs:
       - name: Baseline full-height GeoMorph route
         working-directory: neoforge
         env:
-          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true"
+          JAVA_TOOL_OPTIONS: "-XX:ActiveProcessorCount=1 -Djava.util.concurrent.ForkJoinPool.common.parallelism=1 -Drealscale.density.profile=true"
         run: |
           python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant_route
           mkdir -p build/geomorph-baseline
           cp build/rcon_distant_route_timing.json build/geomorph-baseline/timing.json
           cp build/rcon_distant_route_server.log build/geomorph-baseline/server.log
           mv run build/geomorph-baseline/run
+          cp build/geomorph-baseline/run/geomorph-preview-smoke/level.dat build/geomorph-baseline/level.dat
           for dir in run run/server run/gametestserver; do
             mkdir -p "$dir"
             cp "build/geomorph-baseline/$dir/eula.txt" "$dir/eula.txt"
@@ -122,13 +123,14 @@ jobs:
       - name: Full-height control route to measure worldgen repeatability
         working-directory: neoforge
         env:
-          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true"
+          JAVA_TOOL_OPTIONS: "-XX:ActiveProcessorCount=1 -Djava.util.concurrent.ForkJoinPool.common.parallelism=1 -Drealscale.density.profile=true"
         run: |
           python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant_route
           mkdir -p build/geomorph-baseline-control
           cp build/rcon_distant_route_timing.json build/geomorph-baseline-control/timing.json
           cp build/rcon_distant_route_server.log build/geomorph-baseline-control/server.log
           mv run build/geomorph-baseline-control/run
+          cp build/geomorph-baseline-control/run/geomorph-preview-smoke/level.dat build/geomorph-baseline-control/level.dat
           for dir in run run/server run/gametestserver; do
             mkdir -p "$dir"
             cp "build/geomorph-baseline-control/$dir/eula.txt" "$dir/eula.txt"
@@ -140,7 +142,7 @@ jobs:
           # Vertical-only parity ablation: solid/air cell skipping stays off until its Aquifer state is independently proven safe.
           # Second-seed vertical-only parity isolation; solid-cell fast path is disabled.
           # Disable analytic preliminary-surface shortcut to isolate vertical-fill parity.
-          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true -Drealscale.experimental.geomorph.verticalFill=true -Drealscale.experimental.geomorph.trace=true -Drealscale.experimental.geomorph.disableAnalyticSurface=true"
+          JAVA_TOOL_OPTIONS: "-XX:ActiveProcessorCount=1 -Djava.util.concurrent.ForkJoinPool.common.parallelism=1 -Drealscale.density.profile=true -Drealscale.experimental.geomorph.verticalFill=true -Drealscale.experimental.geomorph.trace=true -Drealscale.experimental.geomorph.disableAnalyticSurface=true"
         run: python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant_route
       - name: Require actual GeoMorph density execution in the server
         working-directory: neoforge
@@ -177,9 +179,12 @@ jobs:
             neoforge/build/geomorph-baseline/timing.json
             neoforge/build/geomorph-baseline/server.log
             neoforge/build/geomorph-baseline/run/**/region/*.mca
+            neoforge/build/geomorph-baseline/level.dat
             neoforge/build/geomorph-baseline-control/timing.json
             neoforge/build/geomorph-baseline-control/server.log
             neoforge/build/geomorph-baseline-control/run/**/region/*.mca
+            neoforge/build/geomorph-baseline-control/level.dat
+            neoforge/run/**/geomorph-preview-smoke/level.dat
             neoforge/build/realscale_worldgen_cpu.jfr
             neoforge/build/realscale_geomorph_jfr_report.json
             neoforge/run/**/geomorph-preview-smoke/level.dat

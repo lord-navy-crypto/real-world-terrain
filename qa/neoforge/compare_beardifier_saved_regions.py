@@ -109,6 +109,39 @@ def summarize_mismatch(a,b,chunk_x,chunk_z):
             mismatches.append((kind,detail[:20],None))
     return mismatches
 
+def worldgen_signature(root):
+    level=pathlib.Path(root)/"run"/"geomorph-preview-smoke"/"level.dat"
+    if not level.is_file():
+        raise AssertionError(f"Missing persisted level.dat for worldgen identity: {level}")
+    nbt=read_nbt(gzip.decompress(level.read_bytes()))
+    data=nbt.get("Data",nbt)
+    worldgen=data.get("WorldGenSettings",{})
+    dimensions=worldgen.get("dimensions",{})
+    enabled=tuple(sorted(data.get("DataPacks",{}).get("Enabled",[])))
+    disabled=tuple(sorted(data.get("DataPacks",{}).get("Disabled",[])))
+    return {
+        "seed":worldgen.get("seed"),
+        "generate_features":worldgen.get("generate_features"),
+        "bonus_chest":worldgen.get("bonus_chest"),
+        "dimensions":dimensions,
+        "enabled_packs":enabled,
+        "disabled_packs":disabled,
+    }
+
+def assert_same_worldgen_identity(reference,other,label):
+    a=worldgen_signature(reference)
+    b=worldgen_signature(other)
+    print(f"REALSCALE_BEARDIFIER_WORLDGEN_IDENTITY {label}: "
+          f"seed={b['seed']} dimensions={sorted(b['dimensions'])} "
+          f"enabled_packs={len(b['enabled_packs'])}",flush=True)
+    if a!=b:
+        raise AssertionError(f"{label} level.dat worldgen identity differs: "
+                             f"reference_seed={a['seed']} other_seed={b['seed']} "
+                             f"reference_dimensions={sorted(a['dimensions'])} "
+                             f"other_dimensions={sorted(b['dimensions'])} "
+                             f"reference_packs={a['enabled_packs']} "
+                             f"other_packs={b['enabled_packs']}")
+
 def compare_pair(before,after,label,pass_marker):
     failed=False
     for x,z in WAYPOINTS:
@@ -124,6 +157,10 @@ def compare_pair(before,after,label,pass_marker):
         raise AssertionError(label+" saved blocks/biomes/heightmaps/structure data differ")
 
 def compare(baseline,control,optimized):
+    # The world seed alone is insufficient: assert the exact saved worldgen
+    # settings and enabled datapacks match before comparing generated chunks.
+    assert_same_worldgen_identity(baseline,control,"FULL_HEIGHT_CONTROL")
+    assert_same_worldgen_identity(baseline,optimized,"VERTICAL_TRIM")
     # First establish that two independent full-height runs are deterministic.
     # If this fails, an optimized-vs-baseline mismatch cannot be attributed
     # to the optimization because the baseline itself is not repeatable.
