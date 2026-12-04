@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RealScale GeoMorph DEM sample metadata",
+  "type": "object",
+  "required": [
+    "dataset",
+    "source_url",
+    "license_url",
+    "vertical_datum",
+    "sample_id",
+    "source_sha256",
+    "split",
+    "surface_type",
+    "elevation_unit"
+  ],
+  "properties": {
+    "dataset": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "license_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "vertical_datum": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sample_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{64}$"
+    },
+    "split": {
+      "enum": [
+        "train",
+        "holdout"
+      ]
+    },
+    "surface_type": {
+      "enum": [
+        "DTM",
+        "DSM"
+      ]
+    },
+    "elevation_unit": {
+      "const": "meter"
+    },
+    "sea_relative_confirmed": {
+      "type": "boolean"
+    },
+    "vertical_datum_normalized_to_msl": {
+      "type": "boolean"
+    },
+    "vertical_datum_offset_m": {
+      "type": "integer"
+    },
+    "vertical_datum_conversion_source": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "sea_relative_confirmed": {
+            "const": true
+          }
+        },
+        "required": [
+          "sea_relative_confirmed"
+        ]
+      },
+      "then": {
+        "required": [
+          "vertical_datum_normalized_to_msl",
+          "vertical_datum_offset_m",
+          "vertical_datum_conversion_source"
+        ],
+        "properties": {
+          "vertical_datum_normalized_to_msl": {
+            "const": true
+          }
+        }
+      }
+    }
+  ],
+  "additionalProperties": true
+}

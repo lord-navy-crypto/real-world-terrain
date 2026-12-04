@@ -36,6 +36,12 @@ jobs:
         run: |
           python3 -m pip install scipy
           python3 -m unittest discover -s research/v1.1/tests -p 'test_compile_terrain_archetype_profiles.py' -v
+      - name: Verify offline GeoMorph 72 terrain measurement pipeline
+        run: |
+          python3 -m pip install -r research/v1.1/requirements.txt
+          python3 -m py_compile research/geomorph/*.py
+          python3 research/geomorph/geomorph_contract.py
+          python3 -m unittest discover -s research/geomorph -p 'test_*.py' -v
       - name: Verify the single Natural Automate menu and retained internal fitted profiles
         run: python3 -m unittest discover -s qa -p 'test_realscale_branding_compat.py' -v
       - name: Validate custom biome registry resources (static)

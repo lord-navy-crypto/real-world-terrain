@@ -1,0 +1,1421 @@
+{
+  "schema": "realscale:geomorph_catalog/v4",
+  "scale": {
+    "meters_per_block": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "vertical_compression": false,
+    "overflow_policy": "reject",
+    "min_y": -64,
+    "max_y": 2031,
+    "sea_y": 63
+  },
+  "planning": {
+    "max_active_kernels": 3,
+    "region_size_m": 4096,
+    "cache_max_anchor_entries_per_world": 256
+  },
+  "status": "research_catalog_with_authored_prototypes_not_runtime",
+  "profiles": [
+    {
+      "id": "fold_mountains",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "folded rock",
+      "reference_candidates": [
+        "Alps"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 0,
+        "amplitude_m": 180,
+        "wavelength_m": 1800,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 2.7,
+        "micro_wavelength_m": 5
+      }
+    },
+    {
+      "id": "fault_block_mountains",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "faulted rock",
+      "reference_candidates": [
+        "Sierra Nevada"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 1,
+        "amplitude_m": 300,
+        "wavelength_m": 2200,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 4.5,
+        "micro_wavelength_m": 7.5
+      }
+    },
+    {
+      "id": "sharp_alpine_ridges",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "uplifted rock",
+      "reference_candidates": [
+        "Himalaya"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "alpine",
+        "target": "everest_himalaya",
+        "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 2,
+        "amplitude_m": 400,
+        "wavelength_m": 1200,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 6,
+        "micro_wavelength_m": 10
+      }
+    },
+    {
+      "id": "rounded_old_mountains",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "weathered bedrock",
+      "reference_candidates": [
+        "Appalachians"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 3,
+        "amplitude_m": 180,
+        "wavelength_m": 2000,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 2.7,
+        "micro_wavelength_m": 12.5
+      }
+    },
+    {
+      "id": "dissected_hills",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "weathered bedrock",
+      "reference_candidates": [
+        "Scottish Highlands"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 4,
+        "amplitude_m": 70,
+        "wavelength_m": 850,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.05,
+        "micro_wavelength_m": 15
+      }
+    },
+    {
+      "id": "cuesta_ridges",
+      "group": "mountain",
+      "process": "tectonic",
+      "substrate": "tilted strata",
+      "reference_candidates": [
+        "Jura"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 5,
+        "amplitude_m": 120,
+        "wavelength_m": 1200,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.8,
+        "micro_wavelength_m": 17.5
+      }
+    },
+    {
+      "id": "high_plateau",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "uplifted bedrock",
+      "reference_candidates": [
+        "Tibetan Plateau"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 0,
+        "amplitude_m": 180,
+        "wavelength_m": 3000,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.8,
+        "micro_wavelength_m": 6.5
+      }
+    },
+    {
+      "id": "dissected_plateau",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "layered bedrock",
+      "reference_candidates": [
+        "Colorado Plateau"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 1,
+        "amplitude_m": 190,
+        "wavelength_m": 2400,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.9,
+        "micro_wavelength_m": 9
+      }
+    },
+    {
+      "id": "loess_plateau",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "loess",
+      "reference_candidates": [
+        "Chinese Loess Plateau"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 2,
+        "amplitude_m": 100,
+        "wavelength_m": 850,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1,
+        "micro_wavelength_m": 11.5
+      }
+    },
+    {
+      "id": "rift_basin",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "faulted rock",
+      "reference_candidates": [
+        "East African Rift"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 3,
+        "amplitude_m": 160,
+        "wavelength_m": 2500,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.6,
+        "micro_wavelength_m": 14
+      }
+    },
+    {
+      "id": "intermontane_basin",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "basin sediment",
+      "reference_candidates": [
+        "Great Basin"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 4,
+        "amplitude_m": 90,
+        "wavelength_m": 2200,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.9,
+        "micro_wavelength_m": 16.5
+      }
+    },
+    {
+      "id": "mesa_butte",
+      "group": "plateau_basin",
+      "process": "tectonic",
+      "substrate": "layered bedrock",
+      "reference_candidates": [
+        "Monument Valley"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 5,
+        "amplitude_m": 110,
+        "wavelength_m": 650,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.1,
+        "micro_wavelength_m": 19
+      }
+    },
+    {
+      "id": "v_valley",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Southern Alps New Zealand"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 0,
+        "amplitude_m": 90,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.9,
+        "micro_wavelength_m": 8
+      }
+    },
+    {
+      "id": "incised_canyon",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "layered bedrock",
+      "reference_candidates": [
+        "Grand Canyon"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "canyon",
+        "target": "grand_canyon",
+        "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 1,
+        "amplitude_m": 180,
+        "wavelength_m": 700,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.8,
+        "micro_wavelength_m": 10.5
+      }
+    },
+    {
+      "id": "slot_canyon",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "sandstone",
+      "reference_candidates": [
+        "Utah slot canyons"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 2,
+        "amplitude_m": 35,
+        "wavelength_m": 95,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.35,
+        "micro_wavelength_m": 13
+      }
+    },
+    {
+      "id": "river_terraces",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Rhine valley"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 3,
+        "amplitude_m": 45,
+        "wavelength_m": 600,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.45,
+        "micro_wavelength_m": 15.5
+      }
+    },
+    {
+      "id": "waterfall_gorge",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Iceland river gorges"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 4,
+        "amplitude_m": 110,
+        "wavelength_m": 500,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.1,
+        "micro_wavelength_m": 18
+      }
+    },
+    {
+      "id": "meander_bedrock",
+      "group": "fluvial_erosion",
+      "process": "fluvial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "San Juan River Utah"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 5,
+        "amplitude_m": 90,
+        "wavelength_m": 950,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.9,
+        "micro_wavelength_m": 20.5
+      }
+    },
+    {
+      "id": "meander_floodplain",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Mississippi floodplain"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 0,
+        "amplitude_m": 8,
+        "wavelength_m": 850,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 9.5
+      }
+    },
+    {
+      "id": "braided_river",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "gravel",
+      "reference_candidates": [
+        "Waimakariri River"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 1,
+        "amplitude_m": 7,
+        "wavelength_m": 340,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 12
+      }
+    },
+    {
+      "id": "alluvial_fan",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Death Valley"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 2,
+        "amplitude_m": 45,
+        "wavelength_m": 950,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.27,
+        "micro_wavelength_m": 14.5
+      }
+    },
+    {
+      "id": "inland_delta",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Okavango Delta"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 3,
+        "amplitude_m": 10,
+        "wavelength_m": 1200,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 17
+      }
+    },
+    {
+      "id": "oxbow_lakes",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Mississippi floodplain"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 4,
+        "amplitude_m": 5,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 19.5
+      }
+    },
+    {
+      "id": "levee_backswamp",
+      "group": "fluvial_deposition",
+      "process": "fluvial",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Lower Mississippi"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 5,
+        "amplitude_m": 4,
+        "wavelength_m": 200,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 22
+      }
+    },
+    {
+      "id": "u_valley",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Yosemite Valley"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "glacial",
+        "target": "yosemite_glacial_valley",
+        "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 0,
+        "amplitude_m": 160,
+        "wavelength_m": 900,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.92,
+        "micro_wavelength_m": 5
+      }
+    },
+    {
+      "id": "fjord",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Western Norway"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 1,
+        "amplitude_m": 300,
+        "wavelength_m": 1800,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 3.6,
+        "micro_wavelength_m": 7.5
+      }
+    },
+    {
+      "id": "cirque",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Rocky Mountains"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 2,
+        "amplitude_m": 150,
+        "wavelength_m": 550,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.8,
+        "micro_wavelength_m": 10
+      }
+    },
+    {
+      "id": "arete_horn",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Alps"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 3,
+        "amplitude_m": 330,
+        "wavelength_m": 1400,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 3.96,
+        "micro_wavelength_m": 12.5
+      }
+    },
+    {
+      "id": "hanging_valley",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Yosemite tributaries"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 4,
+        "amplitude_m": 130,
+        "wavelength_m": 600,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.56,
+        "micro_wavelength_m": 15
+      }
+    },
+    {
+      "id": "glacial_trough_lake",
+      "group": "glacial_erosion",
+      "process": "glacial",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Finger Lakes"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 5,
+        "amplitude_m": 55,
+        "wavelength_m": 850,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.66,
+        "micro_wavelength_m": 17.5
+      }
+    },
+    {
+      "id": "moraine_ridges",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "till",
+      "reference_candidates": [
+        "Swiss Alpine forelands"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 0,
+        "amplitude_m": 35,
+        "wavelength_m": 350,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.21,
+        "micro_wavelength_m": 6.5
+      }
+    },
+    {
+      "id": "drumlin_field",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "till",
+      "reference_candidates": [
+        "Ireland drumlin fields"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 1,
+        "amplitude_m": 30,
+        "wavelength_m": 220,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 9
+      }
+    },
+    {
+      "id": "esker",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "glaciofluvial gravel",
+      "reference_candidates": [
+        "Finland"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 2,
+        "amplitude_m": 16,
+        "wavelength_m": 180,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 11.5
+      }
+    },
+    {
+      "id": "kettle_lakes",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "glacial sediment",
+      "reference_candidates": [
+        "Wisconsin"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 3,
+        "amplitude_m": 12,
+        "wavelength_m": 170,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 14
+      }
+    },
+    {
+      "id": "outwash_plain",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "gravel",
+      "reference_candidates": [
+        "Iceland sandur"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 4,
+        "amplitude_m": 10,
+        "wavelength_m": 700,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 16.5
+      }
+    },
+    {
+      "id": "kame_terrace",
+      "group": "glacial_deposition",
+      "process": "glacial",
+      "substrate": "glacial sediment",
+      "reference_candidates": [
+        "New England"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 5,
+        "amplitude_m": 28,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 19
+      }
+    },
+    {
+      "id": "shield_volcano",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "volcanic rock",
+      "reference_candidates": [
+        "Hawaii"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "volcanic",
+        "target": "hawaii_volcanic",
+        "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 0,
+        "amplitude_m": 310,
+        "wavelength_m": 1700,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 5.58,
+        "micro_wavelength_m": 8
+      }
+    },
+    {
+      "id": "stratovolcano",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "volcanic rock",
+      "reference_candidates": [
+        "Mount Fuji"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 1,
+        "amplitude_m": 540,
+        "wavelength_m": 1000,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 8,
+        "micro_wavelength_m": 10.5
+      }
+    },
+    {
+      "id": "caldera",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "volcanic rock",
+      "reference_candidates": [
+        "Crater Lake Oregon"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 2,
+        "amplitude_m": 220,
+        "wavelength_m": 1050,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 3.96,
+        "micro_wavelength_m": 13
+      }
+    },
+    {
+      "id": "cinder_cones",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "volcanic rock",
+      "reference_candidates": [
+        "San Francisco volcanic field Arizona"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 3,
+        "amplitude_m": 95,
+        "wavelength_m": 280,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.71,
+        "micro_wavelength_m": 15.5
+      }
+    },
+    {
+      "id": "lava_plateau",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "basalt",
+      "reference_candidates": [
+        "Columbia River Basalt"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 4,
+        "amplitude_m": 85,
+        "wavelength_m": 2000,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.53,
+        "micro_wavelength_m": 18
+      }
+    },
+    {
+      "id": "volcanic_neck",
+      "group": "volcanic",
+      "process": "volcanic",
+      "substrate": "volcanic rock",
+      "reference_candidates": [
+        "Shiprock New Mexico"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 5,
+        "amplitude_m": 160,
+        "wavelength_m": 220,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 2.88,
+        "micro_wavelength_m": 20.5
+      }
+    },
+    {
+      "id": "tower_karst",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "Guilin"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "karst",
+        "target": "guilin_karst",
+        "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 0,
+        "amplitude_m": 120,
+        "wavelength_m": 190,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.68,
+        "micro_wavelength_m": 9.5
+      }
+    },
+    {
+      "id": "cone_karst",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "Guizhou"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 1,
+        "amplitude_m": 100,
+        "wavelength_m": 160,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.4,
+        "micro_wavelength_m": 12
+      }
+    },
+    {
+      "id": "doline_field",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "Slovenian Karst"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 2,
+        "amplitude_m": 35,
+        "wavelength_m": 130,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.49,
+        "micro_wavelength_m": 14.5
+      }
+    },
+    {
+      "id": "polje",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "Dinaric karst"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 3,
+        "amplitude_m": 45,
+        "wavelength_m": 700,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.63,
+        "micro_wavelength_m": 17
+      }
+    },
+    {
+      "id": "karst_gorge",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "Guizhou karst gorges"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 4,
+        "amplitude_m": 95,
+        "wavelength_m": 400,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.33,
+        "micro_wavelength_m": 19.5
+      }
+    },
+    {
+      "id": "pavement_karst",
+      "group": "karst",
+      "process": "dissolution",
+      "substrate": "carbonate rock",
+      "reference_candidates": [
+        "The Burren Ireland"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 5,
+        "amplitude_m": 12,
+        "wavelength_m": 110,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 22
+      }
+    },
+    {
+      "id": "linear_dunes",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Namib Sand Sea"
+      ],
+      "status": "candidate_unfitted",
+      "legacy_calibration": {
+        "family": "dune",
+        "target": "namib_dunes",
+        "metric_validation": "not_verified"
+      },
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 0,
+        "amplitude_m": 30,
+        "wavelength_m": 220,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 5
+      }
+    },
+    {
+      "id": "barchan_dunes",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Western Sahara"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 1,
+        "amplitude_m": 22,
+        "wavelength_m": 160,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 7.5
+      }
+    },
+    {
+      "id": "star_dunes",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Rub al Khali"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 2,
+        "amplitude_m": 65,
+        "wavelength_m": 420,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.26,
+        "micro_wavelength_m": 10
+      }
+    },
+    {
+      "id": "transverse_dunes",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Great Sand Dunes Colorado"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 3,
+        "amplitude_m": 24,
+        "wavelength_m": 100,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 12.5
+      }
+    },
+    {
+      "id": "parabolic_dunes",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Lake Michigan dunes"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 4,
+        "amplitude_m": 30,
+        "wavelength_m": 250,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 15
+      }
+    },
+    {
+      "id": "yardang_field",
+      "group": "aeolian",
+      "process": "wind",
+      "substrate": "erodible sediment",
+      "reference_candidates": [
+        "Lop Nor"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 5,
+        "amplitude_m": 17,
+        "wavelength_m": 100,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 17.5
+      }
+    },
+    {
+      "id": "badlands",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "erodible sediment",
+      "reference_candidates": [
+        "Badlands South Dakota"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 0,
+        "amplitude_m": 70,
+        "wavelength_m": 190,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.84,
+        "micro_wavelength_m": 6.5
+      }
+    },
+    {
+      "id": "pediment",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Mojave Desert"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 1,
+        "amplitude_m": 25,
+        "wavelength_m": 1300,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.3,
+        "micro_wavelength_m": 9
+      }
+    },
+    {
+      "id": "playa",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "evaporite",
+      "reference_candidates": [
+        "Bonneville Salt Flats"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 2,
+        "amplitude_m": 5,
+        "wavelength_m": 1000,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 11.5
+      }
+    },
+    {
+      "id": "desert_pavement",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "gravel",
+      "reference_candidates": [
+        "Mojave Desert"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 3,
+        "amplitude_m": 6,
+        "wavelength_m": 160,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 14
+      }
+    },
+    {
+      "id": "inselberg",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "resistant bedrock",
+      "reference_candidates": [
+        "Uluru region"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 4,
+        "amplitude_m": 240,
+        "wavelength_m": 550,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 2.88,
+        "micro_wavelength_m": 16.5
+      }
+    },
+    {
+      "id": "wadi",
+      "group": "arid",
+      "process": "weathering",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Negev Desert"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 5,
+        "amplitude_m": 35,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.42,
+        "micro_wavelength_m": 19
+      }
+    },
+    {
+      "id": "sea_cliffs",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "bedrock",
+      "reference_candidates": [
+        "Big Sur"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 0,
+        "amplitude_m": 60,
+        "wavelength_m": 300,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 8
+      }
+    },
+    {
+      "id": "sandy_beach",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Outer Banks"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 1,
+        "amplitude_m": 8,
+        "wavelength_m": 200,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 10.5
+      }
+    },
+    {
+      "id": "barrier_island",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "sand",
+      "reference_candidates": [
+        "Outer Banks"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 2,
+        "amplitude_m": 12,
+        "wavelength_m": 380,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 13
+      }
+    },
+    {
+      "id": "tidal_flat",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "mud",
+      "reference_candidates": [
+        "Wadden Sea"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 3,
+        "amplitude_m": 3,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 15.5
+      }
+    },
+    {
+      "id": "estuary",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "mixed sediment",
+      "reference_candidates": [
+        "Chesapeake Bay"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 4,
+        "amplitude_m": 20,
+        "wavelength_m": 1000,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 18
+      }
+    },
+    {
+      "id": "river_delta",
+      "group": "coastal",
+      "process": "coastal",
+      "substrate": "alluvium",
+      "reference_candidates": [
+        "Mississippi Delta"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 5,
+        "amplitude_m": 12,
+        "wavelength_m": 600,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 20.5
+      }
+    },
+    {
+      "id": "peat_bog",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "peat",
+      "reference_candidates": [
+        "Flow Country Scotland"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 0,
+        "amplitude_m": 3,
+        "wavelength_m": 600,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 9.5
+      }
+    },
+    {
+      "id": "fen",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "peat",
+      "reference_candidates": [
+        "English Fens"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 1,
+        "amplitude_m": 4,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 12
+      }
+    },
+    {
+      "id": "thermokarst_lakes",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "ice rich sediment",
+      "reference_candidates": [
+        "Alaska North Slope"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 2,
+        "amplitude_m": 12,
+        "wavelength_m": 200,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 14.5
+      }
+    },
+    {
+      "id": "patterned_ground",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "permafrost",
+      "reference_candidates": [
+        "Arctic tundra"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 3,
+        "amplitude_m": 2,
+        "wavelength_m": 20,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 17
+      }
+    },
+    {
+      "id": "pingo",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "ice rich sediment",
+      "reference_candidates": [
+        "Mackenzie Delta"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 4,
+        "amplitude_m": 35,
+        "wavelength_m": 130,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 19.5
+      }
+    },
+    {
+      "id": "coastal_lagoon",
+      "group": "wetland_cold",
+      "process": "surface_process",
+      "substrate": "mixed sediment",
+      "reference_candidates": [
+        "Venice Lagoon"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 5,
+        "amplitude_m": 8,
+        "wavelength_m": 450,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.2,
+        "micro_wavelength_m": 22
+      }
+    }
+  ]
+}
