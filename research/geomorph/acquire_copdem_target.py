@@ -21,7 +21,7 @@ import numpy as np
 
 TARGETS_PATH = Path(__file__).resolve().parents[1] / "v1.1" / "data" / "terrain_dem_targets.json"
 CATALOG_PATH = Path(__file__).resolve().with_name("catalog.json")
-BUCKET_BASE = "https://copernicus-dem-90m.s3.eu-central-1.amazonaws.com"
+BUCKET_BASE = "https://copernicus-dem-90m.s3.amazonaws.com"
 LICENSE_URL = "https://registry.opendata.aws/copernicus-dem/"
 NODATA = -9999.0
 MAX_DOWNLOAD_BYTES = 100 * 1024 * 1024
