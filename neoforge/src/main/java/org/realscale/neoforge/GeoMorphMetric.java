@@ -52,7 +52,7 @@ public final class GeoMorphMetric {
                 throw new IllegalArgumentException("non-finite environmental input");
         }
     }
-    record Anchor(GeoMorphProfile profile,double axisCos,double axisSin,double amplitudeMeters,double wavelengthMeters,double microAmplitudeMeters,double microWavelengthMeters,long seed) {}
+    record Anchor(GeoMorphProfile profile,double axisCos,double axisSin,double amplitudeMeters,double wavelengthMeters,double microAmplitudeMeters,double microWavelengthMeters,boolean needsChannel,boolean needsSecondOctave,boolean needsRadial,long seed) {}
     private record CachedAnchor(int x,int z,Anchor anchor) {}
     public static final class Engine {
         private final long seed;
@@ -110,7 +110,9 @@ public final class GeoMorphMetric {
                     candidate=new Anchor(profile,Math.cos(angle),Math.sin(angle),amplitude,wavelength,
                             profile.microAmplitude*(MIN_MICRO_AMPLITUDE_MULTIPLIER
                                     +(MAX_MICRO_AMPLITUDE_MULTIPLIER-MIN_MICRO_AMPLITUDE_MULTIPLIER)*unit(mix(h+4))),
-                            resolveMicroWavelengthMeters(profile.microWavelength,.9+.2*unit(mix(h+5))),h);
+                            resolveMicroWavelengthMeters(profile.microWavelength,.9+.2*unit(mix(h+5))),
+                            usesChannel(group,variant),usesSecondOctave(group,variant),
+                            usesRadial(group,variant),h);
                     replacement=new CachedAnchor(ax,az,candidate);
                 }
                 int slot=empty>=0?empty:bucket+victim;
@@ -241,13 +243,13 @@ public final class GeoMorphMetric {
         double warp=.27*noise(a.seed,u*.33,v*.33);
         double q=u+warp,r=v+.23*noise(a.seed+3,u*.31,v*.31);
         double n=noise(a.seed+4,q,r);
-        double n2=usesSecondOctave(p.group,p.variant)?noise(a.seed+7,q*2.7,r*2.7):0.0;
+        double n2=a.needsSecondOctave()?noise(a.seed+7,q*2.7,r*2.7):0.0;
         double ridge=1-Math.abs(n);
         // Fluvial/glacial/karst/arid/coastal families use nested noise
         // contours as a branching drainage proxy, not parallel sine grooves.
-        boolean needsChannel=usesChannel(p.group,p.variant);
+        boolean needsChannel=a.needsChannel();
         double channel=needsChannel?drainageChannel(a.seed,q,r):0.0;
-        boolean needsRadial=usesRadial(p.group,p.variant);
+        boolean needsRadial=a.needsRadial();
         double radial=0.0,mound=0.0;
         if(needsRadial){
             radial=(p.group==6||p.group==7||p.group==9||p.group==11)

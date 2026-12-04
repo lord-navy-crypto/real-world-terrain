@@ -9,7 +9,10 @@ final class GeoMorphMetricTest {
     @Test void catalogAndDistinctShapes(){
         assertEquals(72,GeoMorphProfile.values().length);
         for(var p:GeoMorphProfile.values()){
-            var a=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),p.amplitude*1.2,p.wavelength,p.microAmplitude,GeoMorphMetric.resolveMicroWavelengthMeters(p.microWavelength,.9),77);
+            var a=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),p.amplitude*1.2,p.wavelength,p.microAmplitude,GeoMorphMetric.resolveMicroWavelengthMeters(p.microWavelength,.9),
+                    GeoMorphMetric.usesChannel(p.group,p.variant),
+                    GeoMorphMetric.usesSecondOctave(p.group,p.variant),
+                    GeoMorphMetric.usesRadial(p.group,p.variant),77);
             double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
             for(int z=-800;z<=800;z+=31)for(int x=-800;x<=800;x+=31){
                 double v=GeoMorphMetric.shape(a,x,z);assertTrue(Double.isFinite(v));
@@ -59,6 +62,18 @@ final class GeoMorphMetricTest {
             assertThrows(IllegalArgumentException.class,()->GeoMorphMetric.resolveMicroWavelengthMeters(value,1));
         assertThrows(IllegalArgumentException.class,()->GeoMorphMetric.resolveMicroWavelengthMeters(32,0));
         assertThrows(IllegalArgumentException.class,()->GeoMorphMetric.resolveMicroWavelengthMeters(32,Double.NaN));
+    }
+    @Test void everyAnchorPrecomputesTheExactProfileKernelFlags(){
+        for(var p:GeoMorphProfile.values()){
+            var a=new GeoMorphMetric.Anchor(p,1,0,p.amplitude,p.wavelength,
+                    p.microAmplitude,p.microWavelength,
+                    GeoMorphMetric.usesChannel(p.group,p.variant),
+                    GeoMorphMetric.usesSecondOctave(p.group,p.variant),
+                    GeoMorphMetric.usesRadial(p.group,p.variant),17);
+            assertEquals(GeoMorphMetric.usesChannel(p.group,p.variant),a.needsChannel(),p.id());
+            assertEquals(GeoMorphMetric.usesSecondOctave(p.group,p.variant),a.needsSecondOctave(),p.id());
+            assertEquals(GeoMorphMetric.usesRadial(p.group,p.variant),a.needsRadial(),p.id());
+        }
     }
     @Test void profileKernelFeatureGatesSkipUnusedExpensiveFields(){
         assertTrue(GeoMorphMetric.usesChannel(2,5));
@@ -162,8 +177,8 @@ final class GeoMorphMetricTest {
     }
     @Test void workerLocalAnchorMemoIsExactAndCollisionOnlyEvicts(){
         var memo=new GeoMorphAnchorMemo(4);
-        var a=new GeoMorphMetric.Anchor(GeoMorphProfile.FOLD_MOUNTAINS,1,0,100,1800,2,24,11);
-        var b=new GeoMorphMetric.Anchor(GeoMorphProfile.FJORD,0,1,200,900,3,30,12);
+        var a=new GeoMorphMetric.Anchor(GeoMorphProfile.FOLD_MOUNTAINS,1,0,100,1800,2,24,false,false,false,11);
+        var b=new GeoMorphMetric.Anchor(GeoMorphProfile.FJORD,0,1,200,900,3,30,false,false,false,12);
         assertNull(memo.get(1,2));
         memo.put(1,2,a);assertSame(a,memo.get(1,2));
         long key=((long)1<<32)|2L;

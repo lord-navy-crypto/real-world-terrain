@@ -68,3 +68,6 @@ Set airCells=true in addition to verticalFill and solidCells. The existing 681-p
 
 ### Worker-local anchor memo
 The GeoMorph 72-profile engine now adds a 16-entry per-worker exact memo in front of its existing shared four-way atomic anchor cache. Neighboring 1:1 height samples frequently revisit the same 4096m regional anchor vertices. A local hit avoids four shared atomic slot probes; a local miss falls through to the unchanged cross-worker cache and deterministic anchor construction. Keys include the exact signed X/Z anchor coordinates. Collisions only evict a local entry. No terrain coefficient, seed, coordinate, or transition weight changes. The cache is per Engine and ThreadLocal, so worlds and worker threads cannot share entries. The memo is lazy and bounded.
+
+### Precompiled profile-kernel flags
+Each regional anchor now stores its three immutable kernel requirements (drainage-channel noise, second octave, cellular/radial field) when the anchor is first created. The per-sample shape function no longer repeats three profile/variant switch dispatches for every anchor contribution. The flags are derived from the existing canonical lookup methods, covered for all 72 profiles, and do not change any formula or sampling coordinate.
