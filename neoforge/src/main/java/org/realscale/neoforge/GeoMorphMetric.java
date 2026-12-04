@@ -62,6 +62,10 @@ public final class GeoMorphMetric {
         private final AtomicReferenceArray<CachedAnchor> anchors;
         private final int cacheBucketMask;
         private final AtomicInteger occupied=new AtomicInteger();
+        // The shared four-way cache handles cross-thread reuse; this tiny exact
+        // memo avoids repeated atomic probes for neighboring samples on one worker.
+        private final ThreadLocal<GeoMorphAnchorMemo> localAnchors=
+                ThreadLocal.withInitial(GeoMorphAnchorMemo::new);
         public Engine(long seed,Environment environment) {
             this.seed=seed;this.environment=java.util.Objects.requireNonNull(environment);
             int slots=RealScalePerformanceProfile.cacheSlots("geomorph_anchor",CACHE_LIMIT);
@@ -71,6 +75,12 @@ public final class GeoMorphMetric {
         public int cachedAnchors(){return occupied.get();}
         int anchorCacheCapacity(){return anchors.length();}
         private Anchor anchor(int ax,int az) {
+            GeoMorphAnchorMemo local=localAnchors.get();
+            Anchor localHit=local.get(ax,az);
+            if(localHit!=null){
+                if(DensityPerfSampler.ENABLED)DensityPerfSampler.geomorphAnchorCacheProbe(true);
+                return localHit;
+            }
             long h=mix(seed ^ mix(ax*0x9e3779b97f4a7c15L) ^ mix(az*0xc2b2ae3d27d4eb4fL));
             long regionHash=mix(((long)ax<<32)^(az&0xffffffffL));
             int bucket=(int)(regionHash&cacheBucketMask)*CACHE_WAYS;
@@ -84,6 +94,7 @@ public final class GeoMorphMetric {
                     CachedAnchor old=anchors.get(slot);
                     if(old!=null&&old.x()==ax&&old.z()==az){
                         if(DensityPerfSampler.ENABLED)DensityPerfSampler.geomorphAnchorCacheProbe(true);
+                        local.put(ax,az,old.anchor());
                         return old.anchor();
                     }
                     if(old==null&&empty<0)empty=slot;
@@ -106,11 +117,13 @@ public final class GeoMorphMetric {
                 CachedAnchor old=anchors.get(slot);
                 if(old!=null&&old.x()==ax&&old.z()==az){
                     if(DensityPerfSampler.ENABLED)DensityPerfSampler.geomorphAnchorCacheProbe(true);
+                    local.put(ax,az,old.anchor());
                     return old.anchor();
                 }
                 if(anchors.compareAndSet(slot,old,replacement)){
                     if(old==null)occupied.incrementAndGet();
                     if(DensityPerfSampler.ENABLED)DensityPerfSampler.geomorphAnchorCacheProbe(false);
+                    local.put(ax,az,candidate);
                     return candidate;
                 }
             }

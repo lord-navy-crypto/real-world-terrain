@@ -160,6 +160,25 @@ final class GeoMorphMetricTest {
         assertTrue(engine.anchorCacheCapacity()>=16);
         assertTrue((engine.anchorCacheCapacity()&(engine.anchorCacheCapacity()-1))==0);
     }
+    @Test void workerLocalAnchorMemoIsExactAndCollisionOnlyEvicts(){
+        var memo=new GeoMorphAnchorMemo(4);
+        var p=GeoMorphProfile.FOLD_MOUNTAINS;
+        var a=new GeoMorphMetric.Anchor(p,1,0,100,1800,2,24,11);
+        var b=new GeoMorphMetric.Anchor(GeoMorphProfile.FJORD,0,1,200,900,3,30,12);
+        assertNull(memo.get(1,2));
+        memo.put(1,2,a);assertSame(a,memo.get(1,2));
+        int x=1,z=2;
+        long k=((long)x<<32)|(z&0xffffffffL);
+        long h=k;h^=h>>>33;h*=0xff51afd7ed558ccdL;h^=h>>>33;h*=0xc4ceb9fe1a85ec53L;h^=h>>>33;
+        int slot=(int)h&3;
+        int cx=slot,cz=slot;
+        while(cx==x&&cz==z){cx+=4;cz+=8;}
+        memo.put(cx,cz,b);
+        assertSame(b,memo.get(cx,cz));
+        assertNull(memo.get(1,2));
+        memo.put(1,2,a);assertSame(a,memo.get(1,2));
+        assertEquals(4,memo.capacity());
+    }
     @Test void oceanColumnsBypassAllMorphologyAnchors(){
         var engine=new GeoMorphMetric.Engine(1,(x,z)->{throw new AssertionError("ocean must not sample regional anchors");});
         var ocean=new GeoMorphMetric.Context(-1,0,0,0,0);
