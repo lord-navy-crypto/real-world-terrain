@@ -2,7 +2,7 @@ name: GeoMorph GLO-90 macro DEM acquisition
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/geomorph-copdem-acquisition-20261204]
     paths:
       - '.github/workflows/geomorph-dem-acquisition.yml'
       - 'research/geomorph/acquire_copdem_target.py'
