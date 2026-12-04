@@ -45,6 +45,8 @@ public abstract class GeoMorphVerticalFillMixin {
     @Unique private static final AtomicInteger REALSCALE$REPORTS=new AtomicInteger();
     @Unique private static final boolean REALSCALE$SOLID=Boolean.getBoolean("realscale.experimental.geomorph.solidCells");
     @Unique private static final boolean REALSCALE$AIR=Boolean.getBoolean("realscale.experimental.geomorph.airCells");
+    @Unique private static final boolean REALSCALE$TRACE=Boolean.getBoolean("realscale.experimental.geomorph.trace");
+    @Unique private static final AtomicInteger REALSCALE$TRACE_REPORTS=new AtomicInteger();
     @Unique private static final ThreadLocal<GeoMorphFillWork> REALSCALE$WORK=ThreadLocal.withInitial(GeoMorphFillWork::new);
     @Unique private static final AtomicInteger REALSCALE$SOLID_REPORTS=new AtomicInteger();
 
@@ -54,20 +56,37 @@ public abstract class GeoMorphVerticalFillMixin {
         return f;
     }
 
+    @Unique private static void realscale$trace(ChunkAccess chunk,String outcome,String reason){
+        if(REALSCALE$TRACE&&REALSCALE$TRACE_REPORTS.getAndIncrement()<96)
+            System.err.println("REALSCALE_GEOMORPH_VERTICAL_TRACE chunk="+chunk.getPos()
+                    +" outcome="+outcome+" reason="+reason);
+    }
+    @Unique private static int realscale$reject(int count,ChunkAccess chunk,String reason){
+        realscale$trace(chunk,"fallback",reason);
+        return count;
+    }
+
     @ModifyVariable(method="doFill",at=@At("HEAD"),argsOnly=true,ordinal=1,remap=false)
     private int realscale$trimProvenSky(int count,Blender blender,
             StructureManager structures,RandomState random,ChunkAccess chunk,int minCellY,int originalCount){
         if(REALSCALE$SOLID)REALSCALE$WORK.get().reset();
-        if(!settings.is(REALSCALE$PREVIEW)||count!=originalCount||blender!=Blender.empty())
-            return count;
+        realscale$trace(chunk,"entered","minCellY="+minCellY+" count="+count+" originalCount="+originalCount);
+        if(!settings.is(REALSCALE$PREVIEW))return realscale$reject(count,chunk,"wrong_noise_settings");
+        if(count!=originalCount)return realscale$reject(count,chunk,"count_already_modified");
+        if(blender!=Blender.empty())return realscale$reject(count,chunk,"non_empty_blender");
         var config=settings.value();
         var noise=config.noiseSettings();
         int step=noise.getCellHeight();
         int minY=minCellY*step;
-        if(minY!=GeoMorphMetric.MIN_Y||noise.minY()!=minY
-                ||(long)minY+(long)count*step!=GeoMorphMetric.MAX_Y+1L
-                ||config.seaLevel()!=GeoMorphMetric.SEA_Y||config.oreVeinsEnabled()
-                ||!chunk.getAllReferences().isEmpty())return count;
+        if(minY!=GeoMorphMetric.MIN_Y)return realscale$reject(count,chunk,"min_y_mismatch actual="+minY);
+        if(noise.minY()!=minY)return realscale$reject(count,chunk,"noise_min_y_mismatch actual="+noise.minY());
+        if((long)minY+(long)count*step!=GeoMorphMetric.MAX_Y+1L)
+            return realscale$reject(count,chunk,"vertical_extent_mismatch step="+step+" count="+count);
+        if(config.seaLevel()!=GeoMorphMetric.SEA_Y)
+            return realscale$reject(count,chunk,"sea_level_mismatch actual="+config.seaLevel());
+        if(config.oreVeinsEnabled())return realscale$reject(count,chunk,"ore_veins_enabled");
+        if(!chunk.getAllReferences().isEmpty())
+            return realscale$reject(count,chunk,"structure_references="+chunk.getAllReferences().size());
 
         // Reject modified router graphs, including custom datapack cave/sky
         // densities. Equality is structural for the vanilla records.
@@ -78,21 +97,28 @@ public abstract class GeoMorphVerticalFillMixin {
                 ResourceLocation.fromNamespaceAndPath("realscale","georeal_ultimate_geomorph_preview/terrain_density"));
         var height=registry.getHolder(heightKey);
         var terrain=registry.getHolder(terrainKey);
-        if(height.isEmpty()||terrain.isEmpty()
-                ||!(realscale$unwrap(height.get().value()) instanceof GeoMorphMetricDensity))return count;
+        if(height.isEmpty())return realscale$reject(count,chunk,"height_density_key_missing");
+        if(terrain.isEmpty())return realscale$reject(count,chunk,"terrain_density_key_missing");
+        if(!(realscale$unwrap(height.get().value()) instanceof GeoMorphMetricDensity))
+            return realscale$reject(count,chunk,"height_density_not_geomorph_metric");
         var expected=DensityFunctions.add(new DensityFunctions.HolderHolder(height.get()),
                 DensityFunctions.yClampedGradient(minY,GeoMorphMetric.MAX_Y+1,
                         (config.seaLevel()-minY)/128.0,
                         (config.seaLevel()-(GeoMorphMetric.MAX_Y+1))/128.0));
         var raw=config.noiseRouter();
-        if(!expected.equals(realscale$unwrap(raw.finalDensity()))
-                ||!expected.equals(realscale$unwrap(terrain.get().value())))return count;
-        if(!(realscale$unwrap(raw.initialDensityWithoutJaggedness()) instanceof GeoMorphPreliminaryDensity preliminary)
-                ||!preliminary.usesHeight(height.get().value()))return count;
+        if(!expected.equals(realscale$unwrap(raw.finalDensity())))
+            return realscale$reject(count,chunk,"router_final_density_mismatch");
+        if(!expected.equals(realscale$unwrap(terrain.get().value())))
+            return realscale$reject(count,chunk,"registry_terrain_density_mismatch");
+        if(!(realscale$unwrap(raw.initialDensityWithoutJaggedness()) instanceof GeoMorphPreliminaryDensity preliminary))
+            return realscale$reject(count,chunk,"preliminary_density_not_geomorph");
+        if(!preliminary.usesHeight(height.get().value()))
+            return realscale$reject(count,chunk,"preliminary_height_signal_mismatch");
 
         // Beardifier uses the chunk's structure-reference list. If there are
         // any terrain-adapting starts (including custom structures), fall back.
-        if(!structures.startsForStructure(chunk.getPos(),s->true).isEmpty())return count;
+        if(!structures.startsForStructure(chunk.getPos(),s->true).isEmpty())
+            return realscale$reject(count,chunk,"structure_starts_present");
         var density=random.router().finalDensity();
         int x=chunk.getPos().getMinBlockX(),z=chunk.getPos().getMinBlockZ();
         GeoMorphSolidCells solid=REALSCALE$SOLID&&noise.getCellWidth()==4&&step==4
@@ -108,23 +134,27 @@ public abstract class GeoMorphVerticalFillMixin {
             if(air!=null)air.observe((int)px-x,(int)pz-z,h);
             return h;
         });
-        if(solid!=null&&Double.isFinite(top)){
+        if(!Double.isFinite(top))return realscale$reject(count,chunk,"upper_surface_not_finite");
+        if(solid!=null){
             if(air!=null)air.seal(config.seaLevel());
             REALSCALE$WORK.get().setPlan(solid,air,minY);
         }
         int retained=GeoMorphVerticalBand.retainedCells(minY,step,count,config.seaLevel(),top);
-        if(retained>=count)return count;
+        if(retained>=count)
+            return realscale$reject(count,chunk,"no_vertical_cutoff top="+top+" retained="+retained+" count="+count);
         // Never skip a section containing existing blocks. The top partial
         // section is included here as a conservative fallback.
         int cutoff=minY+retained*step;
         for(int y=cutoff;y<=GeoMorphMetric.MAX_Y;y=(Math.floorDiv(y,16)+1)*16){
-            if(!chunk.getSection(chunk.getSectionIndex(y)).hasOnlyAir())return count;
+            if(!chunk.getSection(chunk.getSectionIndex(y)).hasOnlyAir())
+                return realscale$reject(count,chunk,"upper_section_not_air y="+y);
         }
         if(REALSCALE$REPORTS.getAndIncrement()<32)
             System.err.println("REALSCALE_GEOMORPH_VERTICAL_SKIP chunk="+chunk.getPos()
                     +" retained_cells="+retained+" full_cells="+count
                     +" skipped_block_positions="+((long)(count-retained)*step*256L)
                     +" cutoff_y="+cutoff+" max_surface_y="+top);
+        realscale$trace(chunk,"accepted","retained_cells="+retained+" full_cells="+count+" max_surface_y="+top);
         return retained;
     }
     // Keep original noise-slice setup and all normal cell operations. Only
