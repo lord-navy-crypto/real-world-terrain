@@ -88,3 +88,6 @@ Radial landform profiles now reuse the exact jittered feature-site coordinates f
 
 ### Precompiled cellular-radial dispatch
 Each anchor now precomputes whether its radial field uses cellular sites or the cheaper unit-cell radial field. The sample hot path no longer repeats the group-family check for every radial contribution. The flag is derived from the canonical radial-profile rules and verified across all 72 catalog entries.
+
+### Precomputed solid-cell vertical cutoffs
+The experimental solid-cell path now computes one exact highest-safe-cell cutoff for each horizontal noise cell after all 256 column samples are known. The first classification performs a small binary search using the original long-to-double safety predicate; subsequent selectCellYZ checks use a single integer comparison instead of recomputing vertical coordinates and floating-point bounds. New samples invalidate the prepared cutoffs. Randomized tests compare every cutoff against the original predicate over 25 terrain fields and 526 vertical cells per horizontal cell.
