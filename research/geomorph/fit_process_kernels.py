@@ -80,7 +80,7 @@ def fit_process_kernel(
 
     def predict(theta):
         offset, slope_x, slope_z, depth, width, secondary = theta
-        if profile_id == "fluvial_v_valley":
+        if profile_id in {"v_valley", "fluvial_v_valley"}:
             shape = fluvial_valley_surface(
                 x, z,
                 depth_m=depth,
