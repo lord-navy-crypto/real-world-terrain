@@ -16,6 +16,9 @@ public final class GeoMorphMetric {
     private static final GeoMorphProfile[] PROFILES=GeoMorphProfile.values();
 
     private static final double TAU=2*Math.PI;
+    private static final double MAX_OCEAN_DEPTH_METERS=118.0;
+    private static final double MAX_CONTINENTAL_RISE_METERS=110.0;
+    private static final double MAX_EROSIONAL_UPLIFT_METERS=330.0;
     private static final double MIN_ANCHOR_AMPLITUDE_MULTIPLIER=0.8;
     private static final double MAX_ANCHOR_AMPLITUDE_MULTIPLIER=1.2;
     private static final double MIN_MICRO_AMPLITUDE_MULTIPLIER=0.8;
@@ -30,14 +33,15 @@ public final class GeoMorphMetric {
             throw new IllegalArgumentException("invalid micro-relief wavelength");
         return Math.max(candidateMeters*jitter,MIN_RESOLVABLE_WAVELENGTH_METERS);
     }
-    static double minimumPossibleHeightMeters(){return SEA_Y-118.0;}
+    static double minimumPossibleHeightMeters(){return SEA_Y-MAX_OCEAN_DEPTH_METERS;}
     static double maximumPossibleHeightMeters(){
         double maxAmplitude=0,maxMicroAmplitude=0;
         for(GeoMorphProfile profile:PROFILES){
             maxAmplitude=Math.max(maxAmplitude,profile.amplitude);
             maxMicroAmplitude=Math.max(maxMicroAmplitude,profile.microAmplitude);
         }
-        return SEA_Y+110.0+330.0+2.0*maxAmplitude*MAX_ANCHOR_AMPLITUDE_MULTIPLIER
+        return SEA_Y+MAX_CONTINENTAL_RISE_METERS+MAX_EROSIONAL_UPLIFT_METERS
+                +2.0*maxAmplitude*MAX_ANCHOR_AMPLITUDE_MULTIPLIER
                 +maxMicroAmplitude*MAX_MICRO_AMPLITUDE_MULTIPLIER;
     }
     @FunctionalInterface public interface Environment { Context at(int x,int z); }
@@ -139,8 +143,9 @@ public final class GeoMorphMetric {
             double continental=clamp(c.continent,-1,1),erosion=clamp(c.erosion,-1,1);
             // Meter datum is sea level. Land base is an environmental lowland
             // reference; ocean depth remains in meters. No vertical scaling.
-            double base=SEA_Y+(continental<0?118*continental:110*continental+
-                    330*smooth(continental)*smooth((erosion+1)/2));
+            double base=SEA_Y+(continental<0?MAX_OCEAN_DEPTH_METERS*continental:
+                    MAX_CONTINENTAL_RISE_METERS*continental+
+                    MAX_EROSIONAL_UPLIFT_METERS*smooth(continental)*smooth((erosion+1)/2));
             // Ocean columns have no land morphology. Return before touching
             // the regional cache or evaluating any profile/noise kernels.
             if(continental<=0)return base;
@@ -199,7 +204,7 @@ public final class GeoMorphMetric {
             case 3 -> variant==2||variant==4;
             case 4 -> variant==2||variant==5;
             case 5 -> variant==0||variant==3;
-            case 6 -> true;
+            case 6 -> variant!=4;
             case 7 -> variant!=4&&variant!=5;
             case 9 -> variant==2||variant==4;
             case 11 -> variant==0||variant==2||variant==4||variant==5;
