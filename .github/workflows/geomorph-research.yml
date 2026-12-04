@@ -123,7 +123,8 @@ jobs:
         working-directory: neoforge
         env:
           # Vertical-only parity ablation: solid/air cell skipping stays off until its Aquifer state is independently proven safe.
-          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true -Drealscale.experimental.geomorph.verticalFill=true -Drealscale.experimental.geomorph.solidCells=true -Drealscale.experimental.geomorph.trace=true"
+          # Second-seed vertical-only parity isolation; solid-cell fast path is disabled.
+          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true -Drealscale.experimental.geomorph.verticalFill=true -Drealscale.experimental.geomorph.trace=true"
         run: python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant_route
       - name: Require actual GeoMorph density execution in the server
         working-directory: neoforge
@@ -131,7 +132,10 @@ jobs:
           grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_route_server.log
           grep -q "REALSCALE_GEOMORPH_VERTICAL_SKIP" build/rcon_distant_route_server.log
           grep -q "REALSCALE_GEOMORPH_ANALYTIC_SURFACE" build/rcon_distant_route_server.log
-          grep -q "REALSCALE_GEOMORPH_SOLID_CELL_SKIP" build/rcon_distant_route_server.log
+          if grep -q "REALSCALE_GEOMORPH_SOLID_CELL_SKIP" build/rcon_distant_route_server.log; then
+            echo "Solid-cell path must remain disabled for seed-2026 vertical-only parity isolation"
+            exit 1
+          fi
       - name: Require persisted blocks, biomes, heightmaps and structures to match baseline
         working-directory: neoforge
         run: python3 ../qa/neoforge/compare_beardifier_saved_regions.py build/geomorph-baseline .
