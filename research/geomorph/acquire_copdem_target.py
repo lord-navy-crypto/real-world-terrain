@@ -297,7 +297,7 @@ def acquire_target(target_id, profile_id, split, out_dir):
         "target_id": target_id,
         "profile_id": profile_id,
         "source_tile": target["tile"],
-        "source_resolution_arc_seconds": 30,
+        "source_resolution_arc_seconds": 3,
         "nominal_spacing_m": 90,
         "source_original_sha256": original_sha256,
         "source_original_filename": raw_path.name,
