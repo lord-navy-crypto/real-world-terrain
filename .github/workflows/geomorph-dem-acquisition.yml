@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: geomorph-dem-acquisition-\${{ github.ref }}
+  group: geomorph-dem-acquisition-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -56,9 +56,9 @@ jobs:
         run: python3 -m pip install -r research/v1.1/requirements.txt
       - name: Acquire, crop and project the declared GLO-90 DSM tile
         env:
-          TARGET: \${{ matrix.target }}
-          PROFILE: \${{ matrix.profile }}
-          SPLIT: \${{ inputs.split || 'train' }}
+          TARGET: ${{ matrix.target }}
+          PROFILE: ${{ matrix.profile }}
+          SPLIT: ${{ inputs.split || 'train' }}
         run: |
           python3 research/geomorph/acquire_copdem_target.py \
             --target "$TARGET" \
@@ -67,18 +67,18 @@ jobs:
             --out-dir build/geomorph/dem
       - name: Measure the projected macro-morphology signature
         env:
-          TARGET: \${{ matrix.target }}
-          PROFILE: \${{ matrix.profile }}
+          TARGET: ${{ matrix.target }}
+          PROFILE: ${{ matrix.profile }}
         run: |
           python3 research/geomorph/measure_dem.py \
             --profile "$PROFILE" \
-            --dem "build/geomorph/dem/samples/$TARGET/\${TARGET}_glo90_utm.tif" \
-            --metadata "build/geomorph/dem/samples/$TARGET/\${TARGET}_glo90.metadata.json" \
-            --out "build/geomorph/dem/samples/$TARGET/\${TARGET}_glo90.metrics.json"
+            --dem "build/geomorph/dem/samples/$TARGET/${TARGET}_glo90_utm.tif" \
+            --metadata "build/geomorph/dem/samples/$TARGET/${TARGET}_glo90.metadata.json" \
+            --out "build/geomorph/dem/samples/$TARGET/${TARGET}_glo90.metrics.json"
       - name: Preserve source provenance, projected samples and metric evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: GeoMorph-GLO90-\${{ matrix.target }}
+          name: GeoMorph-GLO90-${{ matrix.target }}
           path: build/geomorph/dem/
           if-no-files-found: warn
