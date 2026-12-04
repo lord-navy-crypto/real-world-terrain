@@ -91,3 +91,17 @@ Each anchor now precomputes whether its radial field uses cellular sites or the 
 
 ### Precomputed solid-cell vertical cutoffs
 The experimental solid-cell path now computes one exact highest-safe-cell cutoff for each horizontal noise cell after all 256 column samples are known. The first classification performs a small binary search using the original long-to-double safety predicate; subsequent selectCellYZ checks use a single integer comparison instead of recomputing vertical coordinates and floating-point bounds. New samples invalidate the prepared cutoffs. Randomized tests compare every cutoff against the original predicate over 25 terrain fields and 526 vertical cells per horizontal cell.
+
+## Measured terrain signatures (current research tool)
+
+The DEM measurement pipeline now records more than elevation and roughness:
+- multi-scale topographic position index (TPI) and standardized TPI;
+- ridge/upper-slope/midslope/lower-slope/valley/flat area fractions at each scale;
+- profile and plan curvature;
+- local relief range;
+- multi-neighbor terrain ruggedness (TRI-style RMS height difference);
+- directional semivariograms and multi-scale residual roughness.
+
+TPI uses a square moving neighborhood with a metric radius. Its sign describes whether a point is higher or lower than its surroundings at that scale; the standardized form divides by local neighborhood standard deviation. These are measured signatures, not a complete geomorphon classifier and not proof of a physical erosion model.
+
+The 72 catalog profiles remain unfitted candidates. Do not generate runtime coefficients from a single DEM tile or treat a high-resolution raster as globally representative.
