@@ -61,7 +61,7 @@ class ProcessKernelTests(unittest.TestCase):
             )
         )
         fitted = fit_process_kernel(
-            "fluvial_v_valley", expected, dx, dz,
+            "v_valley", expected, dx, dz,
             meander_wavelength_m=1200.0,
         )
         self.assertEqual(fitted["status"], "candidate_fit_not_validated")
