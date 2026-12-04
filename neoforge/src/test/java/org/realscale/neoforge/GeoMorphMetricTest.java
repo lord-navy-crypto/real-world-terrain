@@ -219,6 +219,16 @@ final class GeoMorphMetricTest {
         for(double h:plan.elevationMeters())assertTrue(h>=GeoMorphMetric.MIN_Y&&h<=GeoMorphMetric.MAX_Y);
         for(int order:plan.strahlerOrder())assertTrue(order>=1);
     }
+    @Test void primitivePriorityFloodHeapIsDeterministicOnEqualLevels(){
+        double[] h=new double[81],runoff=new double[81];
+        Arrays.fill(h,12.0);Arrays.fill(runoff,1.0);h[40]=3.0;
+        var a=GeoMorphDrainage.solve(9,9,h,runoff);
+        var b=GeoMorphDrainage.solve(9,9,h,runoff);
+        assertArrayEquals(a.receiver(),b.receiver());
+        assertArrayEquals(a.topologicalOrder(),b.topologicalOrder());
+        assertArrayEquals(a.spillHeight(),b.spillHeight(),0.0);
+        assertArrayEquals(a.accumulatedRunoff(),b.accumulatedRunoff(),0.0);
+    }
     @Test void drainageConservesRunoff(){
         double[] h=new double[49],r=new double[49];Arrays.fill(h,10);Arrays.fill(r,1);h[24]=1;
         var result=GeoMorphDrainage.solve(7,7,h,r);assertEquals(9,result.lakeDepth()[24],0);
