@@ -4,7 +4,7 @@
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
   "source_version": "2.0.0-preview.2-test.12",
-  "public_menu_policy": "Exactly one entry in both normal and extended tags: Natural Automate. The Natural baseline and six fitted archetype preset IDs remain packaged as hidden internal/compatibility resources; all six fitted morphology kernels are composed by the single public Natural Automate profile. USGS Big Sur modes remain hidden.",
+  "public_menu_policy": "Exactly one public Natural Automate profile. The public profile is terrain-first: the original multi-noise biome source is preserved through identity/decorator wrappers, with only the optional sky-island biome. Ecotone and cave-habitat biome injection remains opt-in in hidden legacy/experimental presets.",
   "counts": {
     "world_preset_json": 41,
     "public_profiles": 1,
@@ -25,8 +25,6 @@
       "biome_source_chain": [
         "realscale:sky_ocean",
         "realscale:geo_wonders_opt_in",
-        "realscale:natural_ecotones",
-        "realscale:cave_depth_habitats",
         "minecraft:multi_noise"
       ],
       "dimensions": [
@@ -36,7 +34,9 @@
       ],
       "validation_level": "new_profile_requires_multi_seed_saved_anvil_qa",
       "selection_model": "regional_affinity_temperature_humidity_topography_with_natural_fallback",
-      "domain_model": "single_overworld_surface_underground_density_composition"
+      "domain_model": "single_overworld_surface_underground_density_composition",
+      "biome_policy": "terrain_first_preserve_underlying_biome_source_no_ecotone_or_cave_habitat_injection",
+      "notes": "Public terrain-focused profile. Keeps the original multi-noise biome source and optional sky-island decorator; does not inject Natural Ecotone or Cave Depth biomes. Terrain density, cave geometry, climate shaping and surface rules remain RealScale-owned."
     }
   ],
   "hidden_profiles": [

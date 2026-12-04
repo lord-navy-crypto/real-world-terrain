@@ -102,8 +102,6 @@ def main() -> int:
             expected_chain = [
                 "realscale:sky_ocean",
                 "realscale:geo_wonders_opt_in",
-                "realscale:natural_ecotones",
-                "realscale:cave_depth_habitats",
                 "minecraft:multi_noise",
             ]
             if chain != expected_chain:

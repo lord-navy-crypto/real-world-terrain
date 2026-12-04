@@ -7,14 +7,8 @@
           "source": {
             "type": "realscale:geo_wonders_opt_in",
             "source": {
-              "type": "realscale:natural_ecotones",
-              "source": {
-                "type": "realscale:cave_depth_habitats",
-                "source": {
-                  "preset": "minecraft:overworld",
-                  "type": "minecraft:multi_noise"
-                }
-              }
+              "preset": "minecraft:overworld",
+              "type": "minecraft:multi_noise"
             }
           }
         },
