@@ -167,9 +167,9 @@ public abstract class GeoMorphVerticalFillMixin {
         realscale$trace(chunk,"accepted","retained_cells="+retained+" full_cells="+count+" max_surface_y="+top);
         return retained;
     }
-    // Keep original noise-slice setup and all normal cell operations. Only
-    // proven solid cells omit cache filling/interpolation/material evaluation;
-    // vanilla still writes blocks, heightmaps and section counters.
+    // Keep cell selection synchronized with NoiseChunk's aquifer/interpolator
+    // state. Proven solid cells omit only per-block interpolation updates and
+    // material evaluation; vanilla still writes blocks and heightmaps.
     @Redirect(method="doFill",at=@At(value="INVOKE",target="Lnet/minecraft/world/level/levelgen/NoiseChunk;advanceCellX(I)V"),remap=false)
     private void realscale$advance(NoiseChunk noise,int cellX){
         if(REALSCALE$SOLID)REALSCALE$WORK.get().advance(cellX);

@@ -90,7 +90,7 @@ jobs:
             cat > "$dir/server.properties" <<'PROPERTIES'
           level-name=geomorph-preview-smoke
           level-type=realscale:georeal_ultimate_geomorph_preview
-          level-seed=42
+          level-seed=2026
           spawn-protection=0
           spawn-chunk-radius=0
           view-distance=3
