@@ -212,20 +212,16 @@ public final class ClipmapSurfacePalette {
             throw new IllegalArgumentException("camera and sea-level heights must be finite");
         }
         double altitude = Math.max(0.0, cameraY - seaLevel);
-        if (altitude < 1024.0) return 0;
-        if (altitude < 2048.0) return 1;
-        if (altitude < 4096.0) return 2;
-        return 3;
+        return Math.min(16, (int) Math.floor(altitude / 256.0));
     }
 
     private static float altitudeNoiseFade(int cameraAltitudeBand) {
-        return switch (cameraAltitudeBand) {
-            case 0 -> 0.0f;
-            case 1 -> 0.35f;
-            case 2 -> 0.75f;
-            case 3 -> 1.0f;
-            default -> throw new IllegalArgumentException("camera altitude band must be in [0, 3]");
-        };
+        if (cameraAltitudeBand < 0 || cameraAltitudeBand > 16) {
+            throw new IllegalArgumentException("camera altitude band must be in [0, 16]");
+        }
+        float altitude = cameraAltitudeBand * 256.0f;
+        float t = clamp((altitude - 512.0f) / 2560.0f, 0.0f, 1.0f);
+        return t * t * (3.0f - 2.0f * t);
     }
 
     private static float attenuateNoise(float value, float fade, float strength) {
@@ -240,8 +236,8 @@ public final class ClipmapSurfacePalette {
         if (sampleSpacingBlocks <= 0) {
             throw new IllegalArgumentException("surface palette sample spacing must be positive");
         }
-        if (cameraAltitudeBand < 0 || cameraAltitudeBand > 3) {
-            throw new IllegalArgumentException("camera altitude band must be in [0, 3]");
+        if (cameraAltitudeBand < 0 || cameraAltitudeBand > 16) {
+            throw new IllegalArgumentException("camera altitude band must be in [0, 16]");
         }
     }
 
