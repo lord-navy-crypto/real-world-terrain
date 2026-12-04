@@ -1,0 +1,29 @@
+name: GeoMorph terrain metrics research
+concurrency:
+  group: geomorph-metrics-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+on:
+  pull_request:
+    paths:
+      - 'research/geomorph/**'
+      - 'docs/REAL_WORLD_TERRAIN_METRICS.md'
+      - '.github/workflows/geomorph-metrics.yml'
+permissions:
+  contents: read
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install offline DEM analysis dependencies
+        run: pip install -r research/v1.1/requirements.txt
+      - name: Compile research scripts
+        run: python3 -m py_compile research/geomorph/*.py
+      - name: Validate 72-profile catalog contract
+        run: python3 research/geomorph/geomorph_contract.py
+      - name: Run DEM measurement, provenance and aggregation tests
+        run: python3 -m unittest discover -s research/geomorph -p 'test_*.py' -v
