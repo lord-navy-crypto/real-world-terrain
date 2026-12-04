@@ -21,7 +21,7 @@ class StructuralGeologyTests(unittest.TestCase):
         )
         np.testing.assert_allclose(profile[:301], profile[100:], atol=1e-8)
         warped_a = fold_surface(
-            np.array([0.0, 1250.0]), np.array([250.0, 250.0]),
+            np.array([0.0, 625.0]), np.array([250.0, 250.0]),
             amplitude_m=120, wavelength_m=1000,
             warp_amplitude_m=100, warp_wavelength_m=2500,
         )
