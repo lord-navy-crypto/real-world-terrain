@@ -6,7 +6,7 @@ import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Opt-in codec: explicitly metre-native height signal. wired only into the
+/** Opt-in codec: explicitly metre-native height signal. Wired only into the
  * dedicated GeoReal Ultimate GeoMorph preview preset, never production presets. All input functions must be Y invariant and callable
  * with SinglePointContext, as enforced by the experimental exporter. */
 public final class GeoMorphMetricDensity implements DensityFunction.SimpleFunction {

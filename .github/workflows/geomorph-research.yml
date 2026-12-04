@@ -6,6 +6,9 @@ on:
   pull_request:
     paths:
       - 'research/geomorph/**'
+      - 'docs/PRESET_CATALOG.json'
+      - 'scripts/validate_preset_catalog.py'
+      - 'qa/test_realscale_branding_compat.py'
       - 'neoforge/src/main/java/org/realscale/neoforge/GeoMorph*.java'
       - 'neoforge/src/test/java/org/realscale/neoforge/GeoMorph*.java'
       - 'neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json'
@@ -48,6 +51,8 @@ jobs:
       - run: pip install -r research/v1.1/requirements.txt
       - run: python3 -m py_compile research/geomorph/*.py
       - run: python3 research/geomorph/geomorph_contract.py
+      - run: python3 scripts/validate_preset_catalog.py
+      - run: python3 -m unittest discover -s qa -p 'test_realscale_branding_compat.py' -v
       - run: python3 research/geomorph/generate_java_profiles.py --check
       - run: python3 -m unittest discover -s research/geomorph -p 'test_*.py' -v
       - uses: actions/setup-java@v4
