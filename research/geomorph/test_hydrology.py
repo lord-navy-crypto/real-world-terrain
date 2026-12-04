@@ -13,7 +13,8 @@ from hydrology import (
 class HydrologyNetworkTests(unittest.TestCase):
     def test_priority_flood_fills_closed_depression_to_spill_level(self):
         dem = np.full((7, 7), 100.0)
-        dem[2:5, 2:5] = 80.0
+        dem[1:6, 1:6] = 80.0
+        dem[0, 3] = 80.0
         dem[3, 3] = 20.0
         filled, valid, rank, parent = priority_flood_fill(dem)
         self.assertTrue(np.all(valid))
