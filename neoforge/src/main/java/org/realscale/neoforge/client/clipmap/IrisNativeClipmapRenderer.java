@@ -63,6 +63,7 @@ final class IrisNativeClipmapRenderer {
     private static int cachedGridCells = -1;
     private static int cachedBaseSpacing = -1;
     private static int cachedSeaLevel = Integer.MIN_VALUE;
+    private static int cachedPaletteAltitudeBand = -1;
     private static List<ClipmapHeightTilePayload> cachedTiles = List.of();
     private static ClipmapHeightTilePayload cachedDetailTile;
     private static List<VisibleSurfaceProxy> cachedProxies = List.of();
@@ -112,10 +113,11 @@ final class IrisNativeClipmapRenderer {
         RenderSystem.assertOnRenderThread();
         List<VisibleSurfaceProxy> safeProxies = proxies == null ? List.of() : proxies;
         int seaLevel = level.getSeaLevel();
+        int paletteAltitudeBand = ClipmapSurfacePalette.cameraAltitudeBand(cameraY, seaLevel);
         if (!cacheMatches(tiles, detailTile, dimension, requestId, centerX, centerZ,
-                nearChunks, seaLevel, safeProxies)) {
+                nearChunks, seaLevel, paletteAltitudeBand, safeProxies)) {
             if (!rebuild(tiles, detailTile, dimension, requestId, centerX, centerZ,
-                    nearChunks, seaLevel, safeProxies)) {
+                    nearChunks, seaLevel, paletteAltitudeBand, safeProxies)) {
                 return false;
             }
         }
@@ -328,6 +330,7 @@ final class IrisNativeClipmapRenderer {
         cachedGridCells = -1;
         cachedBaseSpacing = -1;
         cachedSeaLevel = Integer.MIN_VALUE;
+        cachedPaletteAltitudeBand = -1;
         cachedTiles = List.of();
         cachedDetailTile = null;
         cachedProxies = List.of();
@@ -339,12 +342,14 @@ final class IrisNativeClipmapRenderer {
     private static boolean cacheMatches(Map<Integer, ClipmapHeightTilePayload> tiles,
             ClipmapHeightTilePayload detailTile,
             String dimension, long requestId, long centerX, long centerZ,
-            int nearChunks, int seaLevel, List<VisibleSurfaceProxy> proxies) {
+            int nearChunks, int seaLevel, int paletteAltitudeBand,
+            List<VisibleSurfaceProxy> proxies) {
         ClipmapHeightTilePayload first = tiles.get(0);
         if (first == null) return false;
         if (!dimension.equals(cachedDimension) || requestId != cachedRequestId
                 || centerX != cachedCenterX || centerZ != cachedCenterZ
                 || nearChunks != cachedNearChunks || seaLevel != cachedSeaLevel
+                || paletteAltitudeBand != cachedPaletteAltitudeBand
                 || cachedTiles.size() != tiles.size()
                 || cachedDetailTile != detailTile
                 || cachedGridCells != first.gridCells()
@@ -360,7 +365,8 @@ final class IrisNativeClipmapRenderer {
     private static boolean rebuild(Map<Integer, ClipmapHeightTilePayload> tiles,
             ClipmapHeightTilePayload detailTile,
             String dimension, long requestId, long centerX, long centerZ,
-            int nearChunks, int seaLevel, List<VisibleSurfaceProxy> proxies) {
+            int nearChunks, int seaLevel, int paletteAltitudeBand,
+            List<VisibleSurfaceProxy> proxies) {
         long started = System.nanoTime();
         VertexBuffer nextSolid = null, nextFar = null, nextWater = null;
         try {
@@ -422,7 +428,8 @@ final class IrisNativeClipmapRenderer {
                             detailPlan.parentStepCells(), detailPlan.morphBandCells(),
                             ClipmapVoxelStyle.transitionLevel(
                                     ClipmapNearDetailRing.GRID_CELLS,
-                                    ClipmapNearDetailRing.CELL_SPACING_BLOCKS, nearChunks));
+                                    ClipmapNearDetailRing.CELL_SPACING_BLOCKS, nearChunks),
+                            paletteAltitudeBand);
                 }
 
                 for (int level = 0; level < snapshot.size(); level++) {
@@ -455,7 +462,8 @@ final class IrisNativeClipmapRenderer {
                             ? solidBuilder : farSolidBuilder;
                     appendTerrain(tile, level, nearChunks, seaLevel, sprites,
                             target, waterBuilder, holeRadius,
-                            parentStepCells, morphBandCells, voxelLevel);
+                            parentStepCells, morphBandCells, voxelLevel,
+                            paletteAltitudeBand);
                 }
                 nextSolid = upload(solidBuilder);
                 nextFar = upload(farSolidBuilder);
@@ -477,6 +485,7 @@ final class IrisNativeClipmapRenderer {
             cachedGridCells = cells;
             cachedBaseSpacing = baseSpacing;
             cachedSeaLevel = seaLevel;
+            cachedPaletteAltitudeBand = paletteAltitudeBand;
             cachedTiles = List.copyOf(snapshot);
             cachedDetailTile = detailPlan == null ? null : detailTile;
             cachedProxies = List.of();
@@ -586,7 +595,7 @@ final class IrisNativeClipmapRenderer {
             int nearChunks, int seaLevel, Sprites sprites,
             BufferBuilder solid, BufferBuilder water,
             int holeRadius, int parentStepCells, int morphBandCells,
-            int voxelLevel) {
+            int voxelLevel, int paletteAltitudeBand) {
         int neutralBlockStateId = IrisRenderCompatibility.blockStateId(
                 Blocks.WHITE_CONCRETE.defaultBlockState());
         int waterBlockStateId = IrisRenderCompatibility.blockStateId(
