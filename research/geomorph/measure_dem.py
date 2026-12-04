@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, maximum_filter, minimum_filter
+from scipy.ndimage import maximum_filter, minimum_filter, uniform_filter
 from rasterio.warp import transform_bounds
 
 from geomorph_contract import load_catalog, metric_bounds
@@ -51,11 +51,21 @@ def _valid_scale(scale_m, dx, dz, rows, cols):
     )
 
 
+def _window_size(scale_m, dx, dz):
+    """Odd square-neighborhood dimensions for a metric radius."""
+    return (
+        max(3, 2 * int(round(scale_m / dz)) + 1),
+        max(3, 2 * int(round(scale_m / dx)) + 1),
+    )
+
+
 def _tpi_signature(h, slope_deg, dx, dz, scale_m):
     """Return raw/standardized TPI and scale-relative slope-position fractions."""
-    sigma = (scale_m / dz, scale_m / dx)
-    local_mean = gaussian_filter(h, sigma=sigma, mode="reflect")
-    local_second = gaussian_filter(h * h, sigma=sigma, mode="reflect")
+    size = _window_size(scale_m, dx, dz)
+    # Uniform filters use a sliding window and remain practical at kilometer
+    # radii; a giant Gaussian kernel would be needlessly expensive offline.
+    local_mean = uniform_filter(h, size=size, mode="reflect")
+    local_second = uniform_filter(h * h, size=size, mode="reflect")
     local_variance = np.maximum(local_second - local_mean * local_mean, 0.0)
     local_std = np.sqrt(local_variance)
     raw = h - local_mean
@@ -118,8 +128,7 @@ def _curvature(gx, gz, dx, dz):
 
 
 def _local_relief(h, dx, dz, scale_m):
-    size_z = max(3, 2 * int(round(scale_m / dz)) + 1)
-    size_x = max(3, 2 * int(round(scale_m / dx)) + 1)
+    size_z, size_x = _window_size(scale_m, dx, dz)
     if size_z > h.shape[0] or size_x > h.shape[1]:
         return None
     high = maximum_filter(h, size=(size_z, size_x), mode="reflect")
@@ -133,15 +142,16 @@ def _tri_rms(h, offset):
     if offset * 2 >= min(rows, cols):
         return None
     center = h[offset:rows-offset, offset:cols-offset]
-    differences = []
+    sum_squared = np.zeros_like(center, dtype=np.float64)
     for dz in (-offset, 0, offset):
         for dx in (-offset, 0, offset):
             if dx == 0 and dz == 0:
                 continue
             neighbor = h[offset+dz:rows-offset+dz,
                          offset+dx:cols-offset+dx]
-            differences.append((neighbor - center) ** 2)
-    return np.sqrt(np.mean(np.stack(differences, axis=0), axis=0))
+            difference = neighbor - center
+            sum_squared += difference * difference
+    return np.sqrt(sum_squared / 8.0)
 
 
 def statistics(h, dx, dz):
@@ -161,7 +171,7 @@ def statistics(h, dx, dz):
     for scale in (10, 30, 100, 300, 1000, 3000):
         if not _valid_scale(scale, dx, dz, *h.shape):
             continue
-        smooth = gaussian_filter(h, (scale / dz, scale / dx), mode="reflect")
+        smooth = uniform_filter(h, size=_window_size(scale, dx, dz), mode="reflect")
         amplitudes[str(scale)] = float(np.sqrt(np.mean((h - smooth) ** 2)))
 
     tpi = {}
