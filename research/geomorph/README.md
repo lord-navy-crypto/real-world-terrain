@@ -1,6 +1,6 @@
 # GeoMorph 72 — metric research and runtime prototype
 
-GeoMorph is an opt-in research branch for a more natural, diverse RealScale terrain generator. Its density codec is registered and referenced only by the separate, hidden `georeal_ultimate_geomorph_preview` experimental world preset. It is deliberately excluded from both normal and extended world menus. Existing production and Natural Automate presets remain unchanged and do not pay its runtime cost. It is not a release of 72 DEM-fitted landforms: all 72 catalog entries are candidate types, and the Java parameters remain explicitly authored placeholders.
+GeoMorph is an opt-in research branch for a more natural, diverse RealScale terrain generator. Its density codec is registered and referenced only by the separate, hidden `georeal_ultimate_geomorph_preview` experimental world preset. It is deliberately excluded from both normal and extended world menus. Existing production and Natural Automate presets remain unchanged and do not pay its runtime cost. To launch the hidden preview manually, use a new isolated world with `level-type=realscale:georeal_ultimate_geomorph_preview`; never point an existing save at the preview generator. It is not a release of 72 DEM-fitted landforms: all 72 catalog entries are candidate types, and the Java parameters remain explicitly authored placeholders.
 
 ## Source of truth
 
