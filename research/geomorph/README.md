@@ -48,6 +48,24 @@ process_kernels.py currently contains three distinct geometric kernels:
 
 fit_process_kernels.py can fit selected V- and U-valley parameters to one training raster. It reports RMSE, MAE, p95 absolute error and R². It does not fit all 72 catalog profiles, infer missing resolution, or certify physical realism. Axis orientation and the fluvial meander wavelength are explicit inputs. See PROCESS_KERNELS.md.
 
+### Additional process-shaped landforms
+
+advanced_landforms.py currently adds deterministic geometry templates for:
+
+- volcanic edifices with crater depressions and raised rims;
+- karst dolines with bowl and annular rim geometry;
+- alluvial fans with diverging distributary-channel cuts;
+- coastal terraces with multiple risers and a wave notch;
+- wind-aligned yardang ridges and grooves.
+
+These extend the reference library but are not complete process simulations or DEM-calibrated production profiles. See ADVANCED_LANDFORMS.md.
+
+### Real DEM acquisition
+
+acquire_copdem_target.py acquires declared Copernicus GLO-90 tiles, crops target windows, reprojects to metric UTM, and records both original and measurement-raster hashes. The six current macro targets cover Himalaya, Grand Canyon, Yosemite, Hawaiʻi, Guilin and the Namib. GLO-90 is a DSM at nominal 90 m, not a bare-earth DTM; it is macro-reference data only and is never marked MSL-normalized. See DEM_ACQUISITION.md.
+
+The opt-in GeoMorph GLO-90 acquisition workflow uploads raw tiles, projected samples and metric signatures as Actions artifacts. It does not commit source rasters to the repository.
+
 ### Structural geology reference fields
 
 structural_geology.py provides:
