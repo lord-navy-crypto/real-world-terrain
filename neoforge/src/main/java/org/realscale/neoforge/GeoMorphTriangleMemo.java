@@ -23,22 +23,24 @@ final class GeoMorphTriangleMemo {
             if(c==null)c=engine.anchor(cx,cz);return c;
         }
     }
-    private final int mask;
+    private final int bucketMask;
     private final int[] xs,zs;
     private final boolean[] upper;
     private final Plan[] plans;
     GeoMorphTriangleMemo(){this(16);}
     GeoMorphTriangleMemo(int capacity){
-        if(capacity<1||(capacity&(capacity-1))!=0)
+        if(capacity<2||(capacity&(capacity-1))!=0)
             throw new IllegalArgumentException("triangle memo capacity must be a power of two");
-        mask=capacity-1;xs=new int[capacity];zs=new int[capacity];
+        bucketMask=(capacity>>>1)-1;xs=new int[capacity];zs=new int[capacity];
         upper=new boolean[capacity];plans=new Plan[capacity];
     }
     private int slot(int x,int z,boolean upperHalf){
         int h=x*0x9e3779b9^Integer.rotateLeft(z*0x85ebca6b,13)
                 ^(upperHalf?0xc2b2ae35:0x27d4eb2f);
         h^=h>>>16;
-        return h&mask;
+        // Reserve one bank per half so the two triangles in one square can
+        // never evict each other. Collisions remain confined to one bank.
+        return ((h&bucketMask)<<1)|(upperHalf?1:0);
     }
     Plan get(int x,int z,boolean upperHalf){
         int i=slot(x,z,upperHalf);

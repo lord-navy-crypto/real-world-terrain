@@ -43,6 +43,8 @@ final class DensityPerfSampler {
     private static final LongAdder CAVE_V2_FEATURE_EVALUATIONS=new LongAdder();
     private static final LongAdder GEOMORPH_ANCHOR_HITS=new LongAdder();
     private static final LongAdder GEOMORPH_ANCHOR_MISSES=new LongAdder();
+    private static final LongAdder GEOMORPH_TRIANGLE_HITS=new LongAdder();
+    private static final LongAdder GEOMORPH_TRIANGLE_MISSES=new LongAdder();
 
     static void caveV2ColumnCacheProbe(boolean hit) {
         if(!ENABLED)return;
@@ -65,6 +67,19 @@ final class DensityPerfSampler {
     static void geomorphAnchorCacheProbe(boolean hit) {
         if(!ENABLED)return;
         (hit?GEOMORPH_ANCHOR_HITS:GEOMORPH_ANCHOR_MISSES).increment();
+    }
+
+    static void geomorphTrianglePlanProbe(boolean hit) {
+        if(!ENABLED)return;
+        (hit?GEOMORPH_TRIANGLE_HITS:GEOMORPH_TRIANGLE_MISSES).increment();
+    }
+
+    static String geomorphTrianglePlanSnapshot() {
+        long hits=GEOMORPH_TRIANGLE_HITS.sum(),misses=GEOMORPH_TRIANGLE_MISSES.sum();
+        long total=hits+misses;
+        double rate=total==0?0.0:hits*100.0/total;
+        return "hits="+hits+" misses="+misses
+                +" hit_rate_percent="+String.format(java.util.Locale.ROOT,"%.2f",rate);
     }
 
     static String geomorphAnchorCacheSnapshot() {
@@ -118,6 +133,9 @@ final class DensityPerfSampler {
             if(CAVE_V2_COLUMN_HITS.sum()+CAVE_V2_COLUMN_MISSES.sum()>0)
                 System.err.println("[RealScale cave V2 memo profile] "
                         +caveV2CacheSnapshot());
+            if(GEOMORPH_TRIANGLE_HITS.sum()+GEOMORPH_TRIANGLE_MISSES.sum()>0)
+                System.err.println("[RealScale GeoMorph triangle-plan cache] "
+                        +geomorphTrianglePlanSnapshot());
             if(GEOMORPH_ANCHOR_HITS.sum()+GEOMORPH_ANCHOR_MISSES.sum()>0)
                 System.err.println("[RealScale GeoMorph anchor cache] "
                         +geomorphAnchorCacheSnapshot());

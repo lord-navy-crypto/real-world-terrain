@@ -142,6 +142,7 @@ public final class GeoMorphMetric {
             boolean upper=u+v>1;
             GeoMorphTriangleMemo memo=trianglePlans.get();
             GeoMorphTriangleMemo.Plan plan=memo.get(ix,iz,upper);
+            if(DensityPerfSampler.ENABLED)DensityPerfSampler.geomorphTrianglePlanProbe(plan!=null);
             if(plan==null){
                 plan=upper
                         ?new GeoMorphTriangleMemo.Plan(ix+1,iz+1,ix,iz+1,ix+1,iz)

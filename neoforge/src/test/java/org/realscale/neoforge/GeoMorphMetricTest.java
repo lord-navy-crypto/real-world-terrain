@@ -186,6 +186,33 @@ final class GeoMorphMetricTest {
         assertNull(memo.get(3,7,false));
         assertEquals(4,memo.capacity());
     }
+    @Test void triangleMemoCollisionsEvictOnlyWithinTheirHalfBank(){
+        var memo=new GeoMorphTriangleMemo(2);
+        var lowerA=new GeoMorphTriangleMemo.Plan(0,0,1,0,0,1);
+        var lowerB=new GeoMorphTriangleMemo.Plan(1,1,2,1,1,2);
+        var upper=new GeoMorphTriangleMemo.Plan(1,1,0,1,1,0);
+        memo.put(0,0,false,lowerA);
+        memo.put(0,0,true,upper);
+        memo.put(1,1,false,lowerB);
+        assertNull(memo.get(0,0,false));
+        assertSame(lowerB,memo.get(1,1,false));
+        assertSame(upper,memo.get(0,0,true));
+    }
+    @Test void triangleMemoPreservesBitExactOffsetsAcrossDifferentTraversalOrders(){
+        var forward=new GeoMorphMetric.Engine(991,environment());
+        var reverse=new GeoMorphMetric.Engine(991,environment());
+        int[][] points=new int[180][2];
+        for(int i=0;i<points.length;i++){
+            points[i][0]=(i%15-7)*683+(i%3==0?4095:0);
+            points[i][1]=(i%12-6)*911+(i%4==0?-4096:0);
+        }
+        double[] expected=new double[points.length];
+        for(int i=0;i<points.length;i++)expected[i]=forward.offset(points[i][0],points[i][1]);
+        for(int i=points.length-1;i>=0;i--)
+            assertEquals(Double.doubleToRawLongBits(expected[i]),
+                    Double.doubleToRawLongBits(reverse.offset(points[i][0],points[i][1])),
+                    "offset differs at index "+i);
+    }
     @Test void workerLocalAnchorMemoIsExactAndCollisionOnlyEvicts(){
         var memo=new GeoMorphAnchorMemo(4);
         var a=new GeoMorphMetric.Anchor(GeoMorphProfile.FOLD_MOUNTAINS,1,0,100,1800,2,24,false,false,false,11);
