@@ -3,7 +3,6 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/paired-far-route-benchmark.yml'
       - 'neoforge/src/main/java/org/realscale/neoforge/MountainReliefDensity.java'
       - 'neoforge/src/main/java/org/realscale/neoforge/MountainReliefMath.java'
       - 'neoforge/src/main/java/org/realscale/neoforge/GrandOverworldCaverns.java'
@@ -11,6 +10,33 @@ on:
       - 'neoforge/src/main/java/org/realscale/neoforge/SkyOceanBiomeSource.java'
       - 'neoforge/src/main/java/org/realscale/neoforge/NaturalEcotoneBiomeSource.java'
       - 'neoforge/src/main/java/org/realscale/neoforge/QuartBiomeBaseCache.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/TerrainArchetypeMath.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/TerrainArchetypeDensity.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/RealScalePerformanceProfile.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/DensityPerfSampler.java'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/density_function/natural_automate/**'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/density_function/shared/**'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/natural_automate*.json'
+      - 'neoforge/src/test/java/org/realscale/neoforge/NaturalAutomateSharedClimateParityTest.java'
+      - 'qa/test_natural_automate_shared_noise_fields.py'
+  pull_request:
+    paths:
+      - 'neoforge/src/main/java/org/realscale/neoforge/MountainReliefDensity.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/MountainReliefMath.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/GrandOverworldCaverns.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/GrandOverworldCaveNetwork.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/SkyOceanBiomeSource.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/NaturalEcotoneBiomeSource.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/QuartBiomeBaseCache.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/TerrainArchetypeMath.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/TerrainArchetypeDensity.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/RealScalePerformanceProfile.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/DensityPerfSampler.java'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/density_function/natural_automate/**'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/density_function/shared/**'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/natural_automate*.json'
+      - 'neoforge/src/test/java/org/realscale/neoforge/NaturalAutomateSharedClimateParityTest.java'
+      - 'qa/test_natural_automate_shared_noise_fields.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,8 +70,8 @@ jobs:
           gradle-version: '8.14.3'
       - name: Prepare separate clean worktrees on the same runner
         env:
-          BEFORE_SHA: '9d8aae88e23f023abec4693321c9b618e5af17e8'
-          AFTER_SHA: ${{ github.sha }}
+          BEFORE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '9d8aae88e23f023abec4693321c9b618e5af17e8' }}
+          AFTER_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           PRESET: ${{ matrix.preset }}
           SEED: ${{ matrix.seed }}
         run: |
