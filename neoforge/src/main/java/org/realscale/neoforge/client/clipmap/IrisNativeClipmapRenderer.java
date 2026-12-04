@@ -644,7 +644,8 @@ final class IrisNativeClipmapRenderer {
                 long worldZ = tile.originZ() + (long) gridZ * spacing;
                 surfaceColors[sample] = ClipmapSurfacePalette.terrainColorAt(
                         Math.max(height, seaLevel), smoothNormals[normalIndex + 1],
-                        seaLevel, false, biomeMaterials[sample], worldX, worldZ, spacing);
+                        seaLevel, false, biomeMaterials[sample], worldX, worldZ, spacing,
+                        paletteAltitudeBand);
             }
         }
 
@@ -692,7 +693,7 @@ final class IrisNativeClipmapRenderer {
                                 biomeMaterials[sample + side], biomeMaterials[sample + side + 1]);
                         voxelColors[cell] = ClipmapSurfacePalette.terrainColorAt(
                                 averageHeight, averageNormalY, seaLevel, false,
-                                cellMaterial, worldX, worldZ, spacing);
+                                cellMaterial, worldX, worldZ, spacing, paletteAltitudeBand);
                         // Voxel blending changes the sampled height per cell.
                         // Cache its four corner colors once for both triangles.
                         for (int corner = 0; corner < 4; corner++) {
