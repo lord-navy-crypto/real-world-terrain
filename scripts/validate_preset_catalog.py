@@ -24,10 +24,11 @@ def main() -> int:
     public = catalog["public_profiles"]
     hidden = catalog["hidden_profiles"]
     legacy = catalog["legacy_profiles"]
+    experimental = catalog.get("experimental_profiles", [])
     public_ids = [entry["id"] for entry in public]
     all_ids = public_ids + [entry["id"] for entry in hidden] + [
         entry["id"] for entry in legacy
-    ]
+    ] + [entry["id"] for entry in experimental]
 
     if len(all_ids) != len(set(all_ids)):
         fail("duplicate preset ID in catalog")
@@ -35,6 +36,8 @@ def main() -> int:
         fail(f"expected exactly one public profile, found {len(public_ids)}")
     if len(hidden) + len(legacy) != catalog["counts"]["hidden_or_legacy_profiles"]:
         fail("hidden/legacy catalog count does not match metadata")
+    if len(experimental) != catalog["counts"].get("experimental_profiles", 0):
+        fail("experimental profile count does not match metadata")
 
     preset_root = RES / "data" / "realscale" / "worldgen" / "world_preset"
     actual_ids = sorted(path.stem for path in preset_root.glob("*.json"))
@@ -139,7 +142,7 @@ def main() -> int:
             fail(f"{key}: catalog says {expected}, repository has {actual}")
 
     print(
-        "PASS: preset catalog matches all 41 world presets, both single-entry menu tags, "
+        "PASS: preset catalog matches all 42 world presets, preserving the single-entry normal/extended menus, "
         "public noise settings, biome-source chains and audited resource counts."
     )
     return 0

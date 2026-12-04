@@ -1,0 +1,158 @@
+name: GeoMorph research contracts
+concurrency:
+  group: geomorph-research-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+on:
+  pull_request:
+    paths:
+      - 'research/geomorph/**'
+      - 'docs/PRESET_CATALOG.json'
+      - 'scripts/validate_preset_catalog.py'
+      - 'qa/test_realscale_branding_compat.py'
+      - 'neoforge/src/main/java/org/realscale/neoforge/GeoMorph*.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphVerticalFillMixin.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphPreliminarySurfaceMixin.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphNoiseChunkInvoker.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/ExperimentalVanillaMixinPlugin.java'
+      - 'neoforge/src/main/resources/realscale.experimental.mixins.json'
+      - 'neoforge/src/test/java/org/realscale/neoforge/GeoMorph*.java'
+      - 'neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate_geomorph_preview/**'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate_geomorph_preview.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate_geomorph_preview.json'
+      - 'qa/neoforge/rcon_worldgen_smoke.py'
+      - 'neoforge/build.gradle'
+      - '.github/workflows/geomorph-research.yml'
+  push:
+    branches: ['feature/geomorph-72-metric-foundation']
+    paths:
+      - 'research/geomorph/**'
+      - 'neoforge/src/main/java/org/realscale/neoforge/GeoMorph*.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphVerticalFillMixin.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphPreliminarySurfaceMixin.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/GeoMorphNoiseChunkInvoker.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/ExperimentalVanillaMixinPlugin.java'
+      - 'neoforge/src/main/resources/realscale.experimental.mixins.json'
+      - 'neoforge/src/test/java/org/realscale/neoforge/GeoMorph*.java'
+      - 'neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate_geomorph_preview/**'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate_geomorph_preview.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate_geomorph_preview.json'
+      - 'neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/extended.json'
+      - 'qa/neoforge/rcon_worldgen_smoke.py'
+      - 'neoforge/build.gradle'
+      - '.github/workflows/geomorph-research.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r research/v1.1/requirements.txt
+      - run: python3 -m py_compile research/geomorph/*.py
+      - run: python3 research/geomorph/geomorph_contract.py
+      - run: python3 scripts/validate_preset_catalog.py
+      - run: python3 -m unittest discover -s qa -p 'test_realscale_branding_compat.py' -v
+      - run: python3 research/geomorph/generate_java_profiles.py --check
+      - run: python3 -m unittest discover -s research/geomorph -p 'test_*.py' -v
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Run the complete NeoForge JUnit suite and build the mod
+        working-directory: neoforge
+        run: gradle --no-daemon --console=plain --stacktrace test build
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: GeoMorph-72-NeoForge-test-build
+          path: neoforge/build/libs/*.jar
+          if-no-files-found: error
+      - name: Prepare isolated GeoMorph preview world
+        working-directory: neoforge
+        run: |
+          for dir in run run/server run/gametestserver; do
+            mkdir -p "$dir"
+            printf 'eula=true\n' > "$dir/eula.txt"
+            cat > "$dir/server.properties" <<'PROPERTIES'
+          level-name=geomorph-preview-smoke
+          level-type=realscale:georeal_ultimate_geomorph_preview
+          level-seed=42
+          spawn-protection=0
+          spawn-chunk-radius=0
+          view-distance=3
+          simulation-distance=3
+          max-players=1
+          max-tick-time=-1
+          online-mode=true
+          server-ip=127.0.0.1
+          enable-rcon=true
+          rcon.port=25575
+          rcon.password=realscale_ci_probe_only
+          PROPERTIES
+          done
+      - name: Baseline full-height GeoMorph route
+        working-directory: neoforge
+        env:
+          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true"
+        run: |
+          python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant_route
+          mkdir -p build/geomorph-baseline
+          cp build/rcon_distant_route_timing.json build/geomorph-baseline/timing.json
+          cp build/rcon_distant_route_server.log build/geomorph-baseline/server.log
+          mv run build/geomorph-baseline/run
+          for dir in run run/server run/gametestserver; do
+            mkdir -p "$dir"
+            cp "build/geomorph-baseline/$dir/eula.txt" "$dir/eula.txt"
+            cp "build/geomorph-baseline/$dir/server.properties" "$dir/server.properties"
+          done
+      - name: Generate and save adaptive GeoMorph route
+        working-directory: neoforge
+        env:
+          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true -Drealscale.experimental.geomorph.verticalFill=true -Drealscale.experimental.geomorph.solidCells=true -Drealscale.experimental.geomorph.airCells=true -Drealscale.experimental.geomorph.trace=true"
+        run: python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant_route
+      - name: Require actual GeoMorph density execution in the server
+        working-directory: neoforge
+        run: |
+          grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_route_server.log
+          grep -q "REALSCALE_GEOMORPH_VERTICAL_SKIP" build/rcon_distant_route_server.log
+          grep -q "REALSCALE_GEOMORPH_ANALYTIC_SURFACE" build/rcon_distant_route_server.log
+          grep -q "REALSCALE_GEOMORPH_SOLID_CELL_SKIP" build/rcon_distant_route_server.log
+      - name: Require persisted blocks, biomes, heightmaps and structures to match baseline
+        working-directory: neoforge
+        run: python3 ../qa/neoforge/compare_beardifier_saved_regions.py build/geomorph-baseline .
+      - name: Summarize optional GeoMorph CPU samples
+        if: success() && hashFiles('neoforge/build/realscale_worldgen_cpu.jfr') != ''
+        working-directory: neoforge
+        run: python3 ../qa/neoforge/summarize_worldgen_jfr.py build/realscale_worldgen_cpu.jfr build/realscale_geomorph_jfr_report.json || echo "JFR sample parsing unavailable; worldgen and density-stage evidence remain separate."
+      - name: Note optional GeoMorph JFR unavailability
+        if: success() && hashFiles('neoforge/build/realscale_worldgen_cpu.jfr') == ''
+        run: echo "GeoMorph chunk generation and density-stage invocation passed; no JFR CPU profile is claimed."
+      - name: Upload GeoMorph preview server evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeoMorph-72-Preview-Server-Evidence
+          path: |
+            neoforge/build/rcon_distant_route_server.log
+            neoforge/build/rcon_distant_route_timing.json
+            neoforge/build/geomorph-baseline/timing.json
+            neoforge/build/geomorph-baseline/server.log
+            neoforge/build/realscale_worldgen_cpu.jfr
+            neoforge/build/realscale_geomorph_jfr_report.json
+            neoforge/run/**/geomorph-preview-smoke/level.dat
+            neoforge/run/**/geomorph-preview-smoke/region/*.mca
+          if-no-files-found: warn

@@ -4,16 +4,17 @@
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
   "source_version": "2.0.0-preview.2-test.12",
-  "public_menu_policy": "Exactly one entry in both normal and extended tags: Natural Automate. The Natural baseline and six fitted archetype preset IDs remain packaged as hidden internal/compatibility resources; all six fitted morphology kernels are composed by the single public Natural Automate profile. USGS Big Sur modes remain hidden.",
+  "public_menu_policy": "Exactly one entry in both normal and extended tags: Natural Automate. GeoMorph 72 preview remains an explicit experimental resource outside both menus and is launched only by its isolated preview preset ID. The Natural baseline and six fitted archetype preset IDs remain packaged as hidden internal/compatibility resources; all six fitted morphology kernels are composed by the single public Natural Automate profile. USGS Big Sur modes remain hidden.",
   "counts": {
-    "world_preset_json": 41,
+    "world_preset_json": 42,
     "public_profiles": 1,
     "hidden_or_legacy_profiles": 40,
-    "noise_settings_json": 34,
-    "density_function_json": 129,
+    "noise_settings_json": 35,
+    "density_function_json": 134,
     "biome_json": 69,
     "configured_feature_json": 106,
-    "placed_feature_json": 122
+    "placed_feature_json": 122,
+    "experimental_profiles": 1
   },
   "public_profiles": [
     {
@@ -431,5 +432,26 @@
     "The current multi-seed workflow exercises internal tva_alpine_three_realms and tva_canyon_three_realms smoothed QA profiles, not the public alpine_three_realms and canyon_three_realms fitted profiles. Do not count those internal runs as direct validation of the public fitted presets.",
     "The current Terrain Lab's legacy `landscape`/`alpine`/`canyon` blend families are a separate model from the six `TerrainArchetypeDensity` fitted families. The public Alpine and Canyon names therefore refer to different algorithms in the old editor and the public preset catalog.",
     "Natural Automate is the sole public Create World preset. It composes the natural baseline with six climate/topography-gated fitted morphology kernels and retains the shared ecology and three-realm dimension stack."
+  ],
+  "experimental_profiles": [
+    {
+      "id": "georeal_ultimate_geomorph_preview",
+      "display_name": "GeoReal Ultimate — GeoMorph 72 Preview",
+      "status": "experimental_hidden",
+      "noise_settings": "georeal_ultimate_geomorph_preview",
+      "terrain_model": "72_candidate_metric_morphology_kernels",
+      "biome_source_chain": [
+        "minecraft:multi_noise"
+      ],
+      "dimensions": [
+        "minecraft:overworld",
+        "minecraft:the_nether",
+        "minecraft:the_end"
+      ],
+      "validation_level": "isolated_neoforge_server_boot_real_chunk_and_density_sampler; no DEM calibration or visual acceptance yet",
+      "selection_model": "continentalness_erosion_temperature_humidity_and_ridge_selector",
+      "domain_model": "1_to_1_metric_procedural_preview_not_a_measured_global_DEM",
+      "menu_policy": "hidden_from_normal_and_extended_world_type_tags"
+    }
   ]
 }

@@ -134,8 +134,11 @@ jobs:
         working-directory: neoforge
         run: python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:volcanic_three_realms' distant
       - name: Summarize sampled CPU stacks for Hawaii volcanic worldgen
-        if: success()
+        if: success() && hashFiles('neoforge/build/realscale_worldgen_cpu.jfr') != ''
         run: python3 qa/neoforge/summarize_worldgen_jfr.py neoforge/build/realscale_worldgen_cpu.jfr build/realscale_hawaii_volcanic_jfr_report.json
+      - name: Report optional JFR capture unavailable
+        if: success() && hashFiles('neoforge/build/realscale_worldgen_cpu.jfr') == ''
+        run: echo "Distant-chunk generation passed; optional JFR capture was unavailable. No CPU hotspot claim is made."
       - name: Preserve Hawaii generation timing, JFR, and stall evidence
         if: always()
         uses: actions/upload-artifact@v4

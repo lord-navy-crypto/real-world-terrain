@@ -12,6 +12,11 @@ public final class ExperimentalVanillaMixinPlugin implements IMixinConfigPlugin 
     @Override public void onLoad(String mixinPackage) {}
     @Override public String getRefMapperConfig(){return null;}
     @Override public boolean shouldApplyMixin(String target,String mixin) {
+        if(mixin.endsWith(".GeoMorphVerticalFillMixin")||mixin.endsWith(".GeoMorphPreliminarySurfaceMixin")||mixin.endsWith(".GeoMorphNoiseChunkInvoker")){
+            boolean enabled=Boolean.getBoolean("realscale.experimental.geomorph.verticalFill");
+            System.err.println("REALSCALE_GEOMORPH_MIXIN_DECISION: "+mixin+" enabled="+enabled);
+            return enabled;
+        }
         boolean enabled=mixin.endsWith(".BeardifierYHeightCullMixin")
                 && Boolean.parseBoolean(System.getProperty(FLAG,"false"));
         System.err.println("REALSCALE_EXPERIMENT_BEARDIFIER_MIXIN_DECISION: "+

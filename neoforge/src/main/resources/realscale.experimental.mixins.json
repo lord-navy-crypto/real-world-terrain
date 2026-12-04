@@ -5,7 +5,10 @@
   "package": "org.realscale.neoforge.mixin",
   "plugin": "org.realscale.neoforge.mixin.ExperimentalVanillaMixinPlugin",
   "mixins": [
-    "BeardifierYHeightCullMixin"
+    "BeardifierYHeightCullMixin",
+    "GeoMorphVerticalFillMixin",
+    "GeoMorphPreliminarySurfaceMixin",
+    "GeoMorphNoiseChunkInvoker"
   ],
   "injectors": {
     "defaultRequire": 1
