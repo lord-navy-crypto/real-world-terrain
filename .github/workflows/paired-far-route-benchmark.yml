@@ -71,7 +71,7 @@ jobs:
       - name: Prepare separate clean worktrees on the same runner
         env:
           BEFORE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '9d8aae88e23f023abec4693321c9b618e5af17e8' }}
-          AFTER_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          AFTER_SHA: ${{ github.sha }}
           PRESET: ${{ matrix.preset }}
           SEED: ${{ matrix.seed }}
         run: |
