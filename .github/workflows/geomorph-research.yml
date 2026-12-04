@@ -8,6 +8,11 @@ on:
       - 'neoforge/src/main/resources/data/realscale/dimension_type/georeal_ultimate_overworld.json'
       - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate.json'
       - 'neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate_geomorph_preview/**'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate_geomorph_preview.json'
+      - 'neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate_geomorph_preview.json'
+      - 'neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/extended.json'
+      - 'qa/neoforge/rcon_worldgen_smoke.py'
       - 'neoforge/build.gradle'
       - '.github/workflows/geomorph-research.yml'
   push:
@@ -54,3 +59,45 @@ jobs:
           name: GeoMorph-72-NeoForge-test-build
           path: neoforge/build/libs/*.jar
           if-no-files-found: error
+      - name: Prepare isolated GeoMorph preview world
+        working-directory: neoforge
+        run: |
+          for dir in run run/server run/gametestserver; do
+            mkdir -p "$dir"
+            printf 'eula=true\\n' > "$dir/eula.txt"
+            cat > "$dir/server.properties" <<'PROPERTIES'
+          level-name=geomorph-preview-smoke
+          level-type=realscale:georeal_ultimate_geomorph_preview
+          level-seed=42
+          spawn-protection=0
+          spawn-chunk-radius=0
+          view-distance=3
+          simulation-distance=3
+          max-players=1
+          max-tick-time=-1
+          online-mode=true
+          server-ip=127.0.0.1
+          enable-rcon=true
+          rcon.port=25575
+          rcon.password=realscale_ci_probe_only
+          PROPERTIES
+          done
+      - name: Generate and save a real distant GeoMorph chunk
+        working-directory: neoforge
+        env:
+          JAVA_TOOL_OPTIONS: "-Drealscale.density.profile=true"
+        run: python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:georeal_ultimate_geomorph_preview' distant
+      - name: Require actual GeoMorph density execution in the server
+        working-directory: neoforge
+        run: grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_server.log
+      - name: Upload GeoMorph preview server evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeoMorph-72-Preview-Server-Evidence
+          path: |
+            neoforge/build/rcon_distant_server.log
+            neoforge/build/realscale_worldgen_cpu.jfr
+            neoforge/run/**/geomorph-preview-smoke/level.dat
+            neoforge/run/**/geomorph-preview-smoke/region/*.mca
+          if-no-files-found: warn

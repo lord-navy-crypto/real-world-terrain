@@ -71,6 +71,56 @@ def validate_dimension_contract(data):
             or overworld["generator"]["settings"]!="realscale:georeal_ultimate"):
         raise ValueError("GeoMorph dimension contract must target the GeoReal Ultimate preset")
 
+    # The experimental kernel is isolated behind its own Extended World Type.
+    # The production GeoReal Ultimate and Natural Automate presets remain unchanged.
+    preview_id="realscale:georeal_ultimate_geomorph_preview"
+    preview_dir=ROOT/"neoforge/src/main/resources/data/realscale/worldgen"
+    preview_noise=json.loads((preview_dir/"noise_settings/georeal_ultimate_geomorph_preview.json").read_text(encoding="utf-8"))
+    preview_preset=json.loads((preview_dir/"world_preset/georeal_ultimate_geomorph_preview.json").read_text(encoding="utf-8"))
+    preview_router=preview_noise["noise_router"]
+    preview_overworld=preview_preset["dimensions"]["minecraft:overworld"]
+    preview_signal=json.loads((preview_dir/"density_function/georeal_ultimate_geomorph_preview/height_signal.json").read_text(encoding="utf-8"))
+    preview_terrain=json.loads((preview_dir/"density_function/georeal_ultimate_geomorph_preview/terrain_density.json").read_text(encoding="utf-8"))
+    preview_gradient=preview_terrain["argument2"]
+    preview_ref="realscale:georeal_ultimate_geomorph_preview/terrain_density"
+    if preview_noise["noise"]!=noise["noise"] or preview_noise["sea_level"]!=scale["sea_y"]:
+        raise ValueError("GeoMorph preview must preserve the same 1:1 vertical build contract")
+    if (preview_router.get("depth")!=preview_ref
+            or preview_router.get("final_density")!=preview_ref
+            or preview_router.get("initial_density_without_jaggedness")!="realscale:georeal_ultimate_geomorph_preview/preliminary_density"):
+        raise ValueError("GeoMorph preview noise router is not connected to the experimental metric kernel")
+    if preview_signal.get("type")!="realscale:geomorph_metric":
+        raise ValueError("GeoMorph preview height signal must invoke the registered metric codec")
+    expected_inputs={
+        "continent":"realscale:georeal_ultimate/continents",
+        "erosion":"realscale:georeal_ultimate/erosion",
+        "temperature":"realscale:georeal_ultimate_geomorph_preview/temperature",
+        "humidity":"realscale:georeal_ultimate_geomorph_preview/humidity",
+        "regional_selector":"realscale:georeal_ultimate/ridges"
+    }
+    if any(preview_signal.get(key)!=value for key,value in expected_inputs.items()):
+        raise ValueError("GeoMorph preview climate/landform input wiring drifted")
+    if (preview_terrain.get("type")!="minecraft:add"
+            or preview_terrain.get("argument1")!="realscale:georeal_ultimate_geomorph_preview/height_signal"
+            or preview_gradient.get("type")!="minecraft:y_clamped_gradient"
+            or preview_gradient.get("from_y")!=scale["min_y"]
+            or preview_gradient.get("to_y")!=scale["max_y"]+1
+            or preview_gradient.get("from_value")!=expected_from
+            or preview_gradient.get("to_value")!=expected_to):
+        raise ValueError("GeoMorph preview density gradient does not preserve the 1:1 sea-level datum")
+    for field,file_name in (("temperature","temperature.json"),("humidity","humidity.json")):
+        climate=json.loads((preview_dir/"density_function/georeal_ultimate_geomorph_preview"/file_name).read_text(encoding="utf-8"))
+        if climate!=noise["noise_router"]["temperature" if field=="temperature" else "vegetation"]:
+            raise ValueError("GeoMorph preview climate field must match the Y-invariant vanilla router source")
+        if climate.get("type")!="minecraft:shifted_noise" or climate.get("shift_y")!=0.0 or climate.get("y_scale")!=0.0:
+            raise ValueError("GeoMorph preview climate inputs must be Y invariant")
+    if (preview_overworld["type"]!=overworld["type"]
+            or preview_overworld["generator"]["settings"]!=preview_id):
+        raise ValueError("GeoMorph preview world preset must use the existing dimension type and its isolated noise settings")
+    extended=json.loads((ROOT/"neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/extended.json").read_text(encoding="utf-8"))
+    if preview_id not in extended.get("values",[]):
+        raise ValueError("GeoMorph preview must remain opt-in under Extended World Types")
+
 def render(data):
     if data.get("schema")!="realscale:geomorph_catalog/v4":
         raise ValueError("expected GeoMorph catalog v4")

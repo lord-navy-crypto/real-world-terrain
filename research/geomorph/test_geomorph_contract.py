@@ -31,6 +31,13 @@ class GeoMorphContractTest(unittest.TestCase):
         self.assertEqual(dimension["height"],2096)
         self.assertEqual(dimension["min_y"],-64)
         self.assertEqual(noise["sea_level"],63)
+        preview_noise=json.loads((root/"neoforge/src/main/resources/data/realscale/worldgen/noise_settings/georeal_ultimate_geomorph_preview.json").read_text())
+        preview_preset=json.loads((root/"neoforge/src/main/resources/data/realscale/worldgen/world_preset/georeal_ultimate_geomorph_preview.json").read_text())
+        self.assertEqual(preview_noise["noise"],noise["noise"])
+        self.assertEqual(preview_noise["sea_level"],63)
+        self.assertEqual(preview_preset["dimensions"]["minecraft:overworld"]["generator"]["settings"],"realscale:georeal_ultimate_geomorph_preview")
+        signal=json.loads((root/"neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate_geomorph_preview/height_signal.json").read_text())
+        self.assertEqual(signal["type"],"realscale:geomorph_metric")
         gradient=json.loads((root/"neoforge/src/main/resources/data/realscale/worldgen/density_function/georeal_ultimate/terrain_density.json").read_text())["argument2"]
         self.assertEqual(gradient["from_y"],-64)
         self.assertEqual(gradient["to_y"],2032)
