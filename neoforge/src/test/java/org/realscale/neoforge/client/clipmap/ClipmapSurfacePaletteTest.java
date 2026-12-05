@@ -169,6 +169,43 @@ final class ClipmapSurfacePaletteTest {
     }
 
     @Test
+    void highAltitudePaletteSuppressesMacroScaleScreenSpaceMottling() {
+        int lowOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 4, 0);
+        int lowOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                1024L, 1024L, 4, 0);
+        int highOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 4, 8);
+        int highOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                1024L, 1024L, 4, 8);
+
+        assertTrue(maxChannelDelta(highOrigin, highOffset)
+                        < maxChannelDelta(lowOrigin, lowOffset),
+                "high-altitude views must attenuate the 2048-block macro palette octave");
+
+        int unknownLowOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                0L, 0L, 4, 0);
+        int unknownLowOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                1024L, 1024L, 4, 0);
+        int unknownHighOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                0L, 0L, 4, 8);
+        int unknownHighOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                1024L, 1024L, 4, 8);
+
+        assertTrue(maxChannelDelta(unknownHighOrigin, unknownHighOffset)
+                        < maxChannelDelta(unknownLowOrigin, unknownLowOffset),
+                "procedural fallback must attenuate macro-scale palette noise at high altitude");
+    }
+
+    @Test
     void unknownBiomeFallbackPreservesCameraAltitudeLod() {
         int unknownHighOrigin = ClipmapSurfacePalette.terrainColorAt(
                 100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
