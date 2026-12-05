@@ -64,6 +64,8 @@ jobs:
           def read():
             for line in p.stdout:
               lines.append(line)
+              with logfile.open('a', encoding='utf-8') as capture:
+                capture.write(line)
               if 'Done (' in line and 'For help' in line:ready.set()
           t=threading.Thread(target=read,daemon=True);t.start()
           deadline=time.time()+660
@@ -75,6 +77,10 @@ jobs:
             if p.poll() is not None and not t.is_alive():break
             time.sleep(1)
           if not ready.is_set():
+            print('APES_STARTUP_FAILURE_PARENT',p.poll(),flush=True)
+            print(''.join(lines)[-16000:],flush=True)
+            if p.poll() is None:
+              os.killpg(p.pid,signal.SIGTERM)
             raise SystemExit('FAIL: Minecraft server did not emit Done before startup deadline')
           # Gradle runServer does not reliably forward post-boot stdin
           # commands to Minecraft. Use the actual local dedicated-server RCON.
