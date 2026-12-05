@@ -104,7 +104,7 @@ public final class ClipmapSurfacePalette {
         float local = lodFilteredNoise(
                 valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks,
                 8.0f, 16.0f);
-        regional = attenuateNoise(regional, altitudeFade, 0.85f);
+        regional = attenuateNoise(regional, altitudeFade, 1.0f);
         local = attenuateNoise(local, altitudeFade, 1.0f);
         float moisture = clamp(0.72f * macro + 0.28f * regional, 0.0f, 1.0f);
         float slope = 1.0f - clamp(normalY, 0.0f, 1.0f);
@@ -118,7 +118,7 @@ public final class ClipmapSurfacePalette {
         float blue = mix(0.22f, 0.16f, lushness);
 
         float rockCover = Math.max(
-                smoothstep(0.16f, 0.55f, slope),
+                smoothstep(0.16f, 0.55f, slope) * (1.0f - 0.35f * altitudeFade),
                 smoothstep(seaLevel + 197.0f, seaLevel + 737.0f, height) * 0.6f);
         red = mix(red, 0.42f, rockCover);
         green = mix(green, 0.40f, rockCover);
@@ -185,8 +185,8 @@ public final class ClipmapSurfacePalette {
         }
 
         float slope = 1.0f - clamp(normalY, 0.0f, 1.0f);
-        float rock = smoothstep(0.18f, 0.58f, slope);
         float altitudeFade = altitudeNoiseFade(cameraAltitudeBand);
+        float rock = smoothstep(0.18f, 0.58f, slope) * (1.0f - 0.35f * altitudeFade);
         float macro = attenuateNoise(
                 valueNoise(worldX, worldZ, 2048), altitudeFade, 1.0f);
         float snow = smoothstep(seaLevel + 677.0f, seaLevel + 1157.0f,
@@ -203,7 +203,7 @@ public final class ClipmapSurfacePalette {
         float local = lodFilteredNoise(
                 valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks,
                 8.0f, 16.0f);
-        regional = attenuateNoise(regional, altitudeFade, 0.85f);
+        regional = attenuateNoise(regional, altitudeFade, 1.0f);
         local = attenuateNoise(local, altitudeFade, 1.0f);
         float macroLightness = 1.0f
                 + (macro - 0.5f) * MACRO_LIGHTNESS_AMPLITUDE;

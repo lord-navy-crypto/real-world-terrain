@@ -1128,7 +1128,7 @@ def move_camera_to_baseline(
         # over the narrow return tolerance between samples, so shorten each
         # movement pulse as the reference point gets closer.
         if remaining > 128.0:
-            pulse_seconds = 0.35
+            pulse_seconds = 1.25 if no_progress_count else 0.35
         elif remaining > 48.0:
             pulse_seconds = 0.16
         elif remaining > 16.0:
@@ -1136,6 +1136,7 @@ def move_camera_to_baseline(
         else:
             pulse_seconds = 0.04
 
+        focus_minecraft_window()
         subprocess.run(["xdotool", "keydown", "Control_L"], check=True, timeout=10)
         subprocess.run(["xdotool", "keydown", "a"], check=True, timeout=10)
         try:
