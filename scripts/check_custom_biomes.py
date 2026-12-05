@@ -137,7 +137,9 @@ def test_all_custom_biome_carvers():
     all_biomes = list(BIOMES.glob("*.json"))
     more=all((BIOMES/(n+".json")).is_file()
         for n in ("glowing_moss_grottos","fossil_limestone_caves"))
-    assert len(all_biomes)==(69 if more else 67),len(all_biomes)
+    rare = ["acidic_geothermal_mudflat","congo_peat_swamp_forest","geothermal_sulfur_basin","limestone_island_scrub","montane_mist_forest","namib_fog_desert","permafrost_fen","serpentine_barrens","socotra_dragonblood_woodland","socotra_endemic_scrub","steppe_saline_lake","sundarbans_tidal_mangrove","white_dune_lagoon"]
+    assert set(rare) <= {p.stem for p in all_biomes}
+    assert len(all_biomes)==(69 if more else 67)+len(rare),len(all_biomes)
     for path in all_biomes:
         biome = load(path)
         assert isinstance(biome.get("carvers"), dict), path
@@ -225,6 +227,22 @@ def test_grand_dimensions():
         assert load(PRESETS/file)["dimensions"]["minecraft:the_nether"]["generator"]["settings"] == "minecraft:nether"
         assert load(PRESETS/file)["dimensions"]["minecraft:the_end"]["generator"]["settings"] == "minecraft:end"
 
+def test_rare_earth_opt_in():
+    preview = load(PRESETS / "tva_rare_earth_ecosystems_three_realms.json")
+    normal = load(PRESETS / "natural_automate_three_realms.json")
+    source = preview["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]
+    assert source["type"] == "realscale:rare_earth_biomes_v1"
+    preview["dimensions"]["minecraft:overworld"]["generator"]["biome_source"] = source["source"]
+    assert preview == normal
+    modifier = load(MODIFIERS / "rare_earth_surface.json")
+    assert len(set(modifier["biomes"])) == 13
+    assert all((BIOMES / (b.split(":")[1] + ".json")).is_file() for b in modifier["biomes"])
+    java = ROOT.parents[2] / "java/org/realscale/neoforge"
+    code = (java / "RareEarthBiomeSource.java").read_text()
+    assert "long variant = h >>> 3" in code
+    assert "(h&" not in code
+    assert "Math.floorMod(pattern,3)" in (java / "RareEarthSurfaceFeature.java").read_text()
+
 if __name__ == "__main__":
     test_biomes()
     test_grand_dimensions()
@@ -236,6 +254,7 @@ if __name__ == "__main__":
     test_ecotone_catalog()
     test_ecotone_gallery()
     test_all_custom_biome_carvers()
+    test_rare_earth_opt_in()
     test_supported_microstructures()
     print("STATIC PASS: 40 ecotone specifications, 10 priority biomes, referenced features and opt-in biome lab.")
     print("RUNTIME NOT TESTED: Minecraft biome codec, server loading, cave/river geometry.")

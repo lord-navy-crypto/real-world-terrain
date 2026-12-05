@@ -60,7 +60,10 @@ event.register(Registries.BIOME_SOURCE, helper ->
             helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "cave_depth_habitats"),
                     CaveDepthBiomeSource.CODEC)
         );
+        event.register(Registries.BIOME_SOURCE, helper ->
+            helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "rare_earth_biomes_v1"), RareEarthBiomeSource.CODEC));
         event.register(Registries.FEATURE, helper -> {
+            helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "rare_earth_surface"), new RareEarthSurfaceFeature());
             // Terrain Lab's bank-protected, source-only river channels. The
             // feature itself rejects vanilla/foreign noise settings.
             helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "river_channel"),

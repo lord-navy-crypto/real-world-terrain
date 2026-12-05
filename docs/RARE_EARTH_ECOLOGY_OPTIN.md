@@ -1,0 +1,3 @@
+# Rare Earth ecology opt-in restoration
+
+Restores thirteen historical biome IDs on the current Natural Automate v2 terrain in a separate hidden experimental preset. No public preset or existing save is modified. The old selection gate forced all low bits to zero, making several variants unreachable; variant selection now uses higher hash bits. Surface palette uses floorMod for negative coordinates. The biome selection is a geographic proxy, not a physical ecology or hydrology simulation. Actual NeoForge boot, saved biome and surface evidence, feature-order compatibility and multi-seed performance are required before promotion.
