@@ -406,8 +406,8 @@ def ocr_minecraft_screenshot(path: pathlib.Path) -> str:
     subprocess.run(
         ["convert", str(path), "-crop",
          f"{crop_width}x{crop_height}+{crop_x}+{crop_y}", "+repage",
-         "-filter", "point", "-resize", "300%", "-colorspace", "Gray",
-         "-contrast-stretch", "1%x1%", str(enlarged)],
+         "-colorspace", "Gray", "-threshold", "50%", "-negate",
+         "-filter", "point", "-resize", "300%", str(enlarged)],
         check=True, timeout=10,
     )
     result = subprocess.run(
