@@ -77,10 +77,23 @@ public final class ClipmapSurfacePalette {
      */
     public static int terrainColorAt(float height, float normalY, float seaLevel,
             boolean verticalSkirt, long worldX, long worldZ, int sampleSpacingBlocks) {
-        validateInputs(height, normalY, seaLevel, sampleSpacingBlocks);
+        return terrainColorAt(height, normalY, seaLevel, verticalSkirt,
+                worldX, worldZ, sampleSpacingBlocks, 0);
+    }
+
+    public static int terrainColorAt(float height, float normalY, float seaLevel,
+            boolean verticalSkirt, long worldX, long worldZ,
+            int sampleSpacingBlocks, int cameraAltitudeBand) {
+        validateInputs(height, normalY, seaLevel, sampleSpacingBlocks, cameraAltitudeBand);
         if (verticalSkirt) return 0x6B665E;
 
-        float macro = valueNoise(worldX, worldZ, 2048);
+        float altitudeFade = altitudeNoiseFade(cameraAltitudeBand);
+        // At high camera altitude even the 2048-block macro field projects
+        // into the 2-8px screen-space band measured by the Iris smoke gate.
+        // Fade it together with the finer octaves; biome identity remains in
+        // the base material color while the distant palette becomes stable.
+        float macro = attenuateNoise(
+                valueNoise(worldX, worldZ, 2048), altitudeFade, 1.0f);
         // The 512/256-block octaves were still visible as 10-20px stipple in
         // high-altitude Iris views even though their world-space sampling was
         // technically above Nyquist. Require a wider vertex footprint before
@@ -91,6 +104,8 @@ public final class ClipmapSurfacePalette {
         float local = lodFilteredNoise(
                 valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks,
                 8.0f, 16.0f);
+        regional = attenuateNoise(regional, altitudeFade, 1.0f);
+        local = attenuateNoise(local, altitudeFade, 1.0f);
         float moisture = clamp(0.72f * macro + 0.28f * regional, 0.0f, 1.0f);
         float slope = 1.0f - clamp(normalY, 0.0f, 1.0f);
 
@@ -103,7 +118,7 @@ public final class ClipmapSurfacePalette {
         float blue = mix(0.22f, 0.16f, lushness);
 
         float rockCover = Math.max(
-                smoothstep(0.16f, 0.55f, slope),
+                smoothstep(0.16f, 0.55f, slope) * (1.0f - 0.35f * altitudeFade),
                 smoothstep(seaLevel + 197.0f, seaLevel + 737.0f, height) * 0.6f);
         red = mix(red, 0.42f, rockCover);
         green = mix(green, 0.40f, rockCover);
@@ -150,21 +165,30 @@ public final class ClipmapSurfacePalette {
     public static int terrainColorAt(float height, float normalY, float seaLevel,
             boolean verticalSkirt, byte biomeMaterial, long worldX, long worldZ,
             int sampleSpacingBlocks) {
-        validateInputs(height, normalY, seaLevel, sampleSpacingBlocks);
+        return terrainColorAt(height, normalY, seaLevel, verticalSkirt,
+                biomeMaterial, worldX, worldZ, sampleSpacingBlocks, 0);
+    }
+
+    public static int terrainColorAt(float height, float normalY, float seaLevel,
+            boolean verticalSkirt, byte biomeMaterial, long worldX, long worldZ,
+            int sampleSpacingBlocks, int cameraAltitudeBand) {
+        validateInputs(height, normalY, seaLevel, sampleSpacingBlocks, cameraAltitudeBand);
         if (biomeMaterial == ClipmapBiomeMaterial.UNKNOWN) {
             return terrainColorAt(height, normalY, seaLevel, verticalSkirt,
-                    worldX, worldZ, sampleSpacingBlocks);
+                    worldX, worldZ, sampleSpacingBlocks, cameraAltitudeBand);
         }
         if (verticalSkirt) return 0x6B665E;
         int base = ClipmapBiomeMaterial.baseColor(biomeMaterial);
         if (base < 0) {
             return terrainColorAt(height, normalY, seaLevel, verticalSkirt,
-                    worldX, worldZ, sampleSpacingBlocks);
+                    worldX, worldZ, sampleSpacingBlocks, cameraAltitudeBand);
         }
 
         float slope = 1.0f - clamp(normalY, 0.0f, 1.0f);
-        float rock = smoothstep(0.18f, 0.58f, slope);
-        float macro = valueNoise(worldX, worldZ, 2048);
+        float altitudeFade = altitudeNoiseFade(cameraAltitudeBand);
+        float rock = smoothstep(0.18f, 0.58f, slope) * (1.0f - 0.35f * altitudeFade);
+        float macro = attenuateNoise(
+                valueNoise(worldX, worldZ, 2048), altitudeFade, 1.0f);
         float snow = smoothstep(seaLevel + 677.0f, seaLevel + 1157.0f,
                 height + (macro - 0.5f) * 130.0f);
         float red = mix(channel(base, 16), channel(ROCK, 16), rock);
@@ -179,6 +203,8 @@ public final class ClipmapSurfacePalette {
         float local = lodFilteredNoise(
                 valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks,
                 8.0f, 16.0f);
+        regional = attenuateNoise(regional, altitudeFade, 1.0f);
+        local = attenuateNoise(local, altitudeFade, 1.0f);
         float macroLightness = 1.0f
                 + (macro - 0.5f) * MACRO_LIGHTNESS_AMPLITUDE;
         float lightness = macroLightness
@@ -187,13 +213,37 @@ public final class ClipmapSurfacePalette {
         return pack(red * lightness, green * lightness, blue * lightness);
     }
 
+    public static int cameraAltitudeBand(double cameraY, double seaLevel) {
+        if (!Double.isFinite(cameraY) || !Double.isFinite(seaLevel)) {
+            throw new IllegalArgumentException("camera and sea-level heights must be finite");
+        }
+        double altitude = Math.max(0.0, cameraY - seaLevel);
+        return Math.min(16, (int) Math.floor(altitude / 256.0));
+    }
+
+    private static float altitudeNoiseFade(int cameraAltitudeBand) {
+        if (cameraAltitudeBand < 0 || cameraAltitudeBand > 16) {
+            throw new IllegalArgumentException("camera altitude band must be in [0, 16]");
+        }
+        float altitude = cameraAltitudeBand * 256.0f;
+        float t = clamp((altitude - 512.0f) / 1536.0f, 0.0f, 1.0f);
+        return t * t * (3.0f - 2.0f * t);
+    }
+
+    private static float attenuateNoise(float value, float fade, float strength) {
+        return 0.5f + (value - 0.5f) * (1.0f - fade * strength);
+    }
+
     private static void validateInputs(float height, float normalY, float seaLevel,
-            int sampleSpacingBlocks) {
+            int sampleSpacingBlocks, int cameraAltitudeBand) {
         if (!Float.isFinite(height) || !Float.isFinite(normalY) || !Float.isFinite(seaLevel)) {
             throw new IllegalArgumentException("surface palette inputs must be finite");
         }
         if (sampleSpacingBlocks <= 0) {
             throw new IllegalArgumentException("surface palette sample spacing must be positive");
+        }
+        if (cameraAltitudeBand < 0 || cameraAltitudeBand > 16) {
+            throw new IllegalArgumentException("camera altitude band must be in [0, 16]");
         }
     }
 

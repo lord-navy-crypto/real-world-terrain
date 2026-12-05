@@ -185,6 +185,14 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("logical_width = window_width // gui_scale", SMOKE)
         self.assertIn("click_y = window_y + (button_y + 10) * gui_scale", SMOKE)
 
+    def test_pause_title_ocr_uses_binary_inverted_pixel_font_crop(self):
+        start = SMOKE.index("def ocr_minecraft_screenshot(")
+        end = SMOKE.index("\ndef _read_window_geometry(", start)
+        pause_ocr = SMOKE[start:end]
+        self.assertIn('"-threshold", "50%"', pause_ocr)
+        self.assertIn('"-negate"', pause_ocr)
+        self.assertIn('"--psm", "6"', pause_ocr)
+
     def test_pause_menu_toggle_waits_for_actual_world_render(self):
         self.assertNotIn("CLIENT_WORLD_RENDER_READY:", GEOMETRY_CLIENT)
         self.assertIn("def ocr_loading_overlay(", SMOKE)

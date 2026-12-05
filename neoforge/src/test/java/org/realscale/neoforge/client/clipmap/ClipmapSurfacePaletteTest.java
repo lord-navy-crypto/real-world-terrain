@@ -134,6 +134,112 @@ final class ClipmapSurfacePaletteTest {
     }
 
     @Test
+    void cameraAltitudeSelectsStablePaletteLodBands() {
+        assertEquals(0, ClipmapSurfacePalette.cameraAltitudeBand(300.0, 63.0));
+        assertEquals(5, ClipmapSurfacePalette.cameraAltitudeBand(1500.0, 63.0));
+        assertEquals(8, ClipmapSurfacePalette.cameraAltitudeBand(2304.9, 63.0),
+                "the actual Iris smoke camera altitude must select the tested high-altitude palette band");
+        assertEquals(11, ClipmapSurfacePalette.cameraAltitudeBand(3000.0, 63.0));
+        assertEquals(16, ClipmapSurfacePalette.cameraAltitudeBand(5000.0, 63.0));
+    }
+
+    @Test
+    void highAltitudePaletteSuppressesFineWorldNoiseWithoutChangingLowAltitudePalette() {
+        int lowOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 4, 0);
+        int lowOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                128L, 128L, 4, 0);
+        // The Iris smoke camera settles near Y=2305 with sea level 63,
+        // which maps to altitude band 8. This band must already suppress
+        // sub-2048-block palette octaves enough to avoid far-view mottling.
+        int highOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 4, 8);
+        int highOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                128L, 128L, 4, 8);
+
+        assertTrue(maxChannelDelta(highOrigin, highOffset)
+                        < maxChannelDelta(lowOrigin, lowOffset),
+                "high-altitude views must attenuate regional/local material mottling");
+        assertEquals(lowOrigin, ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 4, 0),
+                "the low-altitude palette must remain deterministic");
+    }
+
+    @Test
+    void highAltitudePaletteSuppressesMacroScaleScreenSpaceMottling() {
+        int lowOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 4, 0);
+        int lowOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                1024L, 1024L, 4, 0);
+        int highOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                0L, 0L, 4, 8);
+        int highOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
+                1024L, 1024L, 4, 8);
+
+        assertTrue(maxChannelDelta(highOrigin, highOffset)
+                        < maxChannelDelta(lowOrigin, lowOffset),
+                "high-altitude views must attenuate the 2048-block macro palette octave");
+
+        int unknownLowOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                0L, 0L, 4, 0);
+        int unknownLowOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                1024L, 1024L, 4, 0);
+        int unknownHighOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                0L, 0L, 4, 8);
+        int unknownHighOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                1024L, 1024L, 4, 8);
+
+        assertTrue(maxChannelDelta(unknownHighOrigin, unknownHighOffset)
+                        < maxChannelDelta(unknownLowOrigin, unknownLowOffset),
+                "procedural fallback must attenuate macro-scale palette noise at high altitude");
+    }
+
+    @Test
+    void unknownBiomeFallbackPreservesCameraAltitudeLod() {
+        int unknownHighOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                0L, 0L, 4, 11);
+        int proceduralHighOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, 0L, 0L, 4, 11);
+        int unknownHighOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                128L, 128L, 4, 11);
+        int proceduralHighOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, 128L, 128L, 4, 11);
+        int unknownLowOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                128L, 128L, 4, 0);
+
+        assertEquals(proceduralHighOrigin, unknownHighOrigin,
+                "unknown biome IDs must use the procedural fallback at the active camera altitude");
+        assertEquals(proceduralHighOffset, unknownHighOffset,
+                "unknown biome fallback must preserve the same altitude attenuation at every sample");
+        assertNotEquals(unknownLowOffset, unknownHighOffset,
+                "the high-altitude fallback must not silently revert to the low-altitude palette");
+    }
+
+    @Test
+    void rejectsInvalidCameraAltitudeBands() {
+        assertThrows(IllegalArgumentException.class, () ->
+                ClipmapSurfacePalette.terrainColorAt(
+                        100.0f, 1.0f, 63.0f, false,
+                        ClipmapBiomeMaterial.GRASSLAND, 0L, 0L, 4, 17));
+    }
+
+    @Test
     void rejectsNonPositivePaletteSampleSpacing() {
         assertThrows(IllegalArgumentException.class, () ->
                 ClipmapSurfacePalette.terrainColorAt(
@@ -145,6 +251,14 @@ final class ClipmapSurfacePaletteTest {
     void rejectsNonFinitePaletteInputs() {
         assertThrows(IllegalArgumentException.class, () ->
                 ClipmapSurfacePalette.colorAt(Float.NaN, 1.0f, 63.0f, false));
+    }
+
+    private static int maxChannelDelta(int first, int second) {
+        return Math.max(
+                Math.abs(((first >>> 16) & 0xFF) - ((second >>> 16) & 0xFF)),
+                Math.max(
+                        Math.abs(((first >>> 8) & 0xFF) - ((second >>> 8) & 0xFF)),
+                        Math.abs((first & 0xFF) - (second & 0xFF))));
     }
 
     private static void assertChannelDeltaAtMost(int first, int second, int maximum) {
