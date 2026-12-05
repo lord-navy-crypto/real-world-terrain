@@ -166,6 +166,30 @@ final class ClipmapSurfacePaletteTest {
     }
 
     @Test
+    void unknownBiomeFallbackPreservesCameraAltitudeLod() {
+        int unknownHighOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                0L, 0L, 4, 11);
+        int proceduralHighOrigin = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, 0L, 0L, 4, 11);
+        int unknownHighOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                128L, 128L, 4, 11);
+        int proceduralHighOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, 128L, 128L, 4, 11);
+        int unknownLowOffset = ClipmapSurfacePalette.terrainColorAt(
+                100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.UNKNOWN,
+                128L, 128L, 4, 0);
+
+        assertEquals(proceduralHighOrigin, unknownHighOrigin,
+                "unknown biome IDs must use the procedural fallback at the active camera altitude");
+        assertEquals(proceduralHighOffset, unknownHighOffset,
+                "unknown biome fallback must preserve the same altitude attenuation at every sample");
+        assertNotEquals(unknownLowOffset, unknownHighOffset,
+                "the high-altitude fallback must not silently revert to the low-altitude palette");
+    }
+
+    @Test
     void rejectsInvalidCameraAltitudeBands() {
         assertThrows(IllegalArgumentException.class, () ->
                 ClipmapSurfacePalette.terrainColorAt(
