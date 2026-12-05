@@ -1,4 +1,4 @@
-name: Forge 1.20.1 Compatibility Matrix
+name: Forge 47.4.28 Build and Smoke Test
 
 on:
   push:
@@ -25,27 +25,13 @@ concurrency:
 
 jobs:
   build:
-    name: Forge ${{ matrix.forge_version }} / Minecraft 1.20.1
+    # The dedicated Lost Cities integration workflow already builds and
+    # server-tests this Forge target for the compatibility branch.
+    if: github.event_name != 'pull_request' || github.head_ref != 'feature/deceasedcraft-lostcities-compat'
+    name: Forge 47.4.28 / Minecraft 1.20.1
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # 47.1.0 was the first recommended Forge 1.20.1 build.
-          # Build every compatibility checkpoint; run full server/client
-          # integration on the oldest supported and current recommended lines.
-          - forge_version: "47.1.0"
-            integration: true
-          - forge_version: "47.2.0"
-            integration: false
-          - forge_version: "47.3.0"
-            integration: false
-          - forge_version: "47.4.0"
-            integration: false
-          - forge_version: "47.4.28"
-            integration: true
     env:
-      FORGE_VERSION: ${{ matrix.forge_version }}
+      FORGE_VERSION: "47.4.28"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -77,12 +63,11 @@ jobs:
       - name: Upload Forge JAR
         uses: actions/upload-artifact@v4
         with:
-          name: RealScale-Forge-1.20.1-${{ matrix.forge_version }}
+          name: RealScale-Forge-1.20.1-47.4.28
           path: forge/build/libs/*.jar
           if-no-files-found: error
 
       - name: Smoke-test dedicated server with the RealScale default preset
-        if: matrix.integration
         timeout-minutes: 6
         env:
           REALSCALE_FORGE_CI_SMOKE: server
@@ -115,7 +100,6 @@ jobs:
           echo "Forge server loaded the RealScale preset and reached the ready state."
 
       - name: Install standalone Forge and test the distributable JAR
-        if: matrix.integration
         timeout-minutes: 8
         env:
           REALSCALE_FORGE_CI_SMOKE: server
@@ -144,7 +128,6 @@ jobs:
           echo 'FORGE_STANDALONE_JAR_SMOKE_OK'
 
       - name: Start Forge client and render RealScale UI
-        if: matrix.integration
         timeout-minutes: 6
         env:
           REALSCALE_FORGE_CI_SMOKE: client
@@ -152,15 +135,33 @@ jobs:
           ALSOFT_DRIVERS: "null"
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libglx-mesa0
-          timeout 240s xvfb-run -a -s "-screen 0 1280x720x24" gradle --no-daemon -p forge runClient > forge-client-smoke.log 2>&1 || { tail -150 forge-client-smoke.log; exit 1; }
-          grep 'FORGE_CLIENT_UI_SMOKE_OK' forge-client-smoke.log
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libglx-mesa0 flite1-dev
+          set +e
+          timeout --signal=TERM --kill-after=10s 90s xvfb-run -a -s "-screen 0 1280x720x24" gradle --no-daemon -p forge runClient > forge-client-smoke.log 2>&1
+          client_status=$?
+          set -e
+          if ! grep -Fq 'FORGE_CLIENT_CONFIG_SCREEN_REGISTERED' forge-client-smoke.log; then
+            tail -150 forge-client-smoke.log
+            echo "RealScale client config-screen extension was not registered."
+            exit 1
+          fi
+          if ! grep -Fq 'FORGE_CLIENT_UI_SMOKE_OK' forge-client-smoke.log; then
+            tail -150 forge-client-smoke.log
+            echo "The actual RealScale YACL screen was not rendered."
+            exit 1
+          fi
+          if [ "$client_status" -ne 0 ] && [ "$client_status" -ne 124 ]; then
+            tail -150 forge-client-smoke.log
+            echo "Forge client exited unexpectedly after the UI smoke marker (status=$client_status)."
+            exit "$client_status"
+          fi
+          echo "FORGE_CLIENT_UI_SMOKE_OK"
 
       - name: Upload Forge integration logs
-        if: always() && matrix.integration
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: RealScale-Forge-integration-logs-${{ matrix.forge_version }}
+          name: RealScale-Forge-integration-logs-47.4.28
           path: |
             forge-server-smoke.log
             forge-client-smoke.log

@@ -1,0 +1,315 @@
+name: RealScale x Lost Cities 1.20.1 Worldgen Integration
+
+on:
+  push:
+    branches:
+      - feature/deceasedcraft-lostcities-compat
+    paths:
+      - "forge/**"
+      - "qa/forge/**"
+      - ".github/workflows/lostcities-worldgen-integration.yml"
+  pull_request:
+    branches:
+      - feature/forge-1.20.1-port
+    paths:
+      - "forge/**"
+      - "qa/forge/**"
+      - ".github/workflows/lostcities-worldgen-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lostcities-worldgen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lostcities-worldgen:
+    name: Forge 47.4.0 + Lost Cities 7.4.11
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FORGE_VERSION: "47.4.0"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.8
+        uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: "8.8"
+
+      - name: Build RealScale Forge JAR
+        run: |
+          gradle --no-daemon -p forge clean build
+          python3 forge/tools/audit_jar.py forge/build/libs/RealScale-Forge-1.20.1-*.jar
+
+      - name: Download the exact Lost Cities 7.4.11 Forge release
+        run: |
+          set -euo pipefail
+          mkdir -p forge-lostcities-smoke/mods
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import urllib.request
+          from pathlib import Path
+
+          version_id = "D43m5aav"
+          metadata = json.load(urllib.request.urlopen(
+              f"https://api.modrinth.com/v2/version/{version_id}", timeout=30
+          ))
+          assert "1.20.1" in metadata["game_versions"], metadata["game_versions"]
+          assert "forge" in metadata["loaders"], metadata["loaders"]
+          files = metadata["files"]
+          primary = next((item for item in files if item.get("primary")), files[0])
+          data = urllib.request.urlopen(primary["url"], timeout=60).read()
+          actual = hashlib.sha512(data).hexdigest()
+          expected = primary["hashes"]["sha512"]
+          if actual != expected:
+              raise SystemExit(f"Lost Cities SHA-512 mismatch: {actual} != {expected}")
+          target = Path("forge-lostcities-smoke/mods/lostcities-1.20-7.4.11.jar")
+          target.write_bytes(data)
+          print(f"Downloaded {primary['filename']} ({len(data)} bytes), SHA-512 verified.")
+          PY
+          cp forge/build/libs/RealScale-Forge-1.20.1-*.jar forge-lostcities-smoke/mods/
+
+      - name: Install standalone Forge server
+        working-directory: forge-lostcities-smoke
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 -o forge-installer.jar \
+            "https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-${FORGE_VERSION}/forge-1.20.1-${FORGE_VERSION}-installer.jar"
+          java -jar forge-installer.jar --installServer > installer.log 2>&1 || {
+            tail -150 installer.log
+            exit 1
+          }
+          printf 'eula=true\n' > eula.txt
+          printf '%s\n' '-Xmx4G' > user_jvm_args.txt
+
+      - name: Bootstrap Lost Cities default profile files
+        working-directory: forge-lostcities-smoke
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          cat > server.properties <<'EOF'
+          level-name=profile-bootstrap
+          level-type=minecraft:normal
+          level-seed=41820731
+          online-mode=false
+          view-distance=2
+          simulation-distance=2
+          spawn-protection=0
+          max-tick-time=120000
+          motd=RealScale Lost Cities profile bootstrap
+          EOF
+          ( sleep 45; echo stop || true ) | timeout --signal=TERM --kill-after=15s 240s bash run.sh nogui > bootstrap.log 2>&1
+          grep -F 'Done (' bootstrap.log
+          test -s config/lostcities/profiles/default.json
+          test -s profile-bootstrap/serverconfig/lostcities-server.toml
+          test -s profile-bootstrap/serverconfig/realscale-server.toml
+          mkdir -p defaultconfigs
+          cp profile-bootstrap/serverconfig/realscale-server.toml defaultconfigs/realscale-server.toml
+
+      - name: Prepare deterministic city-generation profile
+        working-directory: forge-lostcities-smoke
+        run: |
+          set -euo pipefail
+          mkdir -p config/lostcities/profiles defaultconfigs
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          profiles = Path("config/lostcities/profiles")
+          profile = json.loads((profiles / "default.json").read_text())
+          cities = profile.setdefault("cities", {})
+          cities["cityChance"] = 0.1
+          cities["cityMinRadius"] = 16
+          cities["cityMaxRadius"] = 24
+          cities["cityMinHeight"] = -64
+          cities["cityMaxHeight"] = 2048
+          profile.setdefault("lostcity", {})["buildingChance"] = 1.0
+          (profiles / "realscale_ci.json").write_text(
+              json.dumps(profile, indent=2) + "\n"
+          )
+
+          import re
+          import tomllib
+          common_path = Path("config/lostcities/common.toml")
+          common = common_path.read_text()
+          parsed_common = tomllib.loads(common)
+          configured_dimensions = list(
+              parsed_common.get("profiles", {}).get("dimensionsWithProfiles", [])
+          )
+          configured_dimensions = [
+              entry for entry in configured_dimensions
+              if not entry.startswith("lostcities:lostcity=")
+              and not entry.startswith("minecraft:overworld=")
+          ]
+          configured_dimensions.insert(0, "lostcities:lostcity=biosphere")
+          configured_dimensions.append("minecraft:overworld=realscale_ci")
+          common_lines = common.splitlines()
+          dimensions_lines = [
+              i for i, line in enumerate(common_lines)
+              if line.lstrip().startswith("dimensionsWithProfiles") and "=" in line
+          ]
+          if len(dimensions_lines) != 1:
+              raise SystemExit(
+                  f"Expected exactly one dimensionsWithProfiles entry, found {len(dimensions_lines)}"
+              )
+          dimensions_index = dimensions_lines[0]
+          dimensions_line = common_lines[dimensions_index]
+          dimensions_key = dimensions_line.split("=", 1)[0].rstrip()
+          common_lines[dimensions_index] = (
+              f"{dimensions_key} = {json.dumps(configured_dimensions)}"
+          )
+          common = "\n".join(common_lines).rstrip() + "\n"
+          verified_dimensions = tomllib.loads(common).get("profiles", {}).get("dimensionsWithProfiles", [])
+          if "minecraft:overworld=realscale_ci" not in verified_dimensions:
+              raise SystemExit("Lost Cities RealScale Overworld profile mapping did not persist")
+          if "lostcities:lostcity=biosphere" not in verified_dimensions:
+              raise SystemExit("The separate Lost Cities dimension profile was not preserved")
+          common_path.write_text(common)
+
+          def set_profiles_value(text, key, value):
+              lines = text.splitlines()
+
+              def uncommented(line):
+                  return line.split("#", 1)[0].strip()
+
+              def is_table_header(line):
+                  stripped = uncommented(line)
+                  return stripped.startswith("[") and stripped.endswith("]")
+
+              table_matches = [
+                  i for i, line in enumerate(lines)
+                  if uncommented(line) == "[profiles]"
+              ]
+              if len(table_matches) > 1:
+                  raise SystemExit("Duplicate [profiles] tables in Lost Cities server config")
+
+              if table_matches:
+                  table_start = table_matches[0]
+                  table_end = next(
+                      (i for i in range(table_start + 1, len(lines)) if is_table_header(lines[i])),
+                      len(lines),
+                  )
+                  matches = [
+                      i for i in range(table_start + 1, table_end)
+                      if "=" in lines[i] and lines[i].split("=", 1)[0].strip() == key
+                  ]
+                  if len(matches) > 1:
+                      raise SystemExit(f"Duplicate profiles.{key} entries in Lost Cities server config")
+                  if matches:
+                      i = matches[0]
+                      indent = lines[i][:len(lines[i]) - len(lines[i].lstrip(" \t"))]
+                      lines[i] = f"{indent}{key} = {value}"
+                  else:
+                      lines.insert(table_start + 1, f"    {key} = {value}")
+              else:
+                  dotted = f"profiles.{key}"
+                  matches = [
+                      i for i, line in enumerate(lines)
+                      if "=" in line and line.split("=", 1)[0].strip() == dotted
+                  ]
+                  if len(matches) > 1:
+                      raise SystemExit(f"Duplicate profiles.{key} entries in Lost Cities server config")
+                  if matches:
+                      i = matches[0]
+                      indent = lines[i][:len(lines[i]) - len(lines[i].lstrip(" \t"))]
+                      lines[i] = f"{indent}{dotted} = {value}"
+                  else:
+                      if lines and lines[-1].strip():
+                          lines.append("")
+                      lines.extend(["[profiles]", f"{key} = {value}"])
+
+              updated = "\n".join(lines).rstrip() + "\n"
+              parsed = tomllib.loads(updated)
+              actual = parsed.get("profiles", {}).get(key)
+              expected = value[1:-1] if value.startswith('"') and value.endswith('"') else value
+              if actual != expected:
+                  raise SystemExit(f"Lost Cities profiles.{key} verification failed: {actual!r}")
+              return updated
+
+          config_path = Path("profile-bootstrap/serverconfig/lostcities-server.toml")
+          config = config_path.read_text()
+          config = set_profiles_value(config, "selectedProfile", '""')
+          config = set_profiles_value(config, "selectedCustomJson", '""')
+          config_path.write_text(config)
+          Path("defaultconfigs/lostcities-server.toml").write_text(config)
+
+          # The RealScale server config is copied into the test world's serverconfig
+          # so the compatibility mode under test is explicit and reproducible.
+          realscale_config = Path("defaultconfigs/realscale-server.toml")
+          realscale_text = realscale_config.read_text()
+          if "structureOnlyMode = true" not in realscale_text:
+              raise SystemExit("RealScale Lost Cities structure-only mode is not enabled in CI")
+          print("REALSCALE_STRUCTURE_ONLY_CONFIG_OK structureOnlyMode=true")
+          print("LOST_CITIES_SERVER_PROFILE_SETTINGS_OK selectedProfile='' selectedCustomJson=''")
+          PY
+          cat > server.properties <<'EOF'
+          level-name=lostcities-worldgen-smoke
+          level-type=minecraft:normal
+          level-seed=41820731
+          online-mode=false
+          view-distance=2
+          simulation-distance=2
+          spawn-protection=0
+          max-tick-time=600000
+          server-ip=127.0.0.1
+          enable-rcon=true
+          rcon.password=realscale-ci-macro-20261201
+          rcon.port=25575
+          motd=RealScale x Lost Cities worldgen smoke
+          EOF
+
+      - name: Generate cities and audit saved macro-scale terrain relief
+        working-directory: forge-lostcities-smoke
+        timeout-minutes: 48
+        env:
+          JAVA_TOOL_OPTIONS: "-Drealscale.lostcities.test=true"
+          REALSCALE_RCON_PASSWORD: "realscale-ci-macro-20261201"
+          REALSCALE_RCON_PORT: "25575"
+          REALSCALE_WORLD_NAME: "lostcities-worldgen-smoke"
+          REALSCALE_WORLD_SEED: "41820731"
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ../qa/forge/lostcities_macro_relief_smoke.py
+          python3 ../qa/forge/lostcities_macro_relief_smoke.py
+
+      - name: Upload Lost Cities world-generation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RealScale-LostCities-7.4.11-worldgen-evidence
+          path: |
+            forge-lostcities-smoke/installer.log
+            forge-lostcities-smoke/bootstrap.log
+            forge-lostcities-smoke/lostcities-macro-relief-server.log
+            forge-lostcities-smoke/lostcities-macro-relief-report.json
+            forge-lostcities-smoke/lostcities-macro-relief-grid.csv
+            forge-lostcities-smoke/lostcities-worldgen-smoke/level.dat
+            forge-lostcities-smoke/lostcities-worldgen-smoke/region/*.mca
+            forge-lostcities-smoke/logs/
+            forge-lostcities-smoke/config/lostcities/profiles/realscale_ci.json
+            forge-lostcities-smoke/defaultconfigs/lostcities-server.toml
+            forge-lostcities-smoke/profile-bootstrap/serverconfig/lostcities-server.toml
+            forge-lostcities-smoke/profile-bootstrap/serverconfig/realscale-server.toml
+            forge-lostcities-smoke/defaultconfigs/realscale-server.toml
+            forge-lostcities-smoke/config/lostcities/common.toml
+          if-no-files-found: ignore
+
+      - name: Upload verified RealScale Forge JAR
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RealScale-Forge-1.20.1-LostCities-Verified
+          path: forge/build/libs/RealScale-Forge-1.20.1-*.jar
+          if-no-files-found: error
+          retention-days: 30
