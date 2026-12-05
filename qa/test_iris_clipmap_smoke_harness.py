@@ -189,7 +189,6 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         start = SMOKE.index("def ocr_minecraft_screenshot(")
         end = SMOKE.index("\ndef _read_window_geometry(", start)
         pause_ocr = SMOKE[start:end]
-        self.assertIn('" -threshold"', pause_ocr.replace('" -threshold"', '"-threshold"'))
         self.assertIn('"-threshold", "50%"', pause_ocr)
         self.assertIn('"-negate"', pause_ocr)
         self.assertIn('"--psm", "6"', pause_ocr)
