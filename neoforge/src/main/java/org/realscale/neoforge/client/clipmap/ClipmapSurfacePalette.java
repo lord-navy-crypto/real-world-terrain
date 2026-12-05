@@ -87,7 +87,13 @@ public final class ClipmapSurfacePalette {
         validateInputs(height, normalY, seaLevel, sampleSpacingBlocks, cameraAltitudeBand);
         if (verticalSkirt) return 0x6B665E;
 
-        float macro = valueNoise(worldX, worldZ, 2048);
+        float altitudeFade = altitudeNoiseFade(cameraAltitudeBand);
+        // At high camera altitude even the 2048-block macro field projects
+        // into the 2-8px screen-space band measured by the Iris smoke gate.
+        // Fade it together with the finer octaves; biome identity remains in
+        // the base material color while the distant palette becomes stable.
+        float macro = attenuateNoise(
+                valueNoise(worldX, worldZ, 2048), altitudeFade, 1.0f);
         // The 512/256-block octaves were still visible as 10-20px stipple in
         // high-altitude Iris views even though their world-space sampling was
         // technically above Nyquist. Require a wider vertex footprint before
@@ -98,7 +104,6 @@ public final class ClipmapSurfacePalette {
         float local = lodFilteredNoise(
                 valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks,
                 8.0f, 16.0f);
-        float altitudeFade = altitudeNoiseFade(cameraAltitudeBand);
         regional = attenuateNoise(regional, altitudeFade, 0.85f);
         local = attenuateNoise(local, altitudeFade, 1.0f);
         float moisture = clamp(0.72f * macro + 0.28f * regional, 0.0f, 1.0f);
@@ -181,7 +186,9 @@ public final class ClipmapSurfacePalette {
 
         float slope = 1.0f - clamp(normalY, 0.0f, 1.0f);
         float rock = smoothstep(0.18f, 0.58f, slope);
-        float macro = valueNoise(worldX, worldZ, 2048);
+        float altitudeFade = altitudeNoiseFade(cameraAltitudeBand);
+        float macro = attenuateNoise(
+                valueNoise(worldX, worldZ, 2048), altitudeFade, 1.0f);
         float snow = smoothstep(seaLevel + 677.0f, seaLevel + 1157.0f,
                 height + (macro - 0.5f) * 130.0f);
         float red = mix(channel(base, 16), channel(ROCK, 16), rock);
@@ -196,7 +203,6 @@ public final class ClipmapSurfacePalette {
         float local = lodFilteredNoise(
                 valueNoise(worldX, worldZ, 256), 256, sampleSpacingBlocks,
                 8.0f, 16.0f);
-        float altitudeFade = altitudeNoiseFade(cameraAltitudeBand);
         regional = attenuateNoise(regional, altitudeFade, 0.85f);
         local = attenuateNoise(local, altitudeFade, 1.0f);
         float macroLightness = 1.0f
