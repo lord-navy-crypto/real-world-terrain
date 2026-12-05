@@ -51,7 +51,9 @@ assert len(catalog)==60
 # The separate TEST ecology expansion adds 2 cave IDs; stable main is 67.
 new_biomes=all((D/"worldgen/biome"/(n+".json")).is_file()
     for n in ("glowing_moss_grottos","fossil_limestone_caves"))
-assert len(list((D/"worldgen/biome").glob("*.json")))==(69 if new_biomes else 67)
+rare_ids = {"acidic_geothermal_mudflat", "congo_peat_swamp_forest", "geothermal_sulfur_basin", "limestone_island_scrub", "montane_mist_forest", "namib_fog_desert", "permafrost_fen", "serpentine_barrens", "socotra_dragonblood_woodland", "socotra_endemic_scrub", "steppe_saline_lake", "sundarbans_tidal_mangrove", "white_dune_lagoon"}
+assert rare_ids <= {p.stem for p in (D/"worldgen/biome").glob("*.json")}
+assert len(list((D/"worldgen/biome").glob("*.json")))==(69 if new_biomes else 67)+len(rare_ids)
 for e in catalog:
     assert (D/"worldgen/biome"/(e["id"]+".json")).exists(),e["id"]
 guard=R/"neoforge/src/main/java/org/realscale/neoforge/TVAWorldGuard.java"
