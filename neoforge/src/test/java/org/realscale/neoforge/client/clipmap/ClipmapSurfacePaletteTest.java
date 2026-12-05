@@ -149,12 +149,15 @@ final class ClipmapSurfacePaletteTest {
         int lowOffset = ClipmapSurfacePalette.terrainColorAt(
                 100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
                 128L, 128L, 4, 0);
+        // The Iris smoke camera settles near Y=2305 with sea level 63,
+        // which maps to altitude band 8. This band must already suppress
+        // sub-2048-block palette octaves enough to avoid far-view mottling.
         int highOrigin = ClipmapSurfacePalette.terrainColorAt(
                 100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
-                0L, 0L, 4, 11);
+                0L, 0L, 4, 8);
         int highOffset = ClipmapSurfacePalette.terrainColorAt(
                 100.0f, 1.0f, 63.0f, false, ClipmapBiomeMaterial.GRASSLAND,
-                128L, 128L, 4, 11);
+                128L, 128L, 4, 8);
 
         assertTrue(maxChannelDelta(highOrigin, highOffset)
                         < maxChannelDelta(lowOrigin, lowOffset),
