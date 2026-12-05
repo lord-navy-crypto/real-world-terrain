@@ -36,6 +36,8 @@ def sha256_file(path):
 
 
 def tile_name(tile):
+    # The COG_30 filename token is the product code for GLO-90's 3-arcsecond
+    # grid; it is not a claim of 30-arcsecond or 30-metre source resolution.
     if not isinstance(tile, str) or not re.fullmatch(r"[NS]\d{2}_00_[EW]\d{3}_00", tile):
         raise ValueError("tile must use the Copernicus 1-degree tile form, e.g. N27_00_E086_00")
     return "Copernicus_DSM_COG_30_" + tile + "_DEM"
