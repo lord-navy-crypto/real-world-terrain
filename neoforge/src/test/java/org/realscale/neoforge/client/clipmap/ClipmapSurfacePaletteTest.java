@@ -137,6 +137,8 @@ final class ClipmapSurfacePaletteTest {
     void cameraAltitudeSelectsStablePaletteLodBands() {
         assertEquals(0, ClipmapSurfacePalette.cameraAltitudeBand(300.0, 63.0));
         assertEquals(5, ClipmapSurfacePalette.cameraAltitudeBand(1500.0, 63.0));
+        assertEquals(8, ClipmapSurfacePalette.cameraAltitudeBand(2304.9, 63.0),
+                "the actual Iris smoke camera altitude must select the tested high-altitude palette band");
         assertEquals(11, ClipmapSurfacePalette.cameraAltitudeBand(3000.0, 63.0));
         assertEquals(16, ClipmapSurfacePalette.cameraAltitudeBand(5000.0, 63.0));
     }
