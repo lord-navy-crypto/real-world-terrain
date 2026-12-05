@@ -6,14 +6,14 @@
   "source_version": "2.0.0-preview.2-test.12",
   "public_menu_policy": "Exactly one public Natural Automate profile. The public profile is terrain-first: the original multi-noise biome source is preserved through identity/decorator wrappers, with only the optional sky-island biome. Ecotone and cave-habitat biome injection remains opt-in in hidden legacy/experimental presets.",
   "counts": {
-    "world_preset_json": 41,
+    "world_preset_json": 42,
     "public_profiles": 1,
-    "hidden_or_legacy_profiles": 40,
+    "hidden_or_legacy_profiles": 41,
     "noise_settings_json": 34,
     "density_function_json": 129,
-    "biome_json": 69,
-    "configured_feature_json": 106,
-    "placed_feature_json": 122
+    "biome_json": 82,
+    "configured_feature_json": 107,
+    "placed_feature_json": 123
   },
   "public_profiles": [
     {
@@ -356,6 +356,28 @@
       "category": "specialized_qa",
       "status": "hidden",
       "notes": "Specialized internal worldgen QA profile"
+    },
+    {
+      "id": "tva_rare_earth_ecosystems_three_realms",
+      "display_name": "Rare Earth Ecosystems Preview",
+      "status": "hidden_internal",
+      "noise_settings": "natural_automate_v2",
+      "biome_source_chain": [
+        "realscale:rare_earth_biomes_v1",
+        "realscale:sky_ocean",
+        "realscale:geo_wonders_opt_in",
+        "minecraft:multi_noise"
+      ],
+      "dimensions": [
+        "minecraft:overworld",
+        "minecraft:the_nether",
+        "minecraft:the_end"
+      ],
+      "validation_level": "pending_real_saved_world_habitat_qa",
+      "terrain_model": "natural_automate",
+      "current_terrain_lab_support": "not_yet_exposed_in_terrain_lab",
+      "category": "experimental_ecology",
+      "notes": "Opt-in only; public preset and existing saves unaffected."
     }
   ],
   "legacy_profiles": [
