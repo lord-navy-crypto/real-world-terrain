@@ -79,6 +79,16 @@ jobs:
           if not ready.is_set():
             print('APES_STARTUP_FAILURE_PARENT',p.poll(),flush=True)
             print(''.join(lines)[-16000:],flush=True)
+            # Collect actual JVM stacks before termination to distinguish expensive generation from deadlock.
+            with open('build/apes-gallery-thread-dump.txt','w') as dump:
+              listing=subprocess.run(['jcmd','-l'],capture_output=True,text=True,timeout=15)
+              dump.write(listing.stdout)
+              for entry in listing.stdout.splitlines():
+                if 'GradleDaemon' in entry or 'JCmd' in entry:continue
+                pid=entry.split(' ',1)[0]
+                if pid.isdigit():
+                  try:subprocess.run(['jcmd',pid,'Thread.print','-l'],stdout=dump,stderr=dump,timeout=20)
+                  except subprocess.TimeoutExpired:dump.write('Thread dump timed out for '+pid+'\n')
             if p.poll() is None:
               os.killpg(p.pid,signal.SIGTERM)
             raise SystemExit('FAIL: Minecraft server did not emit Done before startup deadline')
@@ -200,6 +210,7 @@ jobs:
           name: APES-Gallery-Actual-Saved-World
           path: |
             neoforge/build/apes-gallery-server.log
+            neoforge/build/apes-gallery-thread-dump.txt
             neoforge/build/apes-gallery-anvil-report.json
             neoforge/run/**/apes-gallery-test/level.dat
             neoforge/run/**/apes-gallery-test/region/*.mca

@@ -47,6 +47,13 @@ class AdvancedLandformTests(unittest.TestCase):
         self.assertLess(surface[1], surface[2])
         self.assertAlmostEqual(float(surface[3]), 0.0, delta=0.1)
 
+    def test_fan_toe_is_continuous(self):
+        x = np.array([1499.99, 1500., 1500.01])
+        out = alluvial_fan_surface(x, np.zeros_like(x), fan_length_m=1500,
+            half_angle_rad=0.6, apex_thickness_m=80, distributary_depth_m=12,
+            channel_width_m=35, channel_count=5)
+        self.assertLess(np.max(np.abs(out)), 1e-5)
+
     def test_coastal_terrace_contains_two_risers_and_wave_notch(self):
         distance = np.linspace(-100, 1500, 1601)
         profile = coastal_terrace_profile(

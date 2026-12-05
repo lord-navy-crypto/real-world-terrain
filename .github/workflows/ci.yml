@@ -299,6 +299,12 @@ jobs:
           java -cp build/grand-cave-smoke org.realscale.neoforge.GrandNetherCaveLocalitySmoke
           java -cp build/grand-cave-smoke org.realscale.neoforge.GrandNetherCaveCacheBenchmark
           python3 -m unittest discover -s qa -p 'test_grand_nether_locality_guards.py' -v
+      - name: Unified 72 landform runtime math smoke
+        run: |
+          javac -d build/unified-landforms \
+            neoforge/src/main/java/org/realscale/neoforge/UnifiedLandformMath.java \
+            neoforge/src/test/java/org/realscale/neoforge/UnifiedLandformMathSmoke.java
+          java -cp build/unified-landforms org.realscale.neoforge.UnifiedLandformMathSmoke
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'

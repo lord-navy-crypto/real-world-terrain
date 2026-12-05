@@ -92,6 +92,11 @@ public final class EcologyDistributionMathSmoke {
         require(EcologyDistributionMath.patchIndex(Habitat.TROPICAL_RAINFOREST, 1000, 2000)
                 != EcologyDistributionMath.patchIndex(Habitat.DESERT_OUTCROPS, 1000, 2000),
                 "Independent habitat salt missing");
+        require(EcologyDistributionMath.marineHabitatDepthSuitable("WARM_REEF_GARDEN",45,63),"warm reef shelf");
+        require(!EcologyDistributionMath.marineHabitatDepthSuitable("WARM_REEF_GARDEN",-10,63),"deep warm reef");
+        require(EcologyDistributionMath.marineHabitatDepthSuitable("COLD_WATER_REEF",-10,63),"deep cold reef");
+        require(!EcologyDistributionMath.marineHabitatDepthSuitable("KELP_MEADOW",-10,63),"deep kelp");
+        require(!EcologyDistributionMath.aquaticDepthSuitable(Habitat.COASTAL_SEAGRASS,Integer.MIN_VALUE,Integer.MAX_VALUE),"overflow depth");
         System.out.println("ECOLOGY_SPATIAL_DENSITY_PASS " + Habitat.values().length
                 + " habitats, " + sites + " deterministic coordinates, no seams");
     }
