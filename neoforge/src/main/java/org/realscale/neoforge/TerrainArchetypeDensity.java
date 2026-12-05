@@ -227,15 +227,25 @@ public final class TerrainArchetypeDensity implements DensityFunction.SimpleFunc
             long blendStarted=DensityPerfSampler.begin(
                     DensityPerfSampler.Stage.NATURAL_AUTOMATE_BLEND);
             try {
-                return morphology.compute(original,continent,signal,regionSignal,
+                return composed(original,continent,signal,regionSignal,
                         temperatureSignal,humiditySignal,ctx.blockX(),ctx.blockZ());
             } finally {
                 DensityPerfSampler.finish(
                         DensityPerfSampler.Stage.NATURAL_AUTOMATE_BLEND,blendStarted);
             }
         }
-        return morphology.compute(original,continent,signal,regionSignal,
+        return composed(original,continent,signal,regionSignal,
                 temperatureSignal,humiditySignal,ctx.blockX(),ctx.blockZ());
+    }
+
+    private double composed(double original,double continent,double signal,double region,
+            double temp,double humidity,int x,int z) {
+        double legacy=morphology.compute(original,continent,signal,region,temp,humidity,x,z);
+        if (!"natural_automate".equals(family)) return legacy;
+        // The seed-dependent regional signal gently warps the candidate lattice.
+        // Keep old kernels and the same horizontal height/density graph.
+        double shift=Math.max(-1,Math.min(1,region))*512;
+        return legacy + UnifiedLandformMath.delta(x+shift,z-shift,continent,temp,humidity,original);
     }
 
     @Override
