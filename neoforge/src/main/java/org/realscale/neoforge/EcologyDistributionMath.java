@@ -124,6 +124,17 @@ public final class EcologyDistributionMath {
                 density * (0.12 + 0.88 * clump) * altitudeFactor(habitat, y)));
     }
 
+    /** Conservative gameplay depth limits, not measured photic-zone physics. */
+    public static boolean marineHabitatDepthSuitable(String kind, int bottomY, int seaLevel) {
+        long depth = (long) seaLevel - bottomY;
+        return switch (kind) {
+            case "WARM_REEF_GARDEN" -> depth >= 10 && depth <= 28;
+            case "KELP_MEADOW" -> depth >= 10 && depth <= 45;
+            case "COLD_WATER_REEF" -> depth >= 10;
+            default -> false;
+        };
+    }
+
     /**
      * Light-limited aquatic visual accents: shallow seagrass meadows and
      * estuary vegetation do not belong on very deep marine seafloors.
@@ -131,7 +142,7 @@ public final class EcologyDistributionMath {
      * This is a simple light-depth proxy, not a marine carbon model.
      */
     public static boolean aquaticDepthSuitable(Habitat habitat, int bottomY, int seaLevel) {
-        int depth = seaLevel - bottomY;
+        long depth = (long) seaLevel - bottomY;
         return switch (habitat) {
             case COASTAL_SEAGRASS -> depth >= 1 && depth <= 16;
             case CORAL_REEF_FLOOR -> depth >= 1 && depth <= 28;
