@@ -220,7 +220,7 @@ public final class ClipmapSurfacePalette {
             throw new IllegalArgumentException("camera altitude band must be in [0, 16]");
         }
         float altitude = cameraAltitudeBand * 256.0f;
-        float t = clamp((altitude - 512.0f) / 2560.0f, 0.0f, 1.0f);
+        float t = clamp((altitude - 512.0f) / 1536.0f, 0.0f, 1.0f);
         return t * t * (3.0f - 2.0f * t);
     }
 
