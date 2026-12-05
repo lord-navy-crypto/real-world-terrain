@@ -19,7 +19,20 @@ def nodes(value):
 class SacredHorizontalMemoTest(unittest.TestCase):
     def test_only_outer_horizontal_memo_is_new(self):
         graph=read("density_function/tva_natural_smoothed/height_signal.json")
-        self.assertEqual(graph, {
+        expected_selector={
+            "type":"minecraft:noise","noise":"minecraft:erosion",
+            "xz_scale":0.006,"y_scale":0
+        }
+        selector=graph["input"]["argument"]["selector"]
+        if isinstance(selector,str):
+            self.assertEqual(selector,"realscale:shared/raw_erosion_selector")
+            self.assertEqual(
+                read("density_function/shared/raw_erosion_selector.json"),
+                {"type":"minecraft:cache_2d","argument":expected_selector},
+            )
+        else:
+            self.assertEqual(selector,expected_selector)
+        self.assertEqual(graph,{
             "type":"realscale:measured_horizontal_memo",
             "input":{
                 "type":"minecraft:cache_2d",
@@ -27,8 +40,7 @@ class SacredHorizontalMemoTest(unittest.TestCase):
                     "type":"realscale:mountain_relief",
                     "base":"realscale:tva_natural_smoothed/original_height_signal",
                     "continents":"realscale:realism_max/continental_field",
-                    "selector":{"type":"minecraft:noise","noise":"minecraft:erosion",
-                                "xz_scale":0.006,"y_scale":0},
+                    "selector":selector,
                     "basin_depth":0.9,"plateau_rise":0.65
                 }
             }
