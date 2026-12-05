@@ -170,13 +170,13 @@ public final class ClipmapSurfacePalette {
         validateInputs(height, normalY, seaLevel, sampleSpacingBlocks, cameraAltitudeBand);
         if (biomeMaterial == ClipmapBiomeMaterial.UNKNOWN) {
             return terrainColorAt(height, normalY, seaLevel, verticalSkirt,
-                    worldX, worldZ, sampleSpacingBlocks);
+                    worldX, worldZ, sampleSpacingBlocks, cameraAltitudeBand);
         }
         if (verticalSkirt) return 0x6B665E;
         int base = ClipmapBiomeMaterial.baseColor(biomeMaterial);
         if (base < 0) {
             return terrainColorAt(height, normalY, seaLevel, verticalSkirt,
-                    worldX, worldZ, sampleSpacingBlocks);
+                    worldX, worldZ, sampleSpacingBlocks, cameraAltitudeBand);
         }
 
         float slope = 1.0f - clamp(normalY, 0.0f, 1.0f);
