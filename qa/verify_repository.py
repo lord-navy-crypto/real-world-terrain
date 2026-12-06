@@ -14,7 +14,38 @@ modified_preset_tags={
  'neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/extended.json',
  }
 modified_density='neoforge/src/main/java/org/realscale/neoforge/RealDemDensity.java'
+cached_height='data/realscale/worldgen/density_function/realism_max/height_signal.json'
+def verify_cached_height(old_bytes, new_bytes):
+ old=json.loads(old_bytes)
+ new=json.loads(new_bytes)
+ assert old['type']=='minecraft:flat_cache'
+ assert new=={'type':'minecraft:cache_2d','argument':old}, 'height signal expression changed'
+ # Only direct, Y-invariant noise fields are permitted in the archived expression.
+ refs=set()
+ def visit(node):
+  if isinstance(node,str) and node.startswith('realscale:'):
+   refs.add(node)
+  elif isinstance(node,dict):
+   for value in node.values(): visit(value)
+  elif isinstance(node,list):
+   for value in node: visit(value)
+ visit(old)
+ assert len(refs)==10
+ for ref in refs:
+  path=ROOT/'neoforge/src/main/resources/data/realscale/worldgen/density_function'/(ref.split(':',1)[1]+'.json')
+  field=json.loads(path.read_text())
+  assert field['type']=='minecraft:flat_cache', ref
+  noise=field['argument']
+  assert noise['type'] in ('minecraft:noise','minecraft:shifted_noise') and noise['y_scale']==0, ref
+  if noise['type']=='minecraft:shifted_noise':
+   assert (noise['shift_x'],noise['shift_y'],noise['shift_z'])==('minecraft:shift_x',0,'minecraft:shift_z'), ref
 for name,want in checks.items():
+ if name=='neoforge/src/main/resources/'+cached_height:
+  with zipfile.ZipFile(next((ROOT/'dist/v1.1').glob('*.jar'))) as oldjar:
+   original=oldjar.read(cached_height)
+  assert hashlib.sha256(original).hexdigest()==want,name
+  verify_cached_height(original,(ROOT/name).read_bytes())
+  continue
  if name in modified_preset_tags:
   tag=json.loads((ROOT/name).read_text())
   expected=['realscale:natural_automate_three_realms']
@@ -96,6 +127,9 @@ with tempfile.TemporaryDirectory() as tmp:
     relative=p.relative_to(ROOT/'neoforge/src/main/resources').as_posix()
     # The archived v1.1 JAR is a historical baseline; new experimental
     # resources must be validated separately and need not exist in that JAR.
+    if relative==cached_height:
+     verify_cached_height(z.read(relative),p.read_bytes())
+     continue
     if relative in (
         'data/minecraft/tags/worldgen/world_preset/normal.json',
         'assets/minecraft/lang/en_us.json',
