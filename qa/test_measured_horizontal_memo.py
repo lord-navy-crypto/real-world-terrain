@@ -11,6 +11,11 @@ JAVA=ROOT/"neoforge/src/main/java/org/realscale/neoforge"
 class MeasuredHorizontalMemoTests(unittest.TestCase):
     def test_only_y_invariant_original_height_signal_is_memoized(self):
         height=json.loads((DATA/"realism_max/height_signal.json").read_text())
+        # Accept the single outer X/Z memo while preserving the original
+        # flat_cache expression and its strictly horizontal inputs.
+        if height.get("type")=="minecraft:cache_2d":
+            self.assertEqual(set(height),{"type","argument"})
+            height=height["argument"]
         self.assertEqual(height["type"],"minecraft:flat_cache")
         source=json.dumps(height).lower()
         for disallowed in ("y_clamped_gradient","shifted_y","old_blended_noise",
