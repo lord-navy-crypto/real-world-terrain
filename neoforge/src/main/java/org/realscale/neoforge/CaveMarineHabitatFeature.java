@@ -83,6 +83,7 @@ public final class CaveMarineHabitatFeature extends Feature<NoneFeatureConfigura
     private static boolean nearWater(WorldGenLevel w,BlockPos p) {
         for(Direction d:Direction.Plane.HORIZONTAL) {
             BlockPos n=p.relative(d);
+            if(!sameChunk(p,n))continue;
             if(w.getFluidState(n).is(FluidTags.WATER)
                     ||w.getFluidState(n.below()).is(FluidTags.WATER))
                 return true;
@@ -204,6 +205,7 @@ public final class CaveMarineHabitatFeature extends Feature<NoneFeatureConfigura
             int seabed=w.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z)-1;
             if(seabed<=w.getMinBuildHeight()+3
                     ||seabed>=seaLevel-10)continue;
+            if(!EcologyDistributionMath.marineHabitatDepthSuitable(kind.name(),seabed,seaLevel))continue;
             BlockPos bottom=new BlockPos(x,seabed,z);
             BlockPos water=bottom.above();
             if(!w.getFluidState(water).is(FluidTags.WATER)
@@ -231,7 +233,7 @@ public final class CaveMarineHabitatFeature extends Feature<NoneFeatureConfigura
                         changed++;continue;
                     }
                 }
-                if(random.nextInt(5)==0){
+                if(seaLevel-seabed<=16 && random.nextInt(5)==0){
                     BlockState grass=Blocks.SEAGRASS.defaultBlockState();
                     if(grass.getFluidState().is(FluidTags.WATER)
                             &&grass.canSurvive(w,water)

@@ -17,6 +17,17 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def resolve_erosion_selector(value):
+    if isinstance(value,str):
+        if value!="realscale:shared/raw_erosion_selector":
+            raise AssertionError(f"unexpected shared selector: {value}")
+        node=read(DATA/"density_function/shared/raw_erosion_selector.json")
+        if node.get("type")!="minecraft:cache_2d":
+            raise AssertionError("shared erosion selector must be horizontally cached")
+        value=node["argument"]
+    return value
+
+
 class MountainBasinPlateauTest(unittest.TestCase):
     def test_public_terrain_graphs_keep_original_height_and_add_relief(self):
         for preset,(family,continental) in PRESETS.items():
@@ -37,7 +48,7 @@ class MountainBasinPlateauTest(unittest.TestCase):
                 self.assertEqual(shape["type"],"realscale:mountain_relief")
                 self.assertEqual(shape["base"],f"realscale:{preset}/original_height_signal")
                 self.assertEqual(shape["continents"],f"realscale:{continental}")
-                self.assertEqual(shape["selector"],{
+                self.assertEqual(resolve_erosion_selector(shape["selector"]),{
                     "type":"minecraft:noise",
                     "noise":"minecraft:erosion",
                     "xz_scale":0.006,"y_scale":0
@@ -79,7 +90,10 @@ class MountainBasinPlateauTest(unittest.TestCase):
             if preset=="tva_natural_smoothed":
                 self.assertEqual(landform["type"],"minecraft:cache_2d")
                 landform=landform["argument"]
-            self.assertEqual(adjusted["selector"],landform["selector"])
+            self.assertEqual(
+                resolve_erosion_selector(adjusted["selector"]),
+                resolve_erosion_selector(landform["selector"]),
+            )
             self.assertEqual(adjusted["continents"],landform["continents"])
             self.assertGreater(adjusted["warmth"],0)
             self.assertLessEqual(adjusted["warmth"],0.25)

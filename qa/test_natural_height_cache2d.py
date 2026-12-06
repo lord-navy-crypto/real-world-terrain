@@ -23,16 +23,26 @@ class NaturalCache2DTests(unittest.TestCase):
         native=root["input"]
         self.assertEqual(native["type"],"minecraft:cache_2d")
         relief=native["argument"]
+        selector=relief["selector"]
+        expected_selector={
+            "type":"minecraft:noise",
+            "noise":"minecraft:erosion",
+            "xz_scale":0.006,
+            "y_scale":0
+        }
+        if isinstance(selector,str):
+            self.assertEqual(selector,"realscale:shared/raw_erosion_selector")
+            self.assertEqual(load("shared/raw_erosion_selector"),{
+                "type":"minecraft:cache_2d",
+                "argument":expected_selector
+            })
+        else:
+            self.assertEqual(selector,expected_selector)
         self.assertEqual(relief,{
             "type":"realscale:mountain_relief",
             "base":"realscale:tva_natural_smoothed/original_height_signal",
             "continents":"realscale:realism_max/continental_field",
-            "selector":{
-                "type":"minecraft:noise",
-                "noise":"minecraft:erosion",
-                "xz_scale":0.006,
-                "y_scale":0
-            },
+            "selector":selector,
             "basin_depth":0.9,
             "plateau_rise":0.65
         })

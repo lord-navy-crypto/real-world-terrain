@@ -22,10 +22,12 @@ public record StrataDensity(DensityFunction base,DensityFunction warp,
     private static final KeyDispatchDataCodec<StrataDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
 
     @Override public double compute(DensityFunction.FunctionContext ctx) {
+        if(strength==0.0)return base.compute(ctx);
         return GeoMath.strata(base.compute(ctx),warp.compute(ctx),ctx.blockY(),strength,period);
     }
     @Override public void fillArray(double[] samples,DensityFunction.ContextProvider contexts) {
         base.fillArray(samples,contexts);
+        if(strength==0.0)return;
         for(int i=0;i<samples.length;i++) {
             DensityFunction.FunctionContext ctx=contexts.forIndex(i);
             samples[i]=GeoMath.strata(samples[i],warp.compute(ctx),ctx.blockY(),strength,period);

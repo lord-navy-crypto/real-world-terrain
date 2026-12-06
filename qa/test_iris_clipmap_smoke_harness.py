@@ -81,7 +81,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("1280x360+0+0", SMOKE)
         self.assertIn("def move_camera_to_baseline", SMOKE)
         self.assertIn('["xdotool", "keydown", "a"]', SMOKE)
-        self.assertIn("pulse_seconds = 0.35", SMOKE)
+        self.assertIn("pulse_seconds = 1.25 if no_progress_count else 0.35", SMOKE)
         self.assertIn("pulse_seconds = 0.16", SMOKE)
         self.assertIn("time.sleep(1.15)", SMOKE)
         self.assertIn("Return pulse moved away from the reference viewport", SMOKE)

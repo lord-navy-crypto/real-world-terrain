@@ -36,7 +36,21 @@
         "xz_scale": 0.038,
         "y_scale": 0.03
       },
-      "small_caves": "realscale:realism_max/cave_core",
+      "small_caves": {
+        "type": "realscale:strata",
+        "base": "realscale:realism_max/cave_core",
+        "warp": {
+          "type": "minecraft:cache_2d",
+          "argument": {
+            "type": "minecraft:noise",
+            "noise": "minecraft:erosion",
+            "xz_scale": 0.008,
+            "y_scale": 0
+          }
+        },
+        "strength": 0.03,
+        "period": 96
+      },
       "gallery_v2": true
     },
     "fluid_level_floodedness": {

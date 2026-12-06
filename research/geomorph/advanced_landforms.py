@@ -184,7 +184,9 @@ def alluvial_fan_surface(
     active = (along >= 0.0) & (radius <= fan_length_m) & (
         angular_distance <= half_angle_rad
     )
-    incision = np.where(active, distributary_depth_m * channels * sector, 0.0)
+    toe_fade = 1.0 - _smoothstep((radial_fraction - 0.8) / 0.2)
+    apex_fade = _smoothstep(radius / max(channel_width_m, 1e-6))
+    incision = np.where(active, distributary_depth_m * channels * sector * toe_fade * apex_fade, 0.0)
     return np.maximum(fan_envelope - incision, -distributary_depth_m)
 
 
