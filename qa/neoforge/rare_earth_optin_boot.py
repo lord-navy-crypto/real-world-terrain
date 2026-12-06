@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Opt-in Rare Earth real NeoForge boot and persisted vanilla-spawn proof."""
+"""Opt-in Rare Earth server boot plus actual saved-Anvil biome coverage proof."""
 import gzip
+import json
 import os
 import pathlib
+import re
 import signal
 import subprocess
 import threading
 import time
+from collections import Counter
 
 from rcon_worldgen_smoke import Rcon
-from realscale_headless_qa import read_nbt
+from realscale_headless_qa import iter_region_chunks, read_nbt
 
 ROOT=pathlib.Path(__file__).resolve().parents[2]/"neoforge"
 PROFILE=os.environ.get("REALSCALE_RARE_PROFILE","rare-earth")
@@ -17,6 +20,21 @@ if PROFILE != "rare-earth":
     raise SystemExit("Only the independent rare-earth profile is supported")
 world_name="rare-earth-lab"
 PRESET="realscale:tva_rare_earth_ecosystems_three_realms"
+RARE_IDS=(
+    "acidic_geothermal_mudflat",
+    "congo_peat_swamp_forest",
+    "geothermal_sulfur_basin",
+    "limestone_island_scrub",
+    "montane_mist_forest",
+    "namib_fog_desert",
+    "permafrost_fen",
+    "serpentine_barrens",
+    "socotra_dragonblood_woodland",
+    "socotra_endemic_scrub",
+    "steppe_saline_lake",
+    "sundarbans_tidal_mangrove",
+    "white_dune_lagoon",
+)
 for folder in ("run","run/server","run/gametestserver"):
     directory=ROOT/folder
     directory.mkdir(parents=True,exist_ok=True)
@@ -46,14 +64,45 @@ def drain():
             ready.set()
 t=threading.Thread(target=drain,daemon=True)
 t.start()
+located={}
+generation_seconds={}
 try:
     deadline=time.monotonic()+490
     while time.monotonic()<deadline and not ready.is_set() and p.poll() is None:
         time.sleep(1)
     if not ready.is_set():
         raise RuntimeError("Experimental Rare Earth server boot failed")
-    rcon=Rcon(timeout=90)
+    rcon=Rcon(timeout=120)
     try:
+        # Ask the actual biome source to locate each registered rare biome.
+        # Then force-load the containing chunk so the biome palette is written
+        # to Anvil; codec registration alone is not counted as habitat proof.
+        for biome_id in RARE_IDS:
+            started=time.monotonic()
+            reply=rcon.send("locate biome realscale:"+biome_id)
+            matches=re.findall(r"\[(-?\d+),\s*(-?\d+),\s*(-?\d+)\]",reply)
+            if not matches:
+                raise AssertionError("Biome source could not locate realscale:"+biome_id+"; reply="+reply)
+            x,y,z=(int(v) for v in matches[-1])
+            located[biome_id]={"x":x,"y":y,"z":z,"reply":reply}
+            force_reply=rcon.send(f"forceload add {x} {z}")
+            if "Marked" not in force_reply and "already" not in force_reply.lower():
+                raise AssertionError("Could not force-load located biome chunk for "+biome_id+": "+force_reply)
+            # A force-load ACK is only a ticket. Wait for the real chunk load.
+            deadline_chunk=time.monotonic()+150
+            while time.monotonic()<deadline_chunk:
+                probe=rcon.send(
+                    f"execute in minecraft:overworld if loaded {x} {y} {z} run seed"
+                )
+                if "Seed:" in probe:
+                    break
+                time.sleep(2)
+            else:
+                raise TimeoutError("Located biome chunk did not finish generating: "+biome_id)
+            generation_seconds[biome_id]=round(time.monotonic()-started,2)
+            print("RARE_EARTH_BIOME_CHUNK_READY",biome_id,x,y,z,
+                  generation_seconds[biome_id],flush=True)
+
         result=rcon.send("save-all flush")
         if "Saved" not in result:
             raise AssertionError("Minecraft did not acknowledge the world save: "+result)
@@ -82,6 +131,7 @@ finally:
 worlds=list((ROOT/"run").glob("**/"+world_name+"/level.dat"))
 if not worlds:
     raise AssertionError("No persisted Rare Earth world")
+world_dir=worlds[0].parent
 level_bytes=gzip.decompress(worlds[0].read_bytes())
 level_data=read_nbt(level_bytes).get("Data",{})
 spawn_x=int(level_data.get("SpawnX",0))
@@ -98,8 +148,42 @@ required=[b"realscale:rare_earth_biomes_v1", b"realscale:geo_wonders_opt_in",b"r
 for expected in required:
     if expected not in level_bytes:
         raise AssertionError("Experimental source missing from persisted world: "+expected.decode())
-regions=list(worlds[0].parent.glob("region/*.mca"))
-if not regions or not any(path.stat().st_size>=8192 for path in regions):
-    raise AssertionError("Experimental world has no persisted real Anvil chunks")
-print("PASS: opt-in world, vanilla spawn and source codecs verified",
+
+regions=sorted(world_dir.glob("region/*.mca"))
+if not regions:
+    raise AssertionError("Experimental world has no persisted Anvil region files")
+counts=Counter()
+full_chunks=0
+for region in regions:
+    for chunk in iter_region_chunks(region):
+        if chunk.get("Status")!="minecraft:full":
+            continue
+        full_chunks+=1
+        for section in chunk.get("sections",[]):
+            palette=section.get("biomes",{}).get("palette",[])
+            counts.update(set(
+                value for value in palette
+                if isinstance(value,str) and value.startswith("realscale:")
+            ))
+
+missing=sorted("realscale:"+biome for biome in RARE_IDS if counts["realscale:"+biome]==0)
+report={
+    "purpose":"actual saved Anvil biome-palette coverage for the opt-in Rare Earth preset",
+    "seed":785312,
+    "full_chunks":full_chunks,
+    "region_files":len(regions),
+    "located_biomes":located,
+    "generation_seconds_by_biome":generation_seconds,
+    "biome_palette_sections":dict(sorted(counts.items())),
+    "missing_rare_earth_biomes":missing,
+    "spawn":{"x":spawn_x,"y":spawn_y,"z":spawn_z},
+}
+report_path=ROOT/"build"/"rare-earth-anvil-report.json"
+report_path.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+print("RARE_EARTH_ANVIL_REPORT",json.dumps(report,sort_keys=True),flush=True)
+if missing:
+    raise AssertionError("Rare Earth biomes were located but absent from saved Anvil palettes: "+", ".join(missing))
+if full_chunks<len(RARE_IDS):
+    raise AssertionError("Too few FULL chunks persisted to prove all Rare Earth biomes")
+print("PASS: opt-in codecs, three-realm preset, vanilla spawn and all 13 actual saved Rare Earth biome palettes verified",
       PROFILE,worlds[0],len(regions),flush=True)
