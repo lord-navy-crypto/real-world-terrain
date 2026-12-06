@@ -182,7 +182,8 @@
       "minecraft:brown_mushroom_taiga"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "realscale:rare_earth_surface"
     ]
   ]
 }

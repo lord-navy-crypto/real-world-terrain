@@ -10,7 +10,7 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
-/** Biome-specific surface mosaic for the ten rare Earth biomes.
+/** Biome-specific surface mosaic for the thirteen rare Earth biomes.
  * Decorative and strictly chunk-local: no pools, excavation, sources or ores.
  * Only runs when a biome source has actually selected one of these biome IDs.
  */

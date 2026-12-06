@@ -35,6 +35,30 @@ RARE_IDS=(
     "sundarbans_tidal_mangrove",
     "white_dune_lagoon",
 )
+
+# Every rare biome must opt into the actual biome-specific surface feature.
+# Registration alone is insufficient: a configured/placed feature that is not
+# attached to the biome generation settings will never run during worldgen.
+worldgen_root=ROOT/"src/main/resources/data/realscale/worldgen"
+surface_feature_id="realscale:rare_earth_surface"
+for biome_id in RARE_IDS:
+    biome_path=worldgen_root/"biome"/(biome_id+".json")
+    biome_data=json.loads(biome_path.read_text(encoding="utf-8"))
+    stages=biome_data.get("features",[])
+    if len(stages)!=11 or surface_feature_id not in stages[10]:
+        raise AssertionError("Rare Earth surface feature is not attached to TOP_LAYER_MODIFICATION for "+biome_id)
+configured=json.loads((worldgen_root/"configured_feature"/"rare_earth_surface.json").read_text(encoding="utf-8"))
+placed=json.loads((worldgen_root/"placed_feature"/"rare_earth_surface.json").read_text(encoding="utf-8"))
+if configured.get("type")!=surface_feature_id or placed.get("feature")!=surface_feature_id:
+    raise AssertionError("Rare Earth configured/placed feature chain is incomplete")
+if not any(item.get("type")=="minecraft:biome" for item in placed.get("placement",[])):
+    raise AssertionError("Rare Earth surface feature must be biome-filtered")
+surface_java=(ROOT/"src/main/java/org/realscale/neoforge/RareEarthSurfaceFeature.java").read_text(encoding="utf-8")
+missing_surface_cases=[biome_id for biome_id in RARE_IDS if ('case "'+biome_id+'"') not in surface_java]
+if missing_surface_cases:
+    raise AssertionError("Rare Earth surface feature has no explicit surface palette for: "+", ".join(missing_surface_cases))
+print("RARE_EARTH_SURFACE_FEATURE_WIRING_PASS",len(RARE_IDS),flush=True)
+
 for folder in ("run","run/server","run/gametestserver"):
     directory=ROOT/folder
     directory.mkdir(parents=True,exist_ok=True)

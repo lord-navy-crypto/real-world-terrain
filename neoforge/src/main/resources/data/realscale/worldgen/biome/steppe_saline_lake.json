@@ -165,7 +165,8 @@
       "minecraft:patch_grass_savanna"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "realscale:rare_earth_surface"
     ]
   ]
 }

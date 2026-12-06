@@ -181,7 +181,8 @@
       "minecraft:patch_sugar_cane_swamp"
     ],
     [
-      "minecraft:freeze_top_layer"
+      "minecraft:freeze_top_layer",
+      "realscale:rare_earth_surface"
     ]
   ]
 }
