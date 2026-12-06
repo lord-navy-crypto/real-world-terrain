@@ -28,17 +28,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
-      - name: Boot the independent Rare Earth ecology world and verify its codecs
+      - name: Boot the independent Rare Earth ecology world and verify saved biome palettes
         env:
           REALSCALE_RARE_PROFILE: ${{ matrix.profile }}
         run: python3 qa/neoforge/rare_earth_optin_boot.py
-      - name: Preserve experimental world and logs
+      - name: Preserve experimental world, biome report and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: TVA-Rare-Earth-${{ matrix.profile }}-World-Proof
           path: |
             neoforge/build/rare-earth-optin-*-server.log
+            neoforge/build/rare-earth-anvil-report.json
             neoforge/run/**/rare-earth-lab/level.dat
             neoforge/run/**/rare-earth-lab/region/*.mca
           if-no-files-found: warn
