@@ -54,6 +54,13 @@ class SacredHorizontalMemoTest(unittest.TestCase):
         })
         for field in ("height_signal","continental_field"):
             base=read("density_function/realism_max/"+field+".json")
+            # The rare-earth branch adds one outer X/Z memo to the expensive
+            # height expression. The underlying historical flat_cache graph
+            # must remain unchanged and strictly Y-invariant.
+            if base.get("type") == "minecraft:cache_2d":
+                self.assertEqual(field,"height_signal")
+                self.assertEqual(set(base),{"type","argument"})
+                base=base["argument"]
             self.assertEqual(base["type"],"minecraft:flat_cache")
             for node in nodes(base):
                 self.assertNotIn(node.get("type"),(
