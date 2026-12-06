@@ -1,0 +1,6 @@
+# Rare Earth ecology opt-in restoration
+
+Restores thirteen historical biome IDs on the current Natural Automate v2 terrain in a separate hidden experimental preset. No public preset or existing save is modified. The old selection gate forced all low bits to zero, making several variants unreachable; variant selection now uses higher hash bits. Surface palette uses floorMod for negative coordinates. The biome selection is a geographic proxy, not a physical ecology or hydrology simulation. Actual NeoForge boot, saved biome and surface evidence, feature-order compatibility and multi-seed performance are required before promotion.
+
+## APES regression investigation
+The failed APES run 47527164725 captured a runnable worldgen thread inside Perlin noise, spline evaluation, Aquifer preliminary surface scans and cave carving. Its legacy realism_max height signal is horizontal (all referenced noise fields use y_scale=0), but flat_cache misses outside the NoiseChunk's precomputed footprint. An outer cache_2d reuses the unchanged height expression across repeated vertical samples at the same X/Z. No density coefficients, cave flags, gallery biome list or timeout limits were changed. Actual performance and saved-world parity remain to be verified.

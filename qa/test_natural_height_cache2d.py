@@ -15,6 +15,19 @@ D=ROOT/"neoforge/src/main/resources/data/realscale/worldgen/density_function"
 def load(name):
     return json.loads((D/(name+".json")).read_text(encoding="utf-8"))
 
+def flat_cached_column(name, allow_outer_cache_2d=False):
+    """Return the historical flat_cache, accepting one explicit outer X/Z memo."""
+    node=load(name)
+    if node.get("type")=="minecraft:cache_2d":
+        if not allow_outer_cache_2d:
+            raise AssertionError(name+" unexpectedly gained an outer cache_2d")
+        if set(node)!={"type","argument"}:
+            raise AssertionError(name+" cache_2d wrapper has unexpected fields")
+        node=node["argument"]
+    if not isinstance(node,dict) or node.get("type")!="minecraft:flat_cache":
+        raise AssertionError(name+" must retain its inner minecraft:flat_cache")
+    return node
+
 class NaturalCache2DTests(unittest.TestCase):
     def test_root_is_only_wrapped_without_cave_or_relief_changes(self):
         root=load("tva_natural_smoothed/height_signal")
@@ -53,9 +66,8 @@ class NaturalCache2DTests(unittest.TestCase):
             "type":"minecraft:interpolated",
             "argument":"realscale:realism_max/height_signal",
         })
-        for name in ("realism_max/height_signal",
-                     "realism_max/continental_field"):
-            self.assertEqual(load(name)["type"],"minecraft:flat_cache")
+        flat_cached_column("realism_max/height_signal",allow_outer_cache_2d=True)
+        flat_cached_column("realism_max/continental_field")
         node=load("realism_max/height_signal")
         def scan(node):
             if isinstance(node,list):
@@ -102,13 +114,16 @@ class NaturalCache2DTests(unittest.TestCase):
                     node=root
                 self.assertEqual(node["type"],kernel)
                 self.assertEqual(node["continents"],"realscale:"+continents)
-                self.assertEqual(load(continents)["type"],"minecraft:flat_cache")
+                flat_cached_column(continents)
                 self.assertEqual(node["selector"]["type"],"minecraft:noise")
                 self.assertEqual(node["selector"]["y_scale"],0)
                 original=load(profile+"/original_height_signal")
                 self.assertEqual(original["type"],"minecraft:interpolated")
                 self.assertEqual(original["argument"],"realscale:"+base_graph)
-                self.assertEqual(load(base_graph)["type"],"minecraft:flat_cache")
+                flat_cached_column(
+                    base_graph,
+                    allow_outer_cache_2d=(base_graph=="realism_max/height_signal")
+                )
 
                 # Fitted profiles already memoize at terrain_density; do not
                 # add a second cache around their source height signal.
@@ -130,8 +145,8 @@ class NaturalCache2DTests(unittest.TestCase):
             text=(ROOT/"neoforge/src/main/java/org/realscale/neoforge"/source).read_text(
                 encoding="utf-8")
             self.assertNotIn("blockY()",text,source)
-            self.assertIn("blockX()",text,source)
-            self.assertIn("blockZ()",text,source)
+            self.assertIn("blockX()",text)
+            self.assertIn("blockZ()",text)
 
     def test_other_families_do_not_change_to_2d_cache(self):
         for name in ("tva_alpine_smoothed/height_signal",

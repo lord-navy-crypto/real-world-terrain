@@ -129,6 +129,15 @@ def replace_root(value, old: str, new: str):
     return value
 
 
+def is_flat_cached_column(node):
+    """Accept the historical flat cache or a single outer X/Z memo."""
+    if not isinstance(node, dict):
+        return False
+    if node.get("type") == "minecraft:cache_2d":
+        node = node.get("argument")
+    return isinstance(node, dict) and node.get("type") == "minecraft:flat_cache" and "argument" in node
+
+
 def compile_profiles(profiles_dir: Path, resources_root: Path, out_dir: Path):
     data_root = resources_root / "data" / "realscale" / "worldgen"
     preset_template = read_json(data_root / "world_preset" / "natural_three_realms.json")
@@ -178,7 +187,7 @@ def compile_profiles(profiles_dir: Path, resources_root: Path, out_dir: Path):
         upstream_height = read_json(
             data_root / "density_function" / legacy_id / "height_signal.json"
         )
-        if upstream_height.get("type") != "minecraft:flat_cache":
+        if not is_flat_cached_column(upstream_height):
             raise ValueError(
                 f"Refusing X/Z memo for non-2D source: {legacy_id}/height_signal"
             )
