@@ -81,7 +81,7 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn("1280x360+0+0", SMOKE)
         self.assertIn("def move_camera_to_baseline", SMOKE)
         self.assertIn('["xdotool", "keydown", "a"]', SMOKE)
-        self.assertIn("pulse_seconds = 0.35", SMOKE)
+        self.assertIn("pulse_seconds = 1.25 if no_progress_count else 0.35", SMOKE)
         self.assertIn("pulse_seconds = 0.16", SMOKE)
         self.assertIn("time.sleep(1.15)", SMOKE)
         self.assertIn("Return pulse moved away from the reference viewport", SMOKE)
@@ -184,6 +184,14 @@ class IrisClipmapSmokeHarnessTest(unittest.TestCase):
         self.assertIn('"-resize", "200%"', SMOKE)
         self.assertIn("logical_width = window_width // gui_scale", SMOKE)
         self.assertIn("click_y = window_y + (button_y + 10) * gui_scale", SMOKE)
+
+    def test_pause_title_ocr_uses_binary_inverted_pixel_font_crop(self):
+        start = SMOKE.index("def ocr_minecraft_screenshot(")
+        end = SMOKE.index("\ndef _read_window_geometry(", start)
+        pause_ocr = SMOKE[start:end]
+        self.assertIn('"-threshold", "50%"', pause_ocr)
+        self.assertIn('"-negate"', pause_ocr)
+        self.assertIn('"--psm", "6"', pause_ocr)
 
     def test_pause_menu_toggle_waits_for_actual_world_render(self):
         self.assertNotIn("CLIENT_WORLD_RENDER_READY:", GEOMETRY_CLIENT)

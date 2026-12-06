@@ -24,6 +24,13 @@ def synthetic_relief(rows=64, cols=64, cell=32.0):
 
 
 class TerrainProfileCompilerTests(unittest.TestCase):
+    def test_horizontal_cache_wrapper_contract(self):
+        flat = {"type": "minecraft:flat_cache", "argument": 1}
+        self.assertTrue(COMPILER.is_flat_cached_column(flat))
+        self.assertTrue(COMPILER.is_flat_cached_column({"type": "minecraft:cache_2d", "argument": flat}))
+        for invalid in (None, {}, {"type": "minecraft:cache_2d", "argument": {"type": "minecraft:y_clamped_gradient"}}, {"type": "minecraft:cache_2d", "argument": None}):
+            self.assertFalse(COMPILER.is_flat_cached_column(invalid))
+
     def test_compiler_emits_six_hidden_references_plus_one_unified_public_mode(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -88,7 +95,7 @@ class TerrainProfileCompilerTests(unittest.TestCase):
                         (COMPILER.DEFAULT_RESOURCES / "data/realscale/worldgen/density_function"
                          / upstream_id / "height_signal.json").read_text()
                     )
-                    self.assertEqual(source_height["type"], "minecraft:flat_cache")
+                    self.assertTrue(COMPILER.is_flat_cached_column(source_height))
 
                     # Every compiled runtime coefficient must preserve the
                     # corresponding value from the fitted profile. This guards
