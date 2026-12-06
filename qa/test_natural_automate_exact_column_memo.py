@@ -89,8 +89,11 @@ class NaturalAutomateExactMemo(unittest.TestCase):
         self.assertNotIn("blockY()",morph)
         self.assertEqual(read_density("tva_natural_smoothed/height_signal")["type"],
                          "realscale:measured_horizontal_memo")
-        self.assertEqual(read_density("realism_max/height_signal")["type"],
-                         "minecraft:flat_cache")
+        original_height=read_density("realism_max/height_signal")
+        if original_height.get("type")=="minecraft:cache_2d":
+            self.assertEqual(set(original_height),{"type","argument"})
+            original_height=original_height["argument"]
+        self.assertEqual(original_height["type"],"minecraft:flat_cache")
 
     def test_height_gradient_and_cave_assembly_remain_unchanged(self):
         terrain=read_density("natural_automate/terrain_density")
