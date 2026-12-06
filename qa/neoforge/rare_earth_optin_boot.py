@@ -77,12 +77,26 @@ try:
         # Ask the actual biome source to locate each registered rare biome.
         # Then force-load the containing chunk so the biome palette is written
         # to Anvil; codec registration alone is not counted as habitat proof.
+        search_origins=((0,0),(8192,0),(-8192,0),(0,8192),(0,-8192),
+                        (8192,8192),(-8192,8192),(8192,-8192),(-8192,-8192))
         for biome_id in RARE_IDS:
             started=time.monotonic()
-            reply=rcon.send("locate biome realscale:"+biome_id)
-            matches=re.findall(r"\[(-?\d+),\s*(-?\d+),\s*(-?\d+)\]",reply)
+            reply=""
+            matches=[]
+            # Locate from above the biome source's surface-selection threshold.
+            # If a climate family is absent near spawn, expand to adjacent
+            # search centers instead of misclassifying it as unreachable.
+            for center_x,center_z in search_origins:
+                reply=rcon.send(
+                    f"execute in minecraft:overworld positioned {center_x} 128 {center_z} "
+                    f"run locate biome realscale:{biome_id}"
+                )
+                matches=re.findall(r"\[(-?\d+),\s*(-?\d+),\s*(-?\d+)\]",reply)
+                if matches:
+                    break
             if not matches:
-                raise AssertionError("Biome source could not locate realscale:"+biome_id+"; reply="+reply)
+                raise AssertionError("Biome source could not locate realscale:"+biome_id+
+                                     " from any search center; last reply="+reply)
             x,y,z=(int(v) for v in matches[-1])
             located[biome_id]={"x":x,"y":y,"z":z,"reply":reply}
             force_reply=rcon.send(f"forceload add {x} {z}")
