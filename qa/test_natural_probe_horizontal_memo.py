@@ -36,6 +36,11 @@ class NaturalProbeMemoTests(unittest.TestCase):
 
     def test_source_is_proven_y_invariant(self):
         signal=read("density_function/realism_max/height_signal.json")
+        # The expensive horizontal height graph may have one outer X/Z memo;
+        # its original flat_cache expression must remain intact underneath.
+        if signal.get("type")=="minecraft:cache_2d":
+            self.assertEqual(set(signal),{"type","argument"})
+            signal=signal["argument"]
         self.assertEqual(signal["type"],"minecraft:flat_cache")
         for node in visit(signal):
             self.assertNotIn(node.get("type"),(
