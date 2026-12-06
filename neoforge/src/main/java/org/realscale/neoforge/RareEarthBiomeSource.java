@@ -70,12 +70,21 @@ public final class RareEarthBiomeSource extends BiomeSource {
         String target=switch(id){
             case "badlands","eroded_badlands" -> (variant&1)==0
                     ?"geothermal_sulfur_basin":"acidic_geothermal_mudflat";
-            case "desert" -> (variant&3)==0?"white_dune_lagoon":
-                    (variant&1)==0?"namib_fog_desert":"limestone_island_scrub";
+            // Desert districts split 1/2 white-dune lagoon and 1/4 each
+            // fog-desert / limestone scrub. The former 1/4 lagoon share made
+            // this rare but valid habitat unnecessarily hard to discover.
+            case "desert" -> (variant&1)==0?"white_dune_lagoon":
+                    (variant&2)==0?"namib_fog_desert":"limestone_island_scrub";
             case "savanna","savanna_plateau" -> (variant&1)==0
                     ?"socotra_dragonblood_woodland":"socotra_endemic_scrub";
+            // Prefer true vanilla mangrove climate where it exists. Some
+            // Natural Automate climates do not produce mangrove_swamp at all,
+            // so sparse ordinary-swamp districts act as a wetland fallback.
+            // The hash still keeps Congo peat forest and Sundarbans spatially
+            // separate rather than painting every swamp with one identity.
             case "mangrove_swamp" -> "sundarbans_tidal_mangrove";
-            case "swamp" -> "congo_peat_swamp_forest";
+            case "swamp" -> (variant&1)==0
+                    ?"sundarbans_tidal_mangrove":"congo_peat_swamp_forest";
             case "plains","sunflower_plains" -> "steppe_saline_lake";
             case "windswept_forest","dark_forest" -> "montane_mist_forest";
             case "snowy_plains","snowy_taiga" -> "permafrost_fen";
