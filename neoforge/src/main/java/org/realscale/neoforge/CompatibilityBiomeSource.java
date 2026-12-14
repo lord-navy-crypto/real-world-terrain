@@ -30,7 +30,7 @@ import net.minecraft.world.level.biome.Climate;
  */
 public final class CompatibilityBiomeSource extends BiomeSource {
     public static final MapCodec<CompatibilityBiomeSource> CODEC =
-        RecordCodecBuilder.mapCodec(i -> i.group(
+        RecordCodecBuilder.<CompatibilityBiomeSource>mapCodec(i -> i.group(
             BiomeSource.CODEC.fieldOf("source").forGetter(CompatibilityBiomeSource::source),
             Codec.unboundedMap(Codec.STRING,Biome.LIST_CODEC).fieldOf("fallback_biomes").forGetter(CompatibilityBiomeSource::fallbackBiomes),
             // Legacy missing-field defaults preserve previously serialized sources.
