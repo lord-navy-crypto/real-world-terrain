@@ -11,7 +11,9 @@
     "ExtendedBiomeClimateMixin",
     "ExtendedServerWeatherMixin",
     "ExtendedSlimeSpawnMixin",
-    "ExtendedInitialMobBiomeMixin"
+    "ExtendedInitialMobBiomeMixin",
+    "ExtendedPreliminarySurfaceMixin",
+    "ExtendedSkyAquiferMixin"
   ],
   "injectors": {
     "defaultRequire": 1

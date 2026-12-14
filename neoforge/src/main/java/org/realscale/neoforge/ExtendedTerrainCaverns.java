@@ -20,13 +20,14 @@ public record ExtendedTerrainCaverns(DensityFunction base,
     @Override public double compute(DensityFunction.FunctionContext ctx) {
         double original=base.compute(ctx);
         int physicalY=ctx.blockY();
+        if(physicalY<ExtendedVerticalMath.MIN_Y+ExtendedVerticalMath.CAVE_BOTTOM_MARGIN || original<=0.0)
+            return original;
         double canonical=ExtendedVerticalMath.canonicalCaveY(physicalY);
         int y=(int)Math.floor(canonical);
-        if(physicalY<ExtendedVerticalMath.MIN_Y+ExtendedVerticalMath.CAVE_BOTTOM_MARGIN
-                || y<GrandOverworldCaveNetwork.MIN_Y || original<=0.0)
+        if(y<GrandOverworldCaveNetwork.MIN_Y)
             return original;
         int x=ctx.blockX(),z=ctx.blockZ();
-        double entrance=y>=110
+        double entrance=y>=110 && y<=GrandOverworldCaveNetwork.MAX_Y
                 ?GrandOverworldCaveNetwork.entranceStrength(x,y,z):0;
         if(!ExtendedVerticalMath.buried(original))
             return entrance>0?Math.min(original,-2.0*entrance):original;

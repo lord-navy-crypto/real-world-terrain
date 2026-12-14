@@ -15,6 +15,11 @@ on:
       - 'qa/neoforge/extended_terrain_world_boot.py'
       - '.github/workflows/extended-terrain-world.yml'
   workflow_dispatch:
+    inputs:
+      reference_noise:
+        description: "Disable sky hot paths for reference run"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -42,6 +47,7 @@ jobs:
       - name: Persist and audit actual Extended Terrain chunks
         env:
           REALSCALE_EXTENDED_SEED: ${{ matrix.seed }}
+          REALSCALE_EXTENDED_REFERENCE: ${{ inputs.reference_noise || false }}
         run: python3 qa/neoforge/extended_terrain_world_boot.py
       - name: Preserve real server boot and section evidence
         uses: actions/upload-artifact@v4

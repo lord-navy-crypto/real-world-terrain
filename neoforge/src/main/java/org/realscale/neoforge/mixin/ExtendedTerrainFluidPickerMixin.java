@@ -3,7 +3,7 @@ package org.realscale.neoforge.mixin;
 import java.util.function.Supplier;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.BiomeSource;
-import net.minecraft.world.level.block.Blocks;
+import org.realscale.neoforge.ExtendedFluidPicker;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -30,10 +30,8 @@ public abstract class ExtendedTerrainFluidPickerMixin {
         if (noise.minY() != ExtendedVerticalMath.MIN_Y || noise.height() != ExtendedVerticalMath.HEIGHT)
             return;
         // Keep the legacy subsurface water/lava bands relative to the new sea level.
-        Aquifer.FluidStatus lava = new Aquifer.FluidStatus(ExtendedVerticalMath.LAVA_LEVEL,
-                Blocks.LAVA.defaultBlockState());
-        Aquifer.FluidStatus ocean = new Aquifer.FluidStatus(settings.value().seaLevel(),
-                settings.value().defaultFluid());
-        globalFluidPicker = () -> (x,y,z) -> y < ExtendedVerticalMath.LAVA_LEVEL ? lava : ocean;
+        if (settings.value().seaLevel()!=ExtendedVerticalMath.SEA_LEVEL) return;
+        ExtendedFluidPicker picker = new ExtendedFluidPicker(settings.value().defaultFluid());
+        globalFluidPicker = () -> picker;
     }
 }

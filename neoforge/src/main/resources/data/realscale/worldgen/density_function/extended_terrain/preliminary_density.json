@@ -1,5 +1,4 @@
 {
-  "argument1": "realscale:extended_terrain/terrain_density",
-  "argument2": 0.390625,
-  "type": "minecraft:add"
+  "type": "realscale:extended_preliminary_density",
+  "height_signal": "realscale:natural_automate/height_signal"
 }

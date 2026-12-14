@@ -96,6 +96,17 @@ class ExtendedTerrainTest(unittest.TestCase):
         self.assertIn("dimensionTypeRegistration().unwrapKey()",api)
         self.assertIn("ExtendedVerticalMath.legacyY(physicalPos.getY())",api)
         self.assertIn("require=3,expect=3",(JAVA/"mixin/ExtendedSlimeSpawnMixin.java").read_text())
+    def test_sky_hotpath(self):
+        d=read(WORLD/"density_function/extended_terrain/preliminary_density.json")
+        self.assertEqual(d,{"type":"realscale:extended_preliminary_density","height_signal":"realscale:natural_automate/height_signal"})
+        mix=read(RES/"realscale.extended_terrain.mixins.json")
+        self.assertIn("ExtendedPreliminarySurfaceMixin",mix["mixins"])
+        self.assertIn("ExtendedSkyAquiferMixin",mix["mixins"])
+        self.assertIn("globalFluidPicker instanceof ExtendedFluidPicker",(JAVA/"mixin/ExtendedSkyAquiferMixin.java").read_text())
+        self.assertIn("initialDensityNoJaggedness instanceof ExtendedPreliminaryDensity",(JAVA/"mixin/ExtendedPreliminarySurfaceMixin.java").read_text())
+        with tempfile.TemporaryDirectory() as dest:
+            subprocess.run(["javac","-d",dest,str(JAVA/"ExtendedVerticalMath.java"),str(JAVA/"ExtendedSkyMath.java"),str(TEST/"ExtendedSkyMathSmoke.java")],check=True)
+            subprocess.run(["java","-cp",dest,"org.realscale.neoforge.ExtendedSkyMathSmoke"],check=True)
     def test_coordinate_math(self):
         with tempfile.TemporaryDirectory() as dest:
             subprocess.run(["javac","-d",dest,str(JAVA/"ExtendedVerticalMath.java"),str(TEST/"ExtendedVerticalMathSmoke.java")],check=True)

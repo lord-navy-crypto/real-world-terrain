@@ -2,6 +2,7 @@
 """Boot the actual Extended Terrain profile and audit persisted sea-relative sections."""
 from __future__ import annotations
 import gzip
+import hashlib
 import json
 import os
 import pathlib
@@ -15,7 +16,8 @@ from realscale_headless_qa import iter_region_chunks
 
 ROOT=pathlib.Path(__file__).resolve().parents[2]/"neoforge"
 SEED=int(os.environ.get("REALSCALE_EXTENDED_SEED","42"))
-WORLD="extended-terrain-"+str(SEED)
+REFERENCE=os.environ.get("REALSCALE_EXTENDED_REFERENCE","false").lower() in ("1","true","yes")
+WORLD="extended-terrain-"+str(SEED)+("-reference" if REFERENCE else "-optimized")
 PRESET="realscale:extended_terrain"
 TARGET_X,TARGET_Z=384,384
 SEA_LEVEL=-1905
@@ -43,6 +45,9 @@ for folder in ("run","run/server","run/gametestserver"):
 
 env=os.environ.copy()
 env["JAVA_TOOL_OPTIONS"]=(env.get("JAVA_TOOL_OPTIONS","")+" -Drealscale.density.profile=true").strip()
+if REFERENCE: env["JAVA_TOOL_OPTIONS"] += " -Drealscale.extended.referenceNoise=true"
+started_at=time.monotonic()
+timings={}
 p=subprocess.Popen(["gradle","--no-daemon","runServer","--stacktrace"],
                    cwd=ROOT,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
                    stderr=subprocess.STDOUT,text=True,bufsize=1,
@@ -63,6 +68,7 @@ try:
         time.sleep(1)
     if not ready.is_set():
         raise RuntimeError("Extended Terrain NeoForge did not finish startup")
+    timings["startup_seconds"]=round(time.monotonic()-started_at,3)
     rcon=None
     for attempt in range(20):
         try:
@@ -73,10 +79,14 @@ try:
     if rcon is None:
         raise RuntimeError("Extended Terrain local server RCON unavailable")
     try:
+        chunk_start=time.monotonic()
         reply=rcon.send(f"forceload add {TARGET_X} {TARGET_Z}")
         print("EXTENDED_FORCELOAD_ACK",repr(reply),flush=True)
         await_full_chunk(rcon,TARGET_X,TARGET_Z,timeout_seconds=320)
+        timings["target_full_seconds"]=round(time.monotonic()-chunk_start,3)
+        save_start=time.monotonic()
         saved=rcon.send("save-all flush")
+        timings["save_flush_seconds"]=round(time.monotonic()-save_start,3)
         print("EXTENDED_SAVE_ACK",repr(saved),flush=True)
         if "Saved" not in saved and "saved" not in saved:
             raise RuntimeError("Minecraft did not acknowledge saved chunks")
@@ -123,6 +133,9 @@ mining_ore=0
 above_sea_rock=0
 sky_biome=0
 section_min,section_max=999,-999
+nonair_sections=0
+all_air_sections=0
+target_encoding_sha256=None
 regions=list((saved_world/"region").glob("r.*.*.mca"))
 for region in regions:
     for chunk in iter_region_chunks(region):
@@ -134,6 +147,8 @@ for region in regions:
             if not isinstance(y,int): continue
             names={item.get("Name") for item in section.get("block_states",{}).get("palette",[]) if isinstance(item,dict)}
             if names:
+                if names <= {"minecraft:air","minecraft:cave_air","minecraft:void_air"}:all_air_sections+=1
+                else:nonair_sections+=1
                 section_min=min(section_min,y);section_max=max(section_max,y)
                 if y==-127 and "minecraft:bedrock" in names: bottom_bedrock+=1
                 if y*16+15 < SEA_LEVEL and ("minecraft:air" in names or "minecraft:cave_air" in names) and names.intersection({"minecraft:stone","minecraft:deepslate"}): buried_air+=1
@@ -142,6 +157,11 @@ for region in regions:
             if "realscale:sky_blossom_isles" in section.get("biomes",{}).get("palette",[]): sky_biome+=1
         if (chunk.get("xPos"),chunk.get("zPos"))==target_chunk:
             found=True
+            # Raw saved encoding parity check; palette order changes may cause
+            # mismatch even when semantic block identities agree.
+            enc={"sections":[{k:sec.get(k) for k in ("Y","block_states","biomes")} for sec in chunk.get("sections",[])],
+                 "heightmaps":chunk.get("Heightmaps",{})}
+            target_encoding_sha256=hashlib.sha256(json.dumps(enc,sort_keys=True,separators=(",",":")).encode()).hexdigest()
 if not found:
     raise RuntimeError("RCON target never became a persisted FULL Anvil chunk: "+repr(target_chunk))
 report={
@@ -149,6 +169,14 @@ report={
     "preset":PRESET,
     "noise_settings":"realscale:extended_terrain",
     "seed":SEED,
+    "reference_noise":REFERENCE,
+    "timings":timings,
+    "height_sections_per_column":254,
+    "nonair_palette_sections":nonair_sections,
+    "all_air_palette_sections":all_air_sections,
+    "region_bytes":sum(p.stat().st_size for p in regions),
+    "target_raw_blocks_biomes_heightmap_sha256":target_encoding_sha256,
+    "timing_note":"Startup includes Gradle; target wait includes RCON and neighboring chunk work. Not FPS or isolated noise CPU.",
     "min_persisted_block_section":section_min,
     "max_persisted_block_section":section_max,
     "bottom_bedrock_sections":bottom_bedrock,
