@@ -7,6 +7,8 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import org.realscale.neoforge.ExtendedFluidPicker;
 import org.realscale.neoforge.ExtendedSkyMath;
+import org.realscale.neoforge.ExtendedSkyCellAquifer;
+import org.realscale.neoforge.ExtendedSkyCellMath;
 import org.realscale.neoforge.ExtendedVerticalMath;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** 1.21.1 exact open-sky fluid shortcut. Never skip positive final density,
  * near-ground pressure checks, cave aquifers, structures, or foreign fluid pickers. */
 @Mixin(Aquifer.NoiseBasedAquifer.class)
-public abstract class ExtendedSkyAquiferMixin {
+public abstract class ExtendedSkyAquiferMixin implements ExtendedSkyCellAquifer {
     @Unique private static final boolean REALSCALE$REFERENCE=Boolean.getBoolean("realscale.extended.referenceNoise");
     @Shadow @Final private NoiseChunk noiseChunk;
     @Shadow @Final private Aquifer.FluidPicker globalFluidPicker;
@@ -43,6 +45,19 @@ public abstract class ExtendedSkyAquiferMixin {
         shouldScheduleFluidUpdate=false;
         cir.setReturnValue(Blocks.AIR.defaultBlockState());
     }
+    @Override public boolean realscale$allAirFluidCell(int minX,int minY,int minZ,int width,int height) {
+        if(REALSCALE$REFERENCE || !(globalFluidPicker instanceof ExtendedFluidPicker)
+                || width<=0 || width>16 || height<=0 || height>16
+                || ExtendedSkyMath.minCenterY(minY)<=ExtendedVerticalMath.SEA_LEVEL
+                || ExtendedSkyMath.maxCenterY(minY+height-1)>2047) return false;
+        int gx0=ExtendedSkyMath.aquiferGridXZ(minX),gx1=ExtendedSkyMath.aquiferGridXZ(minX+width-1);
+        int gz0=ExtendedSkyMath.aquiferGridXZ(minZ),gz1=ExtendedSkyMath.aquiferGridXZ(minZ+width-1);
+        for(int gx=gx0;gx<=gx1;gx++)for(int gz=gz0;gz<=gz1;gz++)
+            if(!ExtendedSkyCellMath.fluidBandSafe(minY,minY+height-1,
+                    realscale$maxCenterSurface(gx,gz))) return false;
+        return true;
+    }
+    @Override public void realscale$clearFluidUpdate() { shouldScheduleFluidUpdate=false; }
     @Unique private int realscale$maxCenterSurface(int gx,int gz) {
         if(realscale$skyKeys==null) {
             realscale$skyKeys=new long[4];realscale$skyMax=new int[4];realscale$skyUsed=new boolean[4];

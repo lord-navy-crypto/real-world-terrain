@@ -84,3 +84,7 @@ config="realscale.extended_terrain.mixins.json"
 # Opt-in native tall-world GPU buffer allocation experiment (vanilla renderer only).
 [[mixins]]
 config="realscale.native_sections.mixins.json"
+
+# Opt-in selective native material evaluation in proven empty Extended cells.
+[[mixins]]
+config="realscale.extended.skycells.mixins.json"

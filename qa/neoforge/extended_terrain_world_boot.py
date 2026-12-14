@@ -17,7 +17,8 @@ from realscale_headless_qa import iter_region_chunks
 ROOT=pathlib.Path(__file__).resolve().parents[2]/"neoforge"
 SEED=int(os.environ.get("REALSCALE_EXTENDED_SEED","42"))
 REFERENCE=os.environ.get("REALSCALE_EXTENDED_REFERENCE","false").lower() in ("1","true","yes")
-WORLD="extended-terrain-"+str(SEED)+("-reference" if REFERENCE else "-optimized")
+SKY_CELL=os.environ.get("REALSCALE_EXTENDED_SKY_CELL","false").lower() in ("1","true","yes") and not REFERENCE
+WORLD="extended-terrain-"+str(SEED)+("-reference" if REFERENCE else "-sky-cell" if SKY_CELL else "-optimized")
 PRESET="realscale:extended_terrain"
 TARGET_X,TARGET_Z=384,384
 SEA_LEVEL=-1905
@@ -46,6 +47,7 @@ for folder in ("run","run/server","run/gametestserver"):
 env=os.environ.copy()
 env["JAVA_TOOL_OPTIONS"]=(env.get("JAVA_TOOL_OPTIONS","")+" -Drealscale.density.profile=true").strip()
 if REFERENCE: env["JAVA_TOOL_OPTIONS"] += " -Drealscale.extended.referenceNoise=true"
+if SKY_CELL: env["JAVA_TOOL_OPTIONS"] += " -Drealscale.extended.skyCellFastPath=true"
 started_at=time.monotonic()
 timings={}
 p=subprocess.Popen(["gradle","--no-daemon","runServer","--stacktrace"],
@@ -170,6 +172,8 @@ report={
     "noise_settings":"realscale:extended_terrain",
     "seed":SEED,
     "reference_noise":REFERENCE,
+    "sky_cell_fastpath":SKY_CELL,
+    "sky_cell_classified":any("REALSCALE_EXTENDED_SKY_CELL_CLASSIFIED" in line for line in log),
     "timings":timings,
     "height_sections_per_column":254,
     "nonair_palette_sections":nonair_sections,
@@ -194,6 +198,8 @@ report={
 output=ROOT/"build/extended-terrain-anvil-report.json"
 output.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
 print("REALSCALE_EXTENDED_TERRAIN_ANVIL_REPORT",json.dumps(report,sort_keys=True),flush=True)
+if SKY_CELL:
+    assert report["sky_cell_classified"],"Opt-in native sky cell proof did not execute"
 assert section_min==-127 and bottom_bedrock>0,"No real bedrock at Y=-2032"
 assert section_max<=126,"Block section exceeds supported upper bound"
 assert mining_ore>0,"No actual sea-relative mineral palette recorded"

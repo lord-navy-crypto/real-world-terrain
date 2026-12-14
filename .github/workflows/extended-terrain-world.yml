@@ -12,6 +12,8 @@ on:
       - 'qa/neoforge/audit_paired_relief.py'
       - 'neoforge/src/main/resources/data/realscale/**/extended*'
       - 'neoforge/src/main/resources/realscale.extended_terrain.mixins.json'
+      - 'neoforge/src/main/resources/realscale.extended.skycells.mixins.json'
+      - 'neoforge/src/test/java/org/realscale/neoforge/ExtendedSkyCellMathSmoke.java'
       - 'qa/neoforge/extended_terrain_world_boot.py'
       - '.github/workflows/extended-terrain-world.yml'
   workflow_dispatch:
@@ -30,7 +32,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        seed: [42, 2]
+        include:
+          - seed: 42
+            mode: baseline
+          - seed: 2
+            mode: baseline
+          - seed: 42
+            mode: sky-cell
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -48,14 +56,38 @@ jobs:
         env:
           REALSCALE_EXTENDED_SEED: ${{ matrix.seed }}
           REALSCALE_EXTENDED_REFERENCE: ${{ inputs.reference_noise || false }}
+          REALSCALE_EXTENDED_SKY_CELL: ${{ matrix.mode == 'sky-cell' }}
         run: python3 qa/neoforge/extended_terrain_world_boot.py
       - name: Preserve real server boot and section evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Extended-Terrain-Anvil-${{ matrix.seed }}
+          name: Extended-Terrain-Anvil-${{ matrix.seed }}-${{ matrix.mode }}
           path: |
             neoforge/build/extended-terrain-server.log
             neoforge/build/extended-terrain-anvil-report.json
             neoforge/run/**/extended-terrain-*/level.dat
           if-no-files-found: warn
+  compare-sky-cell:
+    if: ${{ !cancelled() && !inputs.reference_noise }}
+    needs: extended-anvil
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Extended-Terrain-Anvil-42-*
+          path: proof
+      - name: Require persisted parity and exercised optimization
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          def report(mode):
+              return json.loads(next(Path("proof/Extended-Terrain-Anvil-42-"+mode).rglob("extended-terrain-anvil-report.json")).read_text())
+          a,b=report("baseline"),report("sky-cell")
+          assert a["seed"]==b["seed"] and a["target_full_chunk"]==b["target_full_chunk"]
+          assert not a["sky_cell_fastpath"] and b["sky_cell_fastpath"] and b["sky_cell_classified"]
+          key="target_raw_blocks_biomes_heightmap_sha256"
+          assert a[key] and a[key]==b[key], "Saved raw block/biome/heightmap mismatch; investigate, do not release"
+          print("SKY_CELL_SAVED_PARITY_OK",a[key],a["timings"],b["timings"])
+          PY

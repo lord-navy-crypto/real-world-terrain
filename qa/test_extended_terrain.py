@@ -107,6 +107,15 @@ class ExtendedTerrainTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as dest:
             subprocess.run(["javac","-d",dest,str(JAVA/"ExtendedVerticalMath.java"),str(JAVA/"ExtendedSkyMath.java"),str(TEST/"ExtendedSkyMathSmoke.java")],check=True)
             subprocess.run(["java","-cp",dest,"org.realscale.neoforge.ExtendedSkyMathSmoke"],check=True)
+    def test_cell_air_material_proof(self):
+        mix=read(RES/"realscale.extended.skycells.mixins.json")
+        self.assertIn("ExtendedSkyCellMixin",mix["mixins"])
+        self.assertIn("ExtendedCellDensityAccessor",mix["mixins"])
+        with tempfile.TemporaryDirectory() as dest:
+            subprocess.run(["javac","-d",dest,str(JAVA/"ExtendedVerticalMath.java"),
+                            str(JAVA/"ExtendedSkyMath.java"),str(JAVA/"ExtendedSkyCellMath.java"),
+                            str(TEST/"ExtendedSkyCellMathSmoke.java")],check=True)
+            subprocess.run(["java","-cp",dest,"org.realscale.neoforge.ExtendedSkyCellMathSmoke"],check=True)
     def test_coordinate_math(self):
         with tempfile.TemporaryDirectory() as dest:
             subprocess.run(["javac","-d",dest,str(JAVA/"ExtendedVerticalMath.java"),str(TEST/"ExtendedVerticalMathSmoke.java")],check=True)
