@@ -100,7 +100,7 @@ def main() -> int:
             if environment.get("region_selector", {}).get("noise") != "minecraft:offset":
                 fail("Natural Automate regional selector must reference a registered vanilla noise")
             expected_chain = [
-                "realscale:sky_ocean",
+                "realscale:compatibility",
                 "realscale:geo_wonders_opt_in",
                 "minecraft:multi_noise",
             ]

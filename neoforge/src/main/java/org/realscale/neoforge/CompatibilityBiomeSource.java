@@ -77,7 +77,8 @@ public final class CompatibilityBiomeSource extends BiomeSource {
             var id=key.location();
             return !id.getNamespace().equals("minecraft")
                 && !(id.getNamespace().equals("realscale") && id.getPath().equals("sky_blossom_isles"))
-                && biome.is(BiomeTags.IS_OVERWORLD);
+                && biome.is(BiomeTags.IS_OVERWORLD)
+                && !biome.is(BiomeTags.IS_NETHER) && !biome.is(BiomeTags.IS_END);
         }).orElse(false);
     }
     private static boolean caveAnchor(String id) {

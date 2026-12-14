@@ -17,6 +17,16 @@ public final class BiomeCompatibilityMathSmoke {
         test(BiomeCompatibilityMath.patch(-21,7,128,456)!=p,"different world seed");
         test(BiomeCompatibilityMath.cavePatch(p,-450,-1905)==BiomeCompatibilityMath.cavePatch(p,42,63),"sea-relative cave patch");
         test(BiomeCompatibilityMath.cavePatch(p,42,63)!=BiomeCompatibilityMath.cavePatch(p,106,63),"cave vertical strata");
-        System.out.println("BiomeCompatibilityMath weighting, fallback and regional checks passed");
+        int external=0,own=0,total=0;
+        for(int x=-50;x<50;x++)for(int z=-50;z<50;z++){
+            long hash=BiomeCompatibilityMath.patch(x*128+64,z*128+64,128,123);
+            var tier=BiomeCompatibilityMath.tier(BiomeCompatibilityMath.index(hash,100),65,5,true,true);
+            if(tier==BiomeCompatibilityMath.Tier.EXTERNAL)external++;
+            if(tier==BiomeCompatibilityMath.Tier.REALSCALE)own++;
+            total++;
+        }
+        test(external>total*0.60&&external<total*0.70,"weighted region distribution");
+        test(own>total*0.03&&own<total*0.07,"own remains rare");
+        System.out.println("BiomeCompatibilityMath weighting, fallback and regional checks passed: external="+external+", own="+own+", patches="+total);
     }
 }
