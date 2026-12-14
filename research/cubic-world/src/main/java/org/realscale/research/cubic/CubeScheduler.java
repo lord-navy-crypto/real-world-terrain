@@ -39,8 +39,7 @@ public final class CubeScheduler {
     }
     public record Efficiency(long graphsBuilt,long graphsReused,long readyChecks,
                              long cacheHits,long cacheEvictions,int cacheEntries,long cacheBytes,
-                             long cachedPlanTasks) {}
-    private record Plan(CubeTicket ticket,Map<CubeTask,Need> tasks) {}
+                             long cachedPlanTasks,long graphsSlid,long rootsAdded,long rootsRemoved,long expandedVertices) {}
     private record Need(int rank,long distance,long birth,List<CubeTask> deps) {}
     private record Candidate(CubeTask task,Need need) {}
 
@@ -55,12 +54,13 @@ public final class CubeScheduler {
 
     private final Limits limits;
     private final CacheLimits cacheLimits;
-    private Map<String,Plan> plans=Map.of();
+    private Map<String,CubePlan> plans=Map.of();
     private Map<CubeTask,List<CubeTask>> dependents=Map.of();
     private final TreeSet<Candidate> priorityQueue=new TreeSet<>(PRIORITY);
     private final TreeSet<Candidate> oldestQueue=new TreeSet<>(OLDEST);
     private final LinkedHashMap<CubeTask,CubeData> cache=new LinkedHashMap<>(16,0.75f,true);
     private long cacheBytes,cacheHits,cacheEvictions,graphsBuilt,graphsReused,readyChecks,cachedPlanTasks;
+    private long graphsSlid,rootsAdded,rootsRemoved,expandedVertices;
     private final Map<String,CubeBounds> bounds;
     private Map<String,CubeTicket> tickets=new LinkedHashMap<>();
     private Map<CubeTask,Need> desired=new HashMap<>();
@@ -97,13 +97,15 @@ public final class CubeScheduler {
     private void reconcile(Map<String,CubeTicket> next) {
         if(next.size()>limits.maxTickets)throw new IllegalStateException("ticket budget exceeded");
         var required=new HashMap<CubeTask,Need>();
-        var nextPlans=new LinkedHashMap<String,Plan>();
-        long birth=Math.incrementExact(epoch),built=0,reused=0,planTasks=0;
+        var nextPlans=new LinkedHashMap<String,CubePlan>();
+        long birth=Math.incrementExact(epoch),built=0,reused=0,planTasks=0,slid=0,added=0,removed=0,expanded=0;
         for(CubeTicket ticket:next.values()) {
-            Plan plan=plans.get(ticket.owner());
+            CubePlan plan=plans.get(ticket.owner());
             if(plan==null||!plan.ticket.equals(ticket)) {
-                plan=buildPlan(ticket);
-                built++;
+                var work=CubePlan.update(plan,ticket,bounds.get(ticket.center().dimension()),limits.maxTasks);
+                plan=work.plan();built++;
+                if(work.sliding())slid++;
+                added+=work.rootsAdded();removed+=work.rootsRemoved();expanded+=work.expanded();
             } else reused++;
             // Bound the extra plan memory, even with many overlapping tickets.
             if(planTasks+plan.tasks.size()<=4L*limits.maxTasks) {
@@ -112,9 +114,11 @@ public final class CubeScheduler {
             }
             for(var entry:plan.tasks.entrySet()) {
                 CubeTask task=entry.getKey();
-                Need n=entry.getValue(),existing=required.get(task),prior=desired.get(task);
-                if(existing==null||n.rank<existing.rank||n.rank==existing.rank&&n.distance<existing.distance) {
-                    required.put(task,new Need(n.rank,n.distance,prior==null?birth:prior.birth,n.deps));
+                Need existing=required.get(task),prior=desired.get(task);
+                int rank=ticket.priority().ordinal();
+                long distance=task.cube().distance(ticket.center(),limits.yWeight);
+                if(existing==null||rank<existing.rank||rank==existing.rank&&distance<existing.distance) {
+                    required.put(task,new Need(rank,distance,prior==null?birth:prior.birth,entry.getValue().dependencies()));
                     if(required.size()>limits.maxTasks)throw new IllegalStateException("dependency budget exceeded");
                 }
             }
@@ -125,6 +129,7 @@ public final class CubeScheduler {
         // Commit only after the complete candidate union satisfies the bound.
         epoch=birth;tickets=next;desired=required;plans=nextPlans;
         graphsBuilt+=built;graphsReused+=reused;cachedPlanTasks=planTasks;
+        graphsSlid+=slid;rootsAdded+=added;rootsRemoved+=removed;expandedVertices+=expanded;
         var iter=completed.entrySet().iterator();
         while(iter.hasNext()) {
             var entry=iter.next();
@@ -135,30 +140,6 @@ public final class CubeScheduler {
         }
         failed.keySet().retainAll(desired.keySet());
         rebuildQueues();
-    }
-    private Plan buildPlan(CubeTicket ticket) {
-        CubeBounds world=bounds.get(ticket.center().dimension());
-        if(world==null||!world.contains(ticket.center()))
-            throw new IllegalArgumentException("ticket center not in registered bounds");
-        if(ticket.upperBound()>limits.maxTasks)throw new IllegalStateException("ticket window budget exceeded");
-        var tasks=new HashMap<CubeTask,Need>();
-        long minX=Math.max(CubeKey.MIN_CUBE,(long)ticket.center().x()-ticket.horizontal());
-        long maxX=Math.min(CubeKey.MAX_CUBE,(long)ticket.center().x()+ticket.horizontal());
-        long minZ=Math.max(CubeKey.MIN_CUBE,(long)ticket.center().z()-ticket.horizontal());
-        long maxZ=Math.min(CubeKey.MAX_CUBE,(long)ticket.center().z()+ticket.horizontal());
-        long minY=Math.max(world.minCubeY(),(long)ticket.center().y()-ticket.vertical());
-        long maxY=Math.min(world.maxCubeY(),(long)ticket.center().y()+ticket.vertical());
-        for(long x=minX;x<=maxX;x++)for(long y=minY;y<=maxY;y++)for(long z=minZ;z<=maxZ;z++)
-            addNeed(new CubeTask(new CubeKey(world.dimension(),(int)x,(int)y,(int)z),ticket.goal()),ticket,world,tasks);
-        return new Plan(ticket,tasks);
-    }
-    private void addNeed(CubeTask task,CubeTicket ticket,CubeBounds world,Map<CubeTask,Need> tasks) {
-        if(tasks.containsKey(task))return;
-        Need prior=desired.get(task);
-        List<CubeTask> deps=prior==null?task.dependencies(world):prior.deps;
-        tasks.put(task,new Need(ticket.priority().ordinal(),task.cube().distance(ticket.center(),limits.yWeight),0,deps));
-        if(tasks.size()>limits.maxTasks)throw new IllegalStateException("dependency budget exceeded");
-        for(var dep:deps)addNeed(dep,ticket,world,tasks);
     }
     private void rebuildQueues() {
         priorityQueue.clear();oldestQueue.clear();
@@ -200,7 +181,7 @@ public final class CubeScheduler {
     }
     public synchronized Efficiency efficiency() {
         return new Efficiency(graphsBuilt,graphsReused,readyChecks,cacheHits,cacheEvictions,
-                cache.size(),cacheBytes,cachedPlanTasks);
+                cache.size(),cacheBytes,cachedPlanTasks,graphsSlid,rootsAdded,rootsRemoved,expandedVertices);
     }
     private boolean eligible(CubeTask task,Need need) {
         return !completed.containsKey(task)&&!running.containsKey(task)&&!failed.containsKey(task)

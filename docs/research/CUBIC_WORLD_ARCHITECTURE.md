@@ -1,6 +1,6 @@
 # RealScale Cubic World Architecture — research-only branch
 
-Status: Phase 2 isolated offline prototype, not a playable preset or a release candidate.
+Status: Phase 3 isolated offline prototype, not a playable preset or a release candidate.
 Target baseline: Minecraft 1.21.1 / NeoForge 21.1.249 / Java 21.
 Source baseline: 905481f1d2a4416b8cfd3b012fea47bb8159fb99 (the Extended Terrain personal-test candidate).
 Branch: research/cubic-chunks-architecture.
@@ -124,3 +124,13 @@ deterministic stage outputs under one immutable generator identity. It is
 not a cache of edited Minecraft saves and not enabled in production.
 The research README records exact visitation counts, digest parity, cache
 budget stress and remaining limitations.
+
+### Phase 3 research update
+
+Per-owner DAGs now update overlapping XYZ windows by slab difference and
+reference counts. The union still rebuilds conservatively on interest changes.
+A separate JDK test compiles unmodified RealScale production math classes to
+connect morphology, extended height, and giant cave kernels to the same
+research scheduler. It is a density-only bridge with synthetic upstream
+fields, zero warp and no small caves. Native Minecraft parity is not implied.
+See the research README and CUBIC_SHADOW_TEST_GATE.md for the test boundary.

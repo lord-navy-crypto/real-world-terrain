@@ -1,16 +1,19 @@
-# RealScale Cubic World — Phase 2 offline engineering prototype
+# RealScale Cubic World — Phase 3 offline engineering prototype
 
 This is a separate Java 21 research source tree, NOT a Minecraft mod or
 a playable preset. It is not referenced by the NeoForge build and does not
 touch the public presets, Minecraft saves, networking, lighting, renderers,
-or existing terrain generators. The synthetic terrain is entirely original
-test data; do not use its geology as RealScale output.
+or existing terrain generators. The ordinary core uses synthetic terrain.
+The separate Phase 3 bridge compiles selected, unmodified RealScale production
+math classes with synthetic input fields; its output is density signs only,
+not the native Minecraft block/biome/feature output.
 
 ## Run
 
 ```sh
 bash research/cubic-world/check.sh
 bash research/cubic-world/check.sh --bench
+bash research/cubic-world/check-production-density.sh
 FASTUTIL_JAR=/path/to/fastutil-8.5.12.jar bash research/cubic-world/check-fastutil.sh
 ```
 
@@ -64,9 +67,15 @@ The scheduler and its cache must be scoped to one immutable world/gen identity
 persisted final data, live registries or nondeterministic outputs may enter
 this retention path. Cache is default-off and in-memory only.
 
-Identical tickets now short-circuit. Unchanged owners reuse their dependency
-plans, retaining at most four times maxTasks total plan entries; a changed
-owner still rebuilds its plan. The union and reverse dependencies are rebuilt
+Identical tickets short-circuit. Unchanged owners reuse their dependency
+plans, retaining at most four times maxTasks total plan entries. A changed
+owner with overlapping windows and the same dimension/stage updates its plan
+using at most six disjoint entering/leaving rectangular slabs each. Reference
+counts track live roots and incoming DAG edges; zero references remove the
+vertex and release its dependency edges. Priority-only changes touch no roots.
+Stage/dimension/disjoint changes rebuild the owner plan. The candidate maps
+are copied before modification so rejected admissions preserve the previous
+state. The union, priorities and reverse dependencies are still rebuilt
 transactionally at interest changes. The ready queues are indexed by priority
 and age; completion checks only direct successors, not all desired entries.
 Queue insertion/removal is logarithmic in eligible tasks; a ticket reconcile
@@ -149,17 +158,54 @@ The complete original JDK test suite still passes. New checks:
   synthetic tasks after other tests warmed the JVM. This is not a reliable
   parallel speedup or cross-phase timing comparison.
 
+## Phase 3 local validation
+
+- Sliding movement: 180 independent full-DAG membership and reference-count
+  comparisons (random movement, goal changes, resizes, clipped vertical and
+  signed horizontal edges), plus failed-capacity rollback. Over 39 one-cube
+  horizontal steps with 7x5x7 target windows, only 1,365 entering and 1,365
+  leaving roots; 8,424 newly expanded vertices versus 69,030 for full
+  reconstruction (87.8% fewer expansions, not wall-time speedup). Copying the
+  owner map and rebuilding the union remain linear costs.
+- Production bridge: compiles actual repository GeoMath, TerrainArchetypeMath,
+  MountainReliefMath, ExtendedSkyMath, ExtendedVerticalMath, both Grand cave
+  geometry kernels, domain composition, diagnostics and profile helpers. Uses
+  current Natural Automate morphology coefficients, synthetic deterministic
+  upstream climate/noise signals, and the production Extended Terrain density
+  gradient. Only giant-cave and entrance geometry are connected; warp is zero,
+  small caves omitted, and density signs are not actual block states.
+- 24,000 exact-double masked-vs-direct cave density comparisons, 600 carved
+  samples (593 above the production sea level). 30 cube SHA-256 comparisons
+  at seam/negative/bottom/sky sites. No native NoiseChunk parity claim.
+- One 254-cube vertical column: 107 solid, 3 mixed, 144 void; all 144 void cubes
+  proven by monotonic base bound without enumerating their voxels. 450,560
+  visited versus 1,040,384 positions; 253 horizontal morphology cache hits
+  after one 16x16 column sample. Cache is per-worker, capped at 128 columns,
+  configurable down to zero; each altitude array contains 256 doubles.
+- Nine requested READY cubes produce the same digests with 1 and 4 workers;
+  retention restores the stage outputs without new jobs. Nine vertical
+  flight/teleport windows spanning sky and deep terrain: 81 READY digest
+  comparisons, at most five vertical layers and 154 stage tasks per active
+  window, 308 retained stage hits. Halo is the offline DAG only, not native
+  feature/light requirements.
+
+## First in-game test gate (not yet implemented)
+
+See the [shadow-test plan](../../docs/research/CUBIC_SHADOW_TEST_GATE.md).
+The next safe runtime experiment is instrumentation of a disposable test
+world, comparing game-resolved density and block samples without replacing
+native chunks, writing experimental saves, or enabling a playable preset.
+
 ## Next engineering gates
 
-1. Remaining scheduler work: incremental moving-window edge diff, efficient
-   priority updates without rebuilding the union, cache admission based on
-   revisit likelihood, byte accounting for live inputs and realistic profiling.
-   Current ordered queues and retention are research-only.
+1. Remaining scheduler work: incremental union/priority updates, cache
+   admission based on revisit likelihood, byte accounting for live inputs
+   and realistic profiling. Current queues and retention are research-only.
 2. Map actual 1.21.1 NoiseChunk/NoiseRouter, biome/heightmap and structure
    state to immutable cube snapshots, inventory interpolation and Beardifier
-   dependencies. Implement an OFFLINE RealScale density adapter; compare
-   full-column native block/biome/heightmap digests, including neighboring
-   negative-Y chunks, cave exits, water and structures.
+   dependencies. Compare seeded native raw density, interpolated density,
+   full-column block/biome/heightmap digests, negative-Y chunks, cave exits,
+   water and structures.
 3. Design owned feature writes and fluid/light border convergence. Measure
    halo radius required by each vanilla or modded feature; reject unsupported
    work, do not substitute fake air. Retain full-column fallback where required.

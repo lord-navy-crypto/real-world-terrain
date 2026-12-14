@@ -26,6 +26,8 @@ jobs:
           distribution: temurin
       - name: Pure Java core proof and illustrative fixture timing
         run: bash research/cubic-world/check.sh --bench
+      - name: RealScale production math density bridge (no game runtime)
+        run: bash research/cubic-world/check-production-density.sh
       - name: Verify optional primitive index against pinned fastutil
         run: |
           mkdir -p "${RUNNER_TEMP}/cubic-deps"

@@ -170,6 +170,50 @@ public final class CubeResearchChecks {
         check(!a.equals(generateOrder(43,false,false)),"different seed");
         System.out.println("determinism: "+a.size()+" READY cube digests match across order and four workers PASS");
     }
+    private static void slidingPlans()throws Exception {
+        // Independent full graph expansion is the oracle; compare incoming
+        // reference counts as well as membership after every movement.
+        var random=new Random(84321);
+        var s=scheduler(6000,8);
+        CubePlan plan=null;
+        long expanded=0,full=0,rootAdds=0,rootRemoves=0;
+        for(int i=0;i<180;i++) {
+            int x=i<40?i:random.nextInt(-5,6);
+            int y=i<40?-118:i%3==0?B.minCubeY():i%3==1?B.maxCubeY():random.nextInt(-125,126);
+            int z=i<40?0:random.nextInt(-5,6);
+            if(i==178)x=CubeKey.MIN_CUBE;
+            if(i==179)x=CubeKey.MIN_CUBE+1;
+            var t=ticket("slider",key(x,y,z),i<40?3:random.nextInt(4),i<40?2:random.nextInt(3),
+                    i<40?READY:CubeTask.Stage.values()[random.nextInt(4)],CubeTicket.Priority.PLAYER);
+            var w=CubePlan.update(plan,t,B,6000);plan=w.plan();
+            Map<CubeTask,Integer> counts=new HashMap<>();
+            for(long ix=Math.max(CubeKey.MIN_CUBE,(long)x-t.horizontal());ix<=Math.min(CubeKey.MAX_CUBE,(long)x+t.horizontal());ix++)
+                for(int iy=Math.max(B.minCubeY(),y-t.vertical());iy<=Math.min(B.maxCubeY(),y+t.vertical());iy++)
+                    for(long iz=Math.max(CubeKey.MIN_CUBE,(long)z-t.horizontal());iz<=Math.min(CubeKey.MAX_CUBE,(long)z+t.horizontal());iz++)
+                        referenceAdd(new CubeTask(key((int)ix,iy,(int)iz),t.goal()),counts);
+            check(plan.tasks.keySet().equals(counts.keySet()),"sliding DAG membership "+i);
+            for(var e:counts.entrySet())check(plan.tasks.get(e.getKey()).references()==e.getValue(),"sliding refcount "+i);
+            s.putTicket(t);check(s.desiredTasks().equals(counts.keySet()),"integrated plan parity "+i);
+            if(i>0&&i<40){expanded+=w.expanded();full+=counts.size();rootAdds+=w.rootsAdded();rootRemoves+=w.rootsRemoved();}
+        }
+        check(expanded<full/3,"slide dependency construction reduction");
+        check(rootAdds==39*35&&rootRemoves==39*35,"one slab per step");
+        System.out.printf("SLIDING_PLAN steps=39 entering=%d leaving=%d fullVertices=%d expandedVertices=%d randomParity=180%n",
+                rootAdds,rootRemoves,full,expanded);
+        // A refused candidate must not mutate a previously retained plan.
+        var small=scheduler(32,1);
+        var a=ticket("a",key(0,0,0),1,1,TERRAIN,CubeTicket.Priority.PLAYER);
+        small.putTicket(a);var before=small.desiredTasks();
+        refused(()->small.putTicket(ticket("a",key(1,0,0),2,1,TERRAIN,CubeTicket.Priority.PLAYER)),"oversized replacement");
+        check(small.desiredTasks().equals(before),"failed slide transaction");
+        small.putTicket(ticket("a",key(1,0,0),1,1,TERRAIN,CubeTicket.Priority.PLAYER));
+        check(small.snapshot().desiredTasks()==27&&small.efficiency().graphsSlid()==1,"old graph still reusable");
+    }
+    private static void referenceAdd(CubeTask task,Map<CubeTask,Integer> counts) {
+        Integer old=counts.putIfAbsent(task,1);
+        if(old!=null){counts.put(task,old+1);return;}
+        for(var d:task.dependencies(B))referenceAdd(d,counts);
+    }
     private static void smartScheduling()throws Exception {
         var limits=new CubeScheduler.Limits(16,4096,16,2,8);
         var warm=new CubeScheduler(List.of(B),limits,new CubeScheduler.CacheLimits(4096,32L*1024*1024));
@@ -342,7 +386,7 @@ public final class CubeResearchChecks {
         }
     }
     public static void main(String[] args)throws Exception {
-        coordinates();scheduling();determinism();smartScheduling();airProof();storage();
+        coordinates();scheduling();determinism();slidingPlans();smartScheduling();airProof();storage();
         if(List.of(args).contains("--bench"))benchmark();
         System.out.println("CUBIC_RESEARCH_CHECKS_PASS");
     }
