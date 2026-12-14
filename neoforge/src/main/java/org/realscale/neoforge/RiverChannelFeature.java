@@ -5,6 +5,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -27,6 +30,14 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 public final class RiverChannelFeature extends Feature<NoneFeatureConfiguration> {
     public RiverChannelFeature() {
         super(NoneFeatureConfiguration.CODEC);
+    }
+
+    private static boolean riverBiome(Holder<Biome> biome) {
+        return biome.is(Biomes.RIVER)||biome.is(Biomes.FROZEN_RIVER)||biome.is(BiomeTags.IS_RIVER);
+    }
+    private static boolean frozenRiver(Holder<Biome> biome) {
+        return biome.is(Biomes.FROZEN_RIVER)||(biome.is(BiomeTags.IS_RIVER)
+                && biome.value().getBaseTemperature()<0.15f);
     }
 
     private static boolean natural(BlockState state) {
@@ -83,8 +94,7 @@ public final class RiverChannelFeature extends Feature<NoneFeatureConfiguration>
             if (!existingRiverWater
                 && (!solidBank(atWaterSurface) || !solidBank(atWaterBase)))
                 return false;
-            boolean adjacentRiver = level.getBiome(neighbor).is(Biomes.RIVER)
-                || level.getBiome(neighbor).is(Biomes.FROZEN_RIVER);
+            boolean adjacentRiver = riverBiome(level.getBiome(neighbor));
             if (adjacentRiver) {
                 int nextTop = level.getHeight(
                     Heightmap.Types.WORLD_SURFACE_WG,
@@ -131,8 +141,7 @@ public final class RiverChannelFeature extends Feature<NoneFeatureConfiguration>
             BlockPos surface = new BlockPos(x, h, z);
             BlockPos second = removableCover(level.getBlockState(surface))
                     ? surface.below() : surface;
-            if (!level.getBiome(second).is(Biomes.RIVER)
-                    && !level.getBiome(second).is(Biomes.FROZEN_RIVER))
+            if (!riverBiome(level.getBiome(second)))
                 continue;
             // Accept slope steps for natural cascades, but never excavate
             // a sheer cliff or a deep well just to produce water.
@@ -199,7 +208,7 @@ public final class RiverChannelFeature extends Feature<NoneFeatureConfiguration>
                 level.setBlock(water.below(2), Blocks.GRAVEL.defaultBlockState(), 2);
                 level.setBlock(water.below(), Blocks.WATER.defaultBlockState(), 2);
                 level.setBlock(water,
-                    level.getBiome(cell).is(Biomes.FROZEN_RIVER)
+                    frozenRiver(level.getBiome(cell))
                         ? Blocks.ICE.defaultBlockState()
                         : Blocks.WATER.defaultBlockState(), 2);
             }
@@ -230,8 +239,7 @@ public final class RiverChannelFeature extends Feature<NoneFeatureConfiguration>
                     ? cover.below() : cover;
             if (Math.abs(first.getY() - second.getY()) > Math.min(2, maxGrade))
                 continue;
-            if (!level.getBiome(second).is(Biomes.RIVER)
-                    && !level.getBiome(second).is(Biomes.FROZEN_RIVER))
+            if (!riverBiome(level.getBiome(second)))
                 continue;
             int waterY = Math.min(first.getY(), second.getY()) - 1;
             if (waterY <= floor || waterY > level.getMaxBuildHeight() - 7)
@@ -293,7 +301,7 @@ public final class RiverChannelFeature extends Feature<NoneFeatureConfiguration>
                 BlockPos water = new BlockPos(cell.getX(), waterY, cell.getZ());
                 level.setBlock(water.below(2), Blocks.GRAVEL.defaultBlockState(), 2);
                 level.setBlock(water.below(), Blocks.WATER.defaultBlockState(), 2);
-                level.setBlock(water, level.getBiome(cell).is(Biomes.FROZEN_RIVER)
+                level.setBlock(water, frozenRiver(level.getBiome(cell))
                         ? Blocks.ICE.defaultBlockState()
                         : Blocks.WATER.defaultBlockState(), 2);
             }
@@ -411,8 +419,8 @@ public final class RiverChannelFeature extends Feature<NoneFeatureConfiguration>
                 // A single biome lookup covers both checks. This matters for
                 // decorated biome sources that scan nearby quart boundaries.
                 var biome = level.getBiome(top);
-                boolean frozen = biome.is(Biomes.FROZEN_RIVER);
-                if (!frozen && !biome.is(Biomes.RIVER)) continue;
+                boolean frozen = frozenRiver(biome);
+                if (!riverBiome(biome)) continue;
 
                 // Prefer natural ground, and refuse to carve through player-like
                 // structures, fluids, dangling snow, cave roofs or vegetation.

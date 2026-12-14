@@ -30,7 +30,8 @@ public final class TVAWorldGuard {
         if (!hasRealScaleGenerator(context)) return false;
         BiomeSource source=context.chunkGenerator().getBiomeSource();
         return source instanceof GeoWondersBiomeSource
-            || source instanceof SkyOceanBiomeSource sky && sky.containsGeoWonders();
+            || source instanceof SkyOceanBiomeSource sky && sky.containsGeoWonders()
+            || source instanceof CompatibilityBiomeSource compat && compat.containsGeoWonders();
     }
 
 }

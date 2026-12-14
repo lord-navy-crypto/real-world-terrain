@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - 'neoforge/src/main/java/org/realscale/neoforge/Extended*.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/*Compatibility*.java'
+      - 'neoforge/src/main/resources/data/realscale/tags/worldgen/biome/compat/**'
+      - 'neoforge/src/main/resources/data/minecraft/tags/worldgen/biome/**'
       - 'neoforge/src/main/java/org/realscale/neoforge/mixin/ExtendedTerrainFluidPickerMixin.java'
       - 'neoforge/src/main/resources/data/realscale/**/extended*'
       - 'neoforge/src/main/resources/realscale.extended_terrain.mixins.json'

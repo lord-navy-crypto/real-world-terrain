@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "biomesoplenty:glowing_grotto",
+      "required": false
+    },
+    {
+      "id": "regions_unexplored:prismachasm",
+      "required": false
+    },
+    {
+      "id": "terralith:cave/fungal_caves",
+      "required": false
+    },
+    {
+      "id": "terralith:cave/underground_jungle",
+      "required": false
+    },
+    {
+      "id": "realscale:deep_fungal_caverns",
+      "required": false
+    },
+    {
+      "id": "realscale:glowing_moss_grottos",
+      "required": false
+    },
+    {
+      "id": "realscale:underground_springs",
+      "required": false
+    }
+  ]
+}

@@ -94,10 +94,10 @@ class RealCaveBiomeTests(unittest.TestCase):
 
         # The public Natural Automate preset is terrain-first. It preserves
         # the underlying multi-noise source and only keeps the optional sky
-        # island / GeoWonders terrain decorators; ecology biomes are not injected.
+        # GeoWonders terrain decorator and shared tag-driven compatibility layer.
         public=load(presets/"natural_automate_three_realms.json")
         public_source=public["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]
-        self.assertEqual(public_source["type"],"realscale:sky_ocean")
+        self.assertEqual(public_source["type"],"realscale:compatibility")
         wonders=public_source["source"]
         self.assertEqual(wonders["type"],"realscale:geo_wonders_opt_in")
         self.assertEqual(wonders["source"],{

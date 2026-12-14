@@ -78,7 +78,8 @@ public final class HabitatPatchFeature extends Feature<NoneFeatureConfiguration>
         boolean cave = kind == Kind.CAVE_MOSS || kind == Kind.CAVE_DRIPSTONE;
         // Marine experiments must not affect vanilla oceans in stable RealScale
         // or any other mod's world preset, even if a data pack re-adds features.
-        if (!cave && !(context.chunkGenerator().getBiomeSource() instanceof SkyOceanBiomeSource))
+        if (!cave && !(context.chunkGenerator().getBiomeSource() instanceof SkyOceanBiomeSource)
+                && !(context.chunkGenerator().getBiomeSource() instanceof CompatibilityBiomeSource compat && compat.containsGeoWonders()))
             return false;
         boolean extended=TVAWorldGuard.hasExtendedTerrain(context);
         if (cave) {

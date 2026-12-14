@@ -11,6 +11,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.storage.ServerLevelData;
 import org.realscale.neoforge.SkyOceanBiomeSource;
+import org.realscale.neoforge.CompatibilityBiomeSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -45,7 +46,8 @@ public abstract class FastInitialSpawnMixin {
 
         ServerChunkCache chunks = level.getChunkSource();
         ChunkGenerator generator = chunks.getGenerator();
-        if (!(generator.getBiomeSource() instanceof SkyOceanBiomeSource)) {
+        if (!(generator.getBiomeSource() instanceof SkyOceanBiomeSource)
+                && !(generator.getBiomeSource() instanceof CompatibilityBiomeSource)) {
             return;
         }
 

@@ -55,7 +55,9 @@ class ExtendedTerrainTest(unittest.TestCase):
     def test_preserve_sources_structures_and_old_preset(self):
         legacy=read(WORLD/"world_preset/natural_automate_three_realms.json")["dimensions"]
         new=read(WORLD/"world_preset/extended_terrain.json")["dimensions"]
-        self.assertEqual(new["minecraft:overworld"]["generator"]["biome_source"],{"type":"minecraft:multi_noise","preset":"minecraft:overworld"})
+        src=new["minecraft:overworld"]["generator"]["biome_source"]
+        self.assertEqual(src["type"],"realscale:compatibility")
+        self.assertEqual(src["source"],{"type":"minecraft:multi_noise","preset":"minecraft:overworld"})
         self.assertEqual(new["minecraft:overworld"]["type"],"realscale:extended_terrain_overworld")
         for dim in ("minecraft:the_nether","minecraft:the_end"): self.assertEqual(legacy[dim],new[dim])
         for tag in ("normal","extended"):

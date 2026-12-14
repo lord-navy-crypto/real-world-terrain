@@ -4,7 +4,7 @@
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
   "source_version": "2.0.0-preview.2-test.12",
-  "public_menu_policy": "Natural Automate (legacy-compatible default) plus independent opt-in Extended Terrain; hidden reference presets remain unchanged.",
+  "public_menu_policy": "Natural Automate plus independent opt-in Extended Terrain; both new public presets use shared compatibility without sky islands; hidden reference presets remain unchanged.",
   "counts": {
     "world_preset_json": 43,
     "public_profiles": 2,

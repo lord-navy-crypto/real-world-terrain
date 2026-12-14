@@ -6,6 +6,8 @@ The repository is undergoing an architecture consolidation. The goal is to organ
 
 **Independent experimental preset: Extended Terrain** — New worlds only, Y=-2032 through 2031 (4064 blocks), with sea level -1905 and the original 127 blocks below sea, expanded above-sea relief, local mountain caves and sea-relative ore/habitat compatibility, and no sky islands. Legacy save IDs are unchanged. See [design and validation](docs/EXTENDED_TERRAIN.md).
 
+**Shared compatibility layer** — New Natural Automate and Extended Terrain worlds disable sky islands, preserve native external biomes and prioritize suitable optional external / vanilla / RealScale region candidates (65 / 30 / 5). Extend biome tags using datapacks; registered structures, ores and independent dimensions keep their normal integrations. See [compatibility contract and matrix](docs/TERRAIN_FIRST_BIOME_COMPATIBILITY.md).
+
 ## Current Create World menu
 
 The `normal` and `extended` world-preset tags expose **two RealScale choices**:
@@ -21,7 +23,7 @@ The natural baseline and six standalone fitted presets remain packaged as hidden
 
 - **Terrain Engine:** Realism MAX, Terrain Archetypes, DEM, mountain relief, erosion, strata and river terrain.
 - **Ecology Engine:** Natural Ecotones, Sky Ocean, Sky Islands, Cave Depth Habitats, marine/cave ecology and optional Geological Wonders.
-- **World Systems:** expanded Overworld caves, Grand Nether / End, sky islands, structure-density packs, the 100-structure architecture library and optional water transport.
+- **World Systems:** expanded Overworld caves, Grand Nether / End, optional sky islands in hidden experimental presets, structure-density packs, the 100-structure architecture library and optional water transport.
 - **RealScale Studio:** a unified home for Terrain Lab, Climate Inspector and Performance Studio. World Atlas has been retired and removed.
 - **Performance:** world-generation sampling, cache diagnostics, client frame intervals and optional chunk-upload pacing.
 - **Compatibility:** optional Distant Horizons / Chunky hooks and external client-visual tools.

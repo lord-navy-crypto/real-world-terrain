@@ -1,46 +1,47 @@
-# Terrain-first biome compatibility contract
+# Shared terrain-first ecosystem interoperability
 
-## Public preset policy
+Natural Automate and Extended Terrain both use `realscale:compatibility` on the Overworld. Natural Automate retains its optional identity GeoWonders decorator inside it. Both retain native `minecraft:multi_noise` as the source of the initial climate/biome decision; neither new public preset has a sky-ocean decorator. Hidden old diagnostic presets and all existing serialized sources remain readable; old saves are not migrated automatically.
 
-The public `realscale:natural_automate_three_realms` preset owns terrain generation, not ecological biome proliferation.
+## Priority and climate safety
 
-Its Overworld biome-source chain is:
+- First query the original generic `BiomeSource.CODEC` delegate. Any native non-Minecraft result is returned **unchanged** (including native TerraBlender/Lithostitched/data-pack integrations and deliberately configured transition biomes).
+- Only a vanilla climate anchor with a configured candidate group may use the secondary weighted regional chooser. With eligible external and RealScale candidates, defaults are **65% external / 30% vanilla / 5% RealScale**. Missing candidate weights fall back to the vanilla anchor; they do not increase the own-mod share. These are patch selection weights, not measured percentages of total world area. Native source selection, climate suitability and mod availability alter achieved shares.
+- Candidate IDs come from 16 appendable biome tags, not an indiscriminate registry dump. Standard tag entries and optional named biome IDs cover representative Biomes O' Plenty, Regions Unexplored, Oh The Biomes We've Gone, Terralith and cave expansions. Missing IDs are optional, not hard dependencies. Actual tag membership and installed release IDs vary; inspect the startup pool report. Within a candidate group the external roll selects a namespace uniformly, then a biome inside it, so a 100-biome mod cannot automatically erase a 5-biome mod.
+- Candidate holders must be registered and include `#minecraft:is_overworld`. Land candidates must match precipitation and temperature (+/-0.35; freezing-side parity), cannot be tagged ocean/river/beach/cave. Ocean fallback must match shallow/deep ocean and climate; native rivers, beaches, Deep Dark and mushroom islands are protected. Cave candidates only map from vanilla lush/dripstone cave climate anchors. Cave geometry and true roof/floor recognition remain independent of biome ID; a biome palette is not proof of an open cave.
+- Region selection uses seeded, jittered Voronoi cells of 128 quart blocks (~512 horizontal blocks); it is deterministic across chunk borders and does not sample remote chunks. Caves use additional 256-block sea-relative strata. No candidate pool => direct native delegation. The sorted immutable pool is built lazily per anchor, with a bounded per-thread patch cache. Change candidate tags before creating a world or restart/recreate test worlds; dynamic hot-reload cache invalidation is not certified.
+- Surface ecology is distinct from terrain shape. Limited own candidates include montane mist forest, Congo peat swamp forest and suitable cave habitats. Other rare RealScale ecosystems are not assigned to arbitrary regions.
+- Explicit ecotone exceptions: the existing `realscale:natural_ecotones` codec can be nested **inside** the compatibility source (for Natural Automate, inside its GeoWonders identity layer) with `"local_surface_only": true` to use local density-depth, not raw Y. It preserves native external results and only matches actual vanilla-neighbor boundaries using existing narrow rules. Its default legacy mode is unchanged; it is not enabled by default in either new public preset to avoid unnecessary boundary scans. Transition results bypass the 65/30/5 weighting. No ordinary fallback tag should contain a transition biome unless a pack author deliberately chooses otherwise.
 
-```text
-realscale:sky_ocean
-  -> realscale:geo_wonders_opt_in
-    -> minecraft:multi_noise (minecraft:overworld)
+## Datapack adapter API
+
+To introduce an additional eligible forest, add it to
+`data/realscale/tags/worldgen/biome/compat/woodland.json`:
+
+```json
+{"replace":false,"values":[{"id":"another_mod:temperate_forest","required":false}]}
 ```
 
-The original multi-noise source remains the source of ordinary surface and underground biome selection. The two outer wrappers are decorators:
+Register this same biome under `data/minecraft/tags/worldgen/biome/is_overworld.json`
+if the biome mod does not already do so. The installed biome retains its original feature, carver and spawn lists; RealScale does not copy or synthesize a replacement biome. A pack can append/replace each climate tag independently, or override the preset's `fallback_biomes` map, `external_chance`, `realscale_chance`, or `patch_quarts`. Original native selections are never suppressed. Use the `REALSCALE_COMPAT_POOL` log to audit candidate namespace/count by vanilla anchor.
 
-- `GeoWondersBiomeSource` is an identity wrapper. It delegates both possible-biome collection and every biome query unchanged; it adds no biome IDs.
-- `SkyOceanBiomeSource` delegates the wrapped source everywhere except actual sky-island locations. Its possible-biome list is the wrapped source plus the single `realscale:sky_blossom_isles` biome.
+For structures: keep external structure and structure-set registration intact; use the structure mod's `has_structure/...` biome tags or explicit biome lists to opt eligible biomes into compatible structures. The compatibility source advertises possible tag holders to Minecraft so the feature sorter and structure selection know about them. It does **not** force a desert temple into a glacier or duplicate placement sets. NeoForge biome modifiers still operate normally on original holder IDs and tags; preserve feature ordering to avoid cycle violations.
 
-The public preset does **not** wrap `NaturalEcotoneBiomeSource` or `CaveDepthBiomeSource`. The 60 ecotone and 8 cave-habitat biome families remain opt-in in hidden diagnostic/legacy presets; they are not injected into the public Natural Automate biome source.
+For dimensions: separate registered dimensions keep their own generators and biome sources. The public preset changes only the Overworld source; Nether and End graphs remain as before, and no Nether/End/external dimension-only biome is imported by unfiltered registry scanning. A full replacement for the existing Nether/End or an unrelated Overworld generator requires an explicit preset/data-pack adapter.
 
-## Compatibility contract
+Surface materials: native mod hooks that apply to custom generators may still work. RealScale owns its noise settings' surface rules, so mods that only alter the vanilla settings or check its exact generator/source class are not automatically guaranteed. Preserve RealScale's bedrock, terrain and sea-level constraints; a pack author can add biome-specific external surface-rule entries to the two noise settings, with the required mod's block IDs only when installed. Do not inject unverifiable block IDs or replace a whole external noise router. TerraBlender and Lithostitched surface/carver integration must be tested with their exact installed versions.
 
-1. Do not replace a modded or datapack-provided `BiomeSource` with a RealScale-specific list.
-2. Decorators must accept the generic `BiomeSource.CODEC`, preserve `possibleBiomes()`, and delegate `getNoiseBiome()` unchanged outside their explicitly documented terrain feature.
-3. Do not add biome IDs to the public source to represent mountain, canyon, glacier, karst, river, coast, or other landforms. Those belong in the terrain density, surface, hydrology and geology systems.
-4. Keep the terrain density graph independent of biome IDs. A biome mod should be able to change the biome source without changing RealScale's heightfield.
-5. Third-party biome sources must still be supplied through their own supported integration (for example, a compatible multi-noise region/data-pack integration). RealScale's generic decorator can preserve such a source when nested as its `source`; it cannot automatically discover an unrelated source that the world preset never selects.
-6. Preserve the existing optional sky-island biome only for the sky-island terrain feature. Do not use it as a general ecological transition mechanism.
+## Representative compatibility matrix (research and test targets, not certified)
 
-## Surface-rule compatibility
+| Type | Representative projects on/around NeoForge 1.21.1 | Path |
+|---|---|---|
+| Biome / climate | [TerraBlender](https://github.com/Glitchfiend/TerraBlender), [Biomes O' Plenty](https://biomesoplenty.wiki.gg/wiki/Redwood_Forest), [Oh The Biomes We've Gone](https://modrinth.com/mod/oh-the-biomes-weve-gone/version/2.4.6-NeoForge), [Regions Unexplored](https://modrinth.com/mod/regions-unexplored/changelog) | maintain native delegate; optional climate-tag fallback |
+| Biome/terrain datapack | [Terralith](https://modrinth.com/datapack/terralith?version=1.21.1), Lithostitched | promote eligible biome IDs; full competing density/surface graphs need adapters |
+| Structures | [Repurposed Structures](https://modrinth.com/mod/repurposed-structures-forge), [YUNG's Better Dungeons](https://modrinth.com/mod/yungs-better-dungeons?g=1.21.1) | preserve structure sets, jigsaw pools, biome tags; test actual starts |
+| Cave | [YUNG's Cave Biomes](https://www.curseforge.com/minecraft/mc-mods/yungs-cave-biomes), [YUNG's Better Caves](https://www.curseforge.com/minecraft/mc-mods/yungs-better-caves) | native biome injection / cave-tag fallback; carvers or replacement cave graphs need real terrain tests |
+| Dimension | [The Aether](https://modrinth.com/mod/aether/version/1.21.1-1.5.8-neoforge), Twilight Forest | independent dimension registration, no compulsory Overworld mixing |
 
-The current RealScale noise settings still own their global surface-rule graph. The public biome-source change ensures third-party biomes can be selected, but it does not automatically import arbitrary third-party surface rules. Future surface compatibility work should prefer standard biome tags and conservative fallbacks, with saved-block tests for vanilla and modded biome IDs. Do not claim complete surface-rule interoperability from biome-source pass-through alone.
+Regions Unexplored uses different libraries depending on release (older TerraBlender, newer Lithostitched), so do not declare all versions interchangeable. External overworld/Nether/End replacers may conflict; exact modpack versions matter.
 
 ## Validation
 
-- Audit the public preset JSON and both world-preset menu tags.
-- Verify the public chain contains no ecotone or cave-depth wrapper.
-- Verify identity wrappers delegate the underlying source and add no biome registry entries.
-- Boot a real server and verify saved chunks still contain the expected vanilla biome set.
-- In a dedicated compatibility matrix, add a supported modded biome source and confirm its IDs survive through the decorator chain.
-- Compare saved terrain heightmaps and density values before/after: biome-source policy must not alter terrain geometry.
-
-## Extended Terrain experimental profile
-
-The second public preset uses the native `minecraft:multi_noise` source directly without decorators. Sky islands are disabled for that profile. The 4064-block world has generator-guarded supplemental mountain ores and local cave habitat placements using the standard Overworld biome tag; legacy sources, external registry injections and structure features remain intact. Standard absolute worldgen anchors are translated only in Extended Terrain, while custom raw-Y integrations need auditing. See [Extended Terrain](EXTENDED_TERRAIN.md) for limitations and validation gates.
+Source/pure Java tests assert both public presets share maps and weights, optional entries, protected domains, deterministic coherent patches, vanilla fallbacks, and no sky islands. New CI runs both presets with a synthetic external datapack containing registered surface/cave biomes, an actual igloo structure set and independent dimension. It checks saved FULL Anvil biome palettes, structure starts and dimension registration. This is an interface fixture, not evidence that BOP, RU, BWG, Terralith, YUNG or Aether binaries are certified. Run individual modpack matrices for actual saved distributions, surface materials, cave air/roof/fluids, ore placement, structure grounding, portals and performance before release.
