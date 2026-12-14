@@ -1,0 +1,35 @@
+name: Cubic world research prototype (isolated)
+on:
+  push:
+    branches: [research/cubic-chunks-architecture]
+    paths:
+      - 'research/cubic-world/**'
+      - 'docs/research/**'
+      - '.github/workflows/cubic-research-prototype.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.ref == 'refs/heads/research/cubic-chunks-architecture'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+      - name: Pure Java core proof and illustrative fixture timing
+        run: bash research/cubic-world/check.sh --bench
+      - name: Verify optional primitive index against pinned fastutil
+        run: |
+          mkdir -p "${RUNNER_TEMP}/cubic-deps"
+          jar="${RUNNER_TEMP}/cubic-deps/fastutil-8.5.12.jar"
+          curl --fail --location --retry 3 --output "$jar" https://repo.maven.apache.org/maven2/it/unimi/dsi/fastutil/8.5.12/fastutil-8.5.12.jar
+          echo "b5543ee08d062d551cf0a5c9bc0fb70588b0382079029ba48941fa9c9be8a5d4  $jar" | shasum -a 256 -c -
+          FASTUTIL_JAR="$jar" bash research/cubic-world/check-fastutil.sh

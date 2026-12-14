@@ -1,0 +1,128 @@
+# RealScale Cubic World — Phase 1 offline engineering prototype
+
+This is a separate Java 21 research source tree, NOT a Minecraft mod or
+a playable preset. It is not referenced by the NeoForge build and does not
+touch the public presets, Minecraft saves, networking, lighting, renderers,
+or existing terrain generators. The synthetic terrain is entirely original
+test data; do not use its geology as RealScale output.
+
+## Run
+
+```sh
+bash research/cubic-world/check.sh
+bash research/cubic-world/check.sh --bench
+FASTUTIL_JAR=/path/to/fastutil-8.5.12.jar bash research/cubic-world/check-fastutil.sh
+```
+
+The ordinary test requires only JDK 21. Optional primitive-index parity
+uses a verified Minecraft-compatible fastutil 8.5.12 JAR, not a new
+NeoForge dependency. Temporary output is cleaned automatically.
+
+## Implemented modules
+
+| Module | Purpose |
+|---|---|
+| CubeKey / CubeBounds | Full signed block-coordinate round trips; finite section-aligned dimension; six face neighbors |
+| PackedCubeIndex | Checked 64-bit dimension-local packed index; full-coordinate fallback required outside 22-bit X/Z, 20-bit Y |
+| CubeTicket / CubeInterestTracker | XYZ demand window; rebuild only when the player's cube or configuration changes |
+| CubeTask | Explicit strict earlier-stage dependency DAG |
+| CubeScheduler | Coalesced owner tickets, bounded target and dependency admission, priority, fair dispatch, cancellation and retries |
+| CubeExecutor | Fixed platform-worker pool, bounded leases, completion-event wakeups |
+| CubeData | Immutable 4096-byte-or-uniform-one-byte synthetic block payload; canonical SHA-256 |
+| CubeBackend / SyntheticCubeBackend | Side-effect-free backend contract; exact synthetic air fast path and immutable cross-cube surface read |
+| CubePersistence / CubeStore | Separate per-cube sidecar, world identity, format version, CRC32C, revision CAS, atomic rename, no native world access |
+| CubeReadyLoader | Read-through for persisted final payloads; bounded per-key-generation coalescing with 64 stripes |
+| FastutilCubeIndex (optional) | Primitive long map and object fallback; isolated parity test |
+
+## Scheduler semantics
+
+Tickets request a rectangular 3D window clipped to finite world bounds.
+Each stage needs explicitly listed previous-stage inputs. For this
+fixture FEATURES needs self plus up to six TERRAIN faces; LIGHT needs
+self plus up to six FEATURES faces; READY needs self LIGHT. Real Minecraft
+features/light have different, often larger, dependencies. LIGHT forwards
+data only; READY means synthetic data completed, not Minecraft FULL.
+
+Overlapping tickets merge by task. Admission uses a full candidate dependency
+union and commits only if all limits hold. This conservative design rejects
+an oversized request rather than silently dropping dependencies. A fair
+dispatch every eighth task (configurable) prefers the oldest eligible task;
+the rest use priority class, weighted Manhattan XYZ distance and stable
+coordinate tie-break. Parallelism is bounded, tasks never wait on one another
+inside workers, and callbacks with wrong lease IDs are rejected. Removed
+in-flight tasks are not interrupted; they hold their lease until completion.
+If their demand or required dependency data disappeared, the output is
+discarded; later re-request may regenerate it. Failed tasks require explicit
+retry. Finished data are retained only while demanded.
+
+This prototype recomputes the bounded dependency union on interest changes
+and sorts eligible work per dispatch batch. It is not an incremental graph
+or fully optimized scheduler yet. Limits constrain tasks/leases, not exact
+object overhead or byte usage. Running leases retain immutable input references.
+Only a single coordinator should pump the executor and own its leases.
+
+## Persistence semantics
+
+The sidecar is separate from Anvil. Before writing, bind it to one UUID,
+world seed and generator revision. Refuse directories marked as native
+Minecraft worlds. Files carry dimension and XYZ key, format version, record
+revision, encoded payload and CRC32C. Uniform cubes record one value,
+dense cubes 4096 values. Missing is not air: only actual missing files are
+treated as absent, while corruption and IO failures propagate.
+
+A single cooperative writer locks the root. Atomic move is required, and
+file data are forced to disk before replacing the target. Directory fsync
+is best effort; power-loss durability, transactions across multiple cubes,
+untrusted filesystem paths, cross-process adversarial races and large-scale
+region packing are unverified. No claim of production-safe Minecraft saves.
+
+`writeGenerated` never overwrites edited records; an unexpected generation
+digest mismatch is refused. `writeEdit` uses the expected revision and a
+monotonically increasing revision. The optional final-payload read-through
+loader avoids generation on disk hits and coalesces same-key misses. This
+is an isolated read path; the stage scheduler remains separate. Edited final
+payloads must never be treated as pristine earlier-stage dependencies.
+
+## Validation and initial local measurements
+
+All checks in `CubeResearchChecks` ran successfully on Java 21:
+
+- 100,000 random signed block-coordinate round trips, 100,000 packed-coordinate
+  round trips, min/max boundaries and negative coordinates.
+- Hard capacity, near-player preference, fairness, shared multi-player
+  requests, cancellation/re-attachment, stale completions, explicit failure
+  and retry, dimension changes and same-cube movement.
+- 51 requested READY digests identical across reversed ticket order and four
+  worker execution versus shuffled serial execution; seed change changes result.
+- 762 synthetic terrain cubes in three full 254-cube columns: 727 proven
+  uniform-air cubes returned without per-block density calculation; exact
+  hashes match reference every time. 143,360 versus 3,121,152 enumerated block
+  positions (95.4% fewer in this particular synthetic lowland fixture).
+- Twelve simultaneous final-payload loads generated once; persisted edited
+  records avoided generating entirely. Reopen, corruption, revisions and
+  native-world guard tested.
+- Optional fastutil map lookup/removal parity on 100,000 keys; full-coordinate
+  fallback and dimension separation tested.
+
+An illustrative **single local run** after adding completion wakeups processed
+125 READY requests (1010 total DAG tasks) in 311 ms with one worker and 177 ms
+with four. Timings vary with machine/JIT/order and include coordinator overhead;
+not a reliable throughput ratio or a Minecraft benchmark. Do not extrapolate
+from synthetic terrain to FPS, RealScale generation, or third-party mod packs.
+
+## Next engineering gates
+
+1. Incremental ticket-diff DAG and priority heaps with bounded, byte-weighted
+   caches for immutable products. Compare against this JDK reference.
+2. Map actual 1.21.1 NoiseChunk/NoiseRouter, biome/heightmap and structure
+   state to immutable cube snapshots, inventory interpolation and Beardifier
+   dependencies. Implement an OFFLINE RealScale density adapter; compare
+   full-column native block/biome/heightmap digests, including neighboring
+   negative-Y chunks, cave exits, water and structures.
+3. Design owned feature writes and fluid/light border convergence. Measure
+   halo radius required by each vanilla or modded feature; reject unsupported
+   work, do not substitute fake air. Retain full-column fallback where required.
+4. Analyze region-based packing/transaction recovery and actual compatibility
+   facade. No native-world writeback until separate review.
+5. Only then design game runtime tickets, packet protocol and renderer
+   compatibility; no existing mod, preset or public release is modified here.

@@ -1,12 +1,14 @@
 # RealScale Cubic World Architecture — research-only branch
 
-Status: design research, not a playable preset or a release candidate.
+Status: Phase 1 isolated offline prototype, not a playable preset or a release candidate.
 Target baseline: Minecraft 1.21.1 / NeoForge 21.1.249 / Java 21.
 Source baseline: 905481f1d2a4416b8cfd3b012fea47bb8159fb99 (the Extended Terrain personal-test candidate).
 Branch: research/cubic-chunks-architecture.
 
-No new world presets, mixins, registries, dependencies, storage formats or
-worldgen code are enabled by this branch. The branch is deliberately separate
+No new world presets, mixins, registries, runtime dependencies, native storage formats or
+Minecraft worldgen code are enabled by this branch. The standalone prototype uses an independent
+synthetic backend and disposable research sidecar. See [prototype README](../../research/cubic-world/README.md)
+and [dependency decisions](CUBIC_DEPENDENCIES.md). The branch is deliberately separate
 from the public mode selector and the Extended Terrain personal-test build.
 Do not merge it into main or the Extended Terrain feature branch without a
 separate design decision and runtime compatibility gate.
@@ -73,16 +75,16 @@ Do not silently migrate existing worlds.
 - Third-party worldgen registry definitions are preserved. Unsupported
   direct ChunkAccess assumptions are logged/rejected, not falsely certified.
 
-## Research milestones (no code authorized yet)
+## Research milestones (offline research authorized; runtime integration requires review)
 
 0. Inventory pinned mapped classes: ChunkAccess, ProtoChunk, LevelChunk,
    LevelChunkSection, ChunkStatus, ChunkMap, DistanceManager, ServerChunkCache,
    NoiseChunk, NoiseBasedChunkGenerator, ChunkSerializer/RegionFileStorage,
    level light engine, heightmaps, section-based client rendering and packet
    format. Map each access path and its assumptions about complete columns.
-1. Design a pure offline cube-coordinate/dependency simulator in a future
-   separate change; analyze memory, queue pressure and deterministic ordering.
-   No runtime Minecraft integration.
+1. **Offline prototype implemented:** coordinates, packed index, 3D demand tickets,
+   DAG, bounded workers, synthetic backend, sidecar and read-through loading.
+   Local regression checks and optional primitive index parity passed. No runtime Minecraft integration.
 2. Consider an offline generation adapter against the exact noise/cave graphs.
    Capture block/biome/fluid digests from native reference worlds and compare
    identical cube content generated in different orders, including neighbors.
@@ -107,7 +109,6 @@ Do not silently migrate existing worlds.
 
 ## Release isolation
 
-The parent commit remains the package candidate. This research commit
-contains documentation only. The personal-test artifact must be built from
+The parent commit remains the package candidate. The initial research commit contained documentation only. Subsequent Phase 1 commits add isolated research sources outside NeoForge. The personal-test artifact must be built from
 feature/extended-terrain-4064 and retain exactly Natural Automate and Extended
 Terrain in the existing preset menus. No research branch merge or release.
