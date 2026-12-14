@@ -59,8 +59,8 @@
             "deep_cold_ocean": "#realscale:compat/deep_cold_ocean",
             "deep_frozen_ocean": "#realscale:compat/deep_frozen_ocean"
           },
-          "external_chance": 65,
-          "realscale_chance": 5,
+          "external_chance": 40,
+          "realscale_chance": 30,
           "patch_quarts": 128,
           "sea_level": 63
         },

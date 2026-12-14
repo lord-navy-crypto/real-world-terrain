@@ -4,6 +4,10 @@ package org.realscale.neoforge;
 public final class BiomeCompatibilityMath {
     public enum Tier { EXTERNAL, VANILLA, REALSCALE }
     private BiomeCompatibilityMath() {}
+    public static boolean validWeights(int externalPercent,int ownPercent) {
+        return externalPercent>=0 && externalPercent<=100 && ownPercent>=0
+            && ownPercent<=100 && externalPercent+ownPercent<=100;
+    }
     public static Tier tier(int roll,int externalPercent,int ownPercent,boolean external,boolean own) {
         if(roll<externalPercent && external)return Tier.EXTERNAL;
         if(roll>=100-ownPercent && own)return Tier.REALSCALE;

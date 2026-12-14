@@ -1,6 +1,7 @@
 package org.realscale.neoforge;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
@@ -32,11 +33,20 @@ public final class CompatibilityBiomeSource extends BiomeSource {
         RecordCodecBuilder.mapCodec(i -> i.group(
             BiomeSource.CODEC.fieldOf("source").forGetter(CompatibilityBiomeSource::source),
             Codec.unboundedMap(Codec.STRING,Biome.LIST_CODEC).fieldOf("fallback_biomes").forGetter(CompatibilityBiomeSource::fallbackBiomes),
-            Codec.intRange(0,95).optionalFieldOf("external_chance",65).forGetter(CompatibilityBiomeSource::externalChance),
-            Codec.intRange(0,5).optionalFieldOf("realscale_chance",5).forGetter(CompatibilityBiomeSource::realscaleChance),
+            // Legacy missing-field defaults preserve previously serialized sources.
+            // New public presets explicitly request the 40/30/30 policy.
+            Codec.intRange(0,100).optionalFieldOf("external_chance",65).forGetter(CompatibilityBiomeSource::externalChance),
+            Codec.intRange(0,100).optionalFieldOf("realscale_chance",5).forGetter(CompatibilityBiomeSource::realscaleChance),
             Codec.intRange(64,512).optionalFieldOf("patch_quarts",128).forGetter(CompatibilityBiomeSource::patchQuarts),
             Codec.INT.optionalFieldOf("sea_level",63).forGetter(CompatibilityBiomeSource::seaLevel)
-        ).apply(i,CompatibilityBiomeSource::new));
+        ).apply(i,CompatibilityBiomeSource::new))
+        .flatXmap(CompatibilityBiomeSource::validateWeights,CompatibilityBiomeSource::validateWeights);
+
+    private static DataResult<CompatibilityBiomeSource> validateWeights(CompatibilityBiomeSource source) {
+        return BiomeCompatibilityMath.validWeights(source.externalChance,source.ownChance)
+            ? DataResult.success(source)
+            : DataResult.error(() -> "external_chance + realscale_chance must be at most 100");
+    }
 
     private static final TagKey<Biome> CAVE=TagKey.create(Registries.BIOME,
         ResourceLocation.fromNamespaceAndPath("c","is_cave"));

@@ -6,7 +6,7 @@ Minecraft 1.21.1 / NeoForge 21.1.x / Java 21 的实验性真实尺度地形与�
 
 **独立实验预设：Extended Terrain（扩展地形）** — 新世界专用，维度范围 Y=-2032 至 2031（4064 格）；海平面下移至 -1905，保留 127 格海下高度，新增 1968 格供地表高差及天空使用，并保留原有三界、相对矿物高度和当地地表以下的洞穴生态，不生成天空岛。该预设不自动替换旧存档，尚需真实世界验证。详见 [设计及验证说明](docs/EXTENDED_TERRAIN.md)。
 
-**共享兼容层（两个公开预设）** — 新建 Natural Automate 和 Extended Terrain 均禁用天空岛，原生外部群系优先；合适候选齐全时，第三方 / 原版 / RealScale 地区选择权重为 65 / 30 / 5。支持可追加的数据包群系标签，原有结构、矿物及维度注册保持有效；具体第三方模组仍需运行验证。详见 [兼容接口和验证矩阵](docs/TERRAIN_FIRST_BIOME_COMPATIBILITY.md)。
+**共享兼容层（两个公开预设）** — 新建 Natural Automate 和 Extended Terrain 均禁用天空岛，原生外部群系优先；合适候选齐全时，第三方 / 原版 / RealScale 地区选择权重为 40 / 30 / 30。支持可追加的数据包群系标签，原有结构、矿物及维度注册保持有效；具体第三方模组仍需运行验证。详见 [兼容接口和验证矩阵](docs/TERRAIN_FIRST_BIOME_COMPATIBILITY.md)。
 
 ## 当前新世界菜单
 

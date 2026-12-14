@@ -14,7 +14,7 @@ class SharedCompatibilityTests(unittest.TestCase):
         srcs=[w["minecraft:overworld"]["generator"]["biome_source"] for w in worlds]
         for s in srcs:
             self.assertEqual(s["type"],"realscale:compatibility")
-            self.assertEqual((s["external_chance"],s["realscale_chance"],s["patch_quarts"]),(65,5,128))
+            self.assertEqual((s["external_chance"],s["realscale_chance"],s["patch_quarts"]),(40,30,128))
             self.assertNotIn("sky_ocean",json.dumps(s))
             for name in ("deep_dark","river","frozen_river","mushroom_fields","beach"):
                 self.assertNotIn(name,s["fallback_biomes"])
@@ -36,6 +36,9 @@ class SharedCompatibilityTests(unittest.TestCase):
         self.assertTrue({"biomesoplenty","biomeswevegone","regions_unexplored","terralith","realscale"}<=mods)
         java=(JAVA/"CompatibilityBiomeSource.java").read_text()
         self.assertIn("BiomeSource.CODEC.fieldOf",java)
+        self.assertIn('Codec.intRange(0,100).optionalFieldOf("external_chance",65)',java)
+        self.assertIn('Codec.intRange(0,100).optionalFieldOf("realscale_chance",5)',java)
+        self.assertIn("BiomeCompatibilityMath.validWeights",java)
         self.assertIn("Biome.LIST_CODEC",java)
         self.assertIn("source.possibleBiomes().stream()",java)
         self.assertIn("source.getNoiseBiome(x,y,z,sampler)",java)
