@@ -19,7 +19,7 @@ TVA={
  "alpine":"tva_alpine_three_realms",
  "canyon":"tva_canyon_three_realms",
 }
-CORE=("realscale:natural_automate_three_realms",)
+CORE=("realscale:natural_automate_three_realms","realscale:extended_terrain")
 # Experimental Wonders/invasion and cave-ocean variants stay available on disk;
 # Natural baseline and six fitted references are also hidden behind the single public Natural Automate entry.
 MENU=CORE
@@ -37,7 +37,7 @@ class RealScaleRecoveredTerrainLab(unittest.TestCase):
                        "assets/minecraft/lang"):
             shutil.copytree(SOURCES/folder,self.root/folder)
 
-    def test_single_public_menu_item_hides_optional_experiments(self):
+    def test_two_public_menu_items_hide_optional_experiments(self):
         for key in ("normal","extended"):
             j=read(self.root/"data/minecraft/tags/worldgen/world_preset"/(key+".json"))
             self.assertEqual(tuple(j["values"]),MENU)

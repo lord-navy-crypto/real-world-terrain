@@ -14,10 +14,10 @@ def load(path):
 
 
 class TerrainFirstBiomeCompatibilityTests(unittest.TestCase):
-    def test_public_natural_automate_does_not_inject_ecotone_or_cave_biomes(self):
+    def test_public_natural_automate_uses_shared_compat_not_forced_ecotone_or_depth_wrappers(self):
         preset=load(DATA/"worldgen/world_preset/natural_automate_three_realms.json")
         source=preset["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]
-        self.assertEqual(source["type"],"realscale:sky_ocean")
+        self.assertEqual(source["type"],"realscale:compatibility")
         self.assertEqual(source["source"]["type"],"realscale:geo_wonders_opt_in")
         self.assertEqual(source["source"]["source"],{
             "preset":"minecraft:overworld","type":"minecraft:multi_noise"
@@ -48,16 +48,16 @@ class TerrainFirstBiomeCompatibilityTests(unittest.TestCase):
             chain.append(source["type"])
             source=source.get("source")
         self.assertEqual(chain,[
-            "realscale:sky_ocean",
+            "realscale:compatibility",
             "realscale:geo_wonders_opt_in",
             "minecraft:multi_noise",
         ])
         self.assertNotIn("realscale:natural_ecotones",chain)
         self.assertNotIn("realscale:cave_depth_habitats",chain)
 
-    def test_public_world_menu_still_exposes_only_natural_automate(self):
+    def test_public_world_menu_preserves_natural_automate_and_adds_extended_terrain(self):
         tag=load(ROOT/"neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/normal.json")
-        self.assertEqual(tag["values"],["realscale:natural_automate_three_realms"])
+        self.assertEqual(tag["values"],["realscale:natural_automate_three_realms","realscale:extended_terrain"])
 
 
 if __name__=="__main__":

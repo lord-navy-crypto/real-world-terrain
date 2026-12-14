@@ -1,0 +1,71 @@
+name: Extended Terrain personal test JAR
+on:
+  push:
+    branches:
+      - feature/extended-terrain-4064
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: extended-personal-jar-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Assemble full NeoForge test JAR
+        working-directory: neoforge
+        run: gradle --no-daemon assemble
+      - name: Inspect artifact and preserve exact source identity
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, zipfile, hashlib, shutil, os, tomllib
+          jars=[p for p in pathlib.Path("neoforge/build/libs").glob("RealScale-NeoForge-1.21.1-*.jar") if not p.name.endswith(("-sources.jar","-javadoc.jar"))]
+          assert len(jars)==1, jars
+          sha=os.environ["SOURCE_SHA"]
+          src=jars[0]
+          with zipfile.ZipFile(src) as z:
+              assert z.testzip() is None
+              keys=set(z.namelist())
+              for name in ("CompatibilityBiomeSource","ExtendedSkyCellMath","NativeSectionBufferScope","mixin/ExtendedSkyCellMixin","mixin/ExtendedSkyCellMixinPlugin","mixin/NativeTallViewAreaMixin","mixin/NativeSectionVertexBufferMixin"):
+                  assert "org/realscale/neoforge/"+name+".class" in keys, name
+              configs=["realscale.extended.skycells.mixins.json","realscale.native_sections.mixins.json","realscale.extended_terrain.mixins.json"]
+              registered={item["config"] for item in tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode())["mixins"]}
+              for config in configs:
+                  assert config in keys and config in registered, config
+              for tag in ("normal","extended"):
+                  assert json.loads(z.read("data/minecraft/tags/worldgen/world_preset/"+tag+".json"))["values"]==["realscale:natural_automate_three_realms","realscale:extended_terrain"]
+              ext=json.loads(z.read("data/realscale/dimension_type/extended_terrain_overworld.json"))
+              assert (ext["min_y"],ext["height"])==(-2032,4064)
+          out=pathlib.Path("candidate"); out.mkdir(exist_ok=True)
+          dst=out/(src.stem+"-"+sha[:8]+".jar")
+          shutil.copy2(src,dst)
+          digest=hashlib.sha256(dst.read_bytes()).hexdigest()
+          (out/"SHA256SUMS.txt").write_text(digest+"  "+dst.name+"\n")
+          (out/"TESTING.txt").write_text("Source commit: "+sha+"\nMinecraft 1.21.1 / NeoForge 21.1.249 / Java 21.\nClient requires YACL 3.8.1+ for 1.21.1 NeoForge. Test disposable new worlds only; this is not a certified stable release.\nOptional JVM flags (test separately):\n-Drealscale.extended.skyCellFastPath=true\n-Drealscale.client.native_section_buffers=true\nReference for Extended sky noise: -Drealscale.extended.referenceNoise=true\nNo Cubic Chunks implementation included.\n")
+          print("PACKAGED_CANDIDATE",dst,digest)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RealScale-Extended-personal-test-${{ github.sha }}
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Run Extended and native section scope smoke checks
+        run: |
+          python3 -m unittest discover -s qa -p test_extended_terrain.py -v
+          python3 -m unittest discover -s qa -p test_shared_compatibility_biomes.py -v
+          mkdir -p /tmp/native-scope
+          javac -d /tmp/native-scope neoforge/src/main/java/org/realscale/neoforge/NativeSectionBufferScope.java qa/neoforge/NativeSectionBufferScopeCheck.java
+          java -cp /tmp/native-scope NativeSectionBufferScopeCheck

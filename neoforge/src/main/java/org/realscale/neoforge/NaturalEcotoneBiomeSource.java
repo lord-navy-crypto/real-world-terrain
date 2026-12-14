@@ -1,6 +1,7 @@
 package org.realscale.neoforge;
 
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
+import net.minecraft.world.level.levelgen.DensityFunction;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -35,7 +37,8 @@ public final class NaturalEcotoneBiomeSource extends BiomeSource {
     public static final MapCodec<NaturalEcotoneBiomeSource> CODEC =
             RecordCodecBuilder.mapCodec(instance -> instance.group(
                     BiomeSource.CODEC.fieldOf("source").forGetter(NaturalEcotoneBiomeSource::source),
-                    RegistryOps.retrieveGetter(Registries.BIOME)
+                    RegistryOps.retrieveGetter(Registries.BIOME),
+                    Codec.BOOL.optionalFieldOf("local_surface_only",false).forGetter(NaturalEcotoneBiomeSource::localSurfaceOnly)
             ).apply(instance, NaturalEcotoneBiomeSource::new));
 
     private record Rule(String target, int widthBlocks, Set<String> left, Set<String> right) {
@@ -188,11 +191,13 @@ public final class NaturalEcotoneBiomeSource extends BiomeSource {
     }
 
     private final BiomeSource source;
+    private final boolean localSurfaceOnly;
     private final ThreadLocal<SamplingCache> cached = ThreadLocal.withInitial(SamplingCache::new);
     private final Map<String, Holder<Biome>> transitionBiomes;
 
-    private NaturalEcotoneBiomeSource(BiomeSource source, HolderGetter<Biome> biomes) {
+    private NaturalEcotoneBiomeSource(BiomeSource source, HolderGetter<Biome> biomes, boolean localSurfaceOnly) {
         this.source = source;
+        this.localSurfaceOnly=localSurfaceOnly;
         this.transitionBiomes = new HashMap<>();
         for (Rule rule : RULES) {
             ResourceLocation location = ResourceLocation.fromNamespaceAndPath("realscale", rule.target());
@@ -216,6 +221,8 @@ public final class NaturalEcotoneBiomeSource extends BiomeSource {
         cache.positions.put(key, found);
         return found;
     }
+
+    private boolean localSurfaceOnly(){return localSurfaceOnly;}
 
     private BiomeSource source() {
         return source;
@@ -294,7 +301,11 @@ public final class NaturalEcotoneBiomeSource extends BiomeSource {
             SamplingCache cache) {
         Holder<Biome> original = sampleBase(quartX, quartY, quartZ, sampler, cache);
         // Surface ecotones must not be painted across caves or deep aquifers.
-        if (quartY < 12) return original;
+        if (localSurfaceOnly) {
+            // Opt-in for both public relief profiles: local depth, not absolute Y.
+            double depth=sampler.depth().compute(new DensityFunction.SinglePointContext(quartX*4,quartY*4,quartZ*4));
+            if(Math.abs(depth)>0.16)return original;
+        } else if (quartY < 12) return original;
         String current = vanillaId(original);
         if (current.isEmpty() || protectedWater(current) || !CANDIDATE_IDS.contains(current)) return original;
 

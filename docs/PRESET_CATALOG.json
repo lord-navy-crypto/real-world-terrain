@@ -4,16 +4,16 @@
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
   "source_version": "2.0.0-preview.2-test.12",
-  "public_menu_policy": "Exactly one public Natural Automate profile. The public profile is terrain-first: the original multi-noise biome source is preserved through identity/decorator wrappers, with only the optional sky-island biome. Ecotone and cave-habitat biome injection remains opt-in in hidden legacy/experimental presets.",
+  "public_menu_policy": "Natural Automate plus independent opt-in Extended Terrain; both new public presets use shared compatibility without sky islands; hidden reference presets remain unchanged.",
   "counts": {
-    "world_preset_json": 42,
-    "public_profiles": 1,
+    "world_preset_json": 43,
+    "public_profiles": 2,
     "hidden_or_legacy_profiles": 41,
-    "noise_settings_json": 34,
-    "density_function_json": 132,
+    "noise_settings_json": 35,
+    "density_function_json": 134,
     "biome_json": 82,
-    "configured_feature_json": 107,
-    "placed_feature_json": 123
+    "configured_feature_json": 109,
+    "placed_feature_json": 125
   },
   "public_profiles": [
     {
@@ -23,7 +23,7 @@
       "noise_settings": "natural_automate_v2",
       "terrain_model": "natural_baseline_plus_climate_gated_fitted_archetypes",
       "biome_source_chain": [
-        "realscale:sky_ocean",
+        "realscale:compatibility",
         "realscale:geo_wonders_opt_in",
         "minecraft:multi_noise"
       ],
@@ -35,8 +35,29 @@
       "validation_level": "new_profile_requires_multi_seed_saved_anvil_qa",
       "selection_model": "regional_affinity_temperature_humidity_topography_with_natural_fallback",
       "domain_model": "single_overworld_surface_underground_density_composition",
-      "biome_policy": "terrain_first_preserve_underlying_biome_source_no_ecotone_or_cave_habitat_injection",
-      "notes": "Public terrain-focused profile. Keeps the original multi-noise biome source and optional sky-island decorator; does not inject Natural Ecotone or Cave Depth biomes. Terrain density, cave geometry, climate shaping and surface rules remain RealScale-owned."
+      "biome_policy": "native_external_delegate_with_weighted_climate_tag_fallback_no_sky_islands",
+      "notes": "Public terrain-focused profile; shared compatibility over native multi-noise with GeoWonders identity. No sky islands in new worlds; explicit ecotone and native external IDs preserved."
+    },
+    {
+      "id": "extended_terrain",
+      "display_name": "Extended Terrain (Experimental)",
+      "status": "experimental_opt_in",
+      "noise_settings": "extended_terrain",
+      "terrain_model": "natural_automate_with_full_vertical_coordinate_envelope",
+      "biome_source_chain": [
+        "realscale:compatibility",
+        "minecraft:multi_noise"
+      ],
+      "dimensions": [
+        "minecraft:overworld",
+        "minecraft:the_nether",
+        "minecraft:the_end"
+      ],
+      "validation_level": "requires_new_world_boot_saved_anvil_and_modded_compatibility_matrix",
+      "selection_model": "sea_relative_extended_highland_relief",
+      "domain_model": "local_surface_depth_with_inverse_expanded_cave_topology",
+      "biome_policy": "shared_native_external_delegate_and_weighted_climate_tag_fallback",
+      "notes": "4064-block dimension; 127 blocks below sea at Y=-1905; 1968 additional blocks above sea, highland relief, scoped ores and cavern habitats; no sky islands. New worlds only."
     }
   ],
   "hidden_profiles": [
@@ -452,6 +473,6 @@
     "Measured DEM profiles are read-only and remain hidden from the ordinary Create World menu.",
     "The current multi-seed workflow exercises internal tva_alpine_three_realms and tva_canyon_three_realms smoothed QA profiles, not the public alpine_three_realms and canyon_three_realms fitted profiles. Do not count those internal runs as direct validation of the public fitted presets.",
     "The current Terrain Lab's legacy `landscape`/`alpine`/`canyon` blend families are a separate model from the six `TerrainArchetypeDensity` fitted families. The public Alpine and Canyon names therefore refer to different algorithms in the old editor and the public preset catalog.",
-    "Natural Automate is the sole public Create World preset. It composes the natural baseline with six climate/topography-gated fitted morphology kernels and retains the shared ecology and three-realm dimension stack."
+    "Natural Automate and Extended Terrain are the two public Create World presets. It composes the natural baseline with six climate/topography-gated fitted morphology kernels and retains the shared ecology and three-realm dimension stack."
   ]
 }

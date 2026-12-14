@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_21",
+  "package": "org.realscale.neoforge.mixin",
+  "mixins": [
+    "ExtendedTerrainFluidPickerMixin",
+    "ExtendedTerrainHeightContextMixin",
+    "ExtendedTerrainAbsoluteAnchorMixin",
+    "ExtendedLevelEcologyMixin",
+    "ExtendedBiomeClimateMixin",
+    "ExtendedServerWeatherMixin",
+    "ExtendedSlimeSpawnMixin",
+    "ExtendedInitialMobBiomeMixin",
+    "ExtendedPreliminarySurfaceMixin",
+    "ExtendedSkyAquiferMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "ExtendedClientWeatherMixin"
+  ]
+}

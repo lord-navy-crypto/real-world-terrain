@@ -50,8 +50,8 @@ class CoreSmoothing(unittest.TestCase):
       "realscale:"+smoothed+"/terrain_density")
     self.assertTrue((R/"noise_settings"/(legacy+".json")).is_file())
     self.assertTrue((R/"density_function"/legacy/"height_signal.json").is_file())
- def test_single_natural_automate_menu_entry_and_hidden_reference_resources(self):
-  stable=["realscale:natural_automate_three_realms"]
+ def test_two_public_menu_entries_and_hidden_reference_resources(self):
+  stable=["realscale:natural_automate_three_realms","realscale:extended_terrain"]
   self.assertTrue((R/"world_preset/tva_natural_wonders_experimental_three_realms.json").is_file())
   self.assertFalse((R/"world_preset/tva_wonders_invasion_three_realms.json").exists())
   self.assertTrue((R/"world_preset/tva_cave_ocean_ecology_test_three_realms.json").is_file())

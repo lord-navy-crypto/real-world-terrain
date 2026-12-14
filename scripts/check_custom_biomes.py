@@ -100,7 +100,7 @@ def test_natural_ecotone_preset():
     assert load(PRESETS / "realism_max.json") == original
     tag = load(ROOT.parent / "minecraft/tags/worldgen/world_preset/normal.json")
     assert (PRESETS / "realism_max_ecotones.json").is_file()  # historical preset remains available
-    assert tag["values"] == ["realscale:natural_automate_three_realms"]
+    assert tag["values"] == ["realscale:natural_automate_three_realms","realscale:extended_terrain"]
 
 def test_biome_lab():
     d = load(PRESETS / "biome_lab.json")
@@ -221,7 +221,7 @@ def test_grand_dimensions():
     mod_java = (ROOT.parents[2] / "java/org/realscale/neoforge/RealScaleMod.java").read_text()
     assert '"grand_end_density"' in mod_java
     tag = load(ROOT.parent/"minecraft/tags/worldgen/world_preset/normal.json")
-    assert tag["values"] == ["realscale:natural_automate_three_realms"]
+    assert tag["values"] == ["realscale:natural_automate_three_realms","realscale:extended_terrain"]
     assert (PRESETS/"realism_max_three_realms.json").exists()
     for file in ("realism_max.json","realism_max_ecotones.json"):
         assert load(PRESETS/file)["dimensions"]["minecraft:the_nether"]["generator"]["settings"] == "minecraft:nether"
@@ -232,7 +232,10 @@ def test_rare_earth_opt_in():
     normal = load(PRESETS / "natural_automate_three_realms.json")
     source = preview["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]
     assert source["type"] == "realscale:rare_earth_biomes_v1"
-    preview["dimensions"]["minecraft:overworld"]["generator"]["biome_source"] = source["source"]
+    # The historical opt-in ecology deliberately retains its old Sky Ocean chain.
+    assert source["source"]["type"] == "realscale:sky_ocean"
+    assert normal["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]["type"] == "realscale:compatibility"
+    preview["dimensions"]["minecraft:overworld"]["generator"]["biome_source"] = normal["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]
     assert preview == normal
     modifier = load(MODIFIERS / "rare_earth_surface.json")
     assert len(set(modifier["biomes"])) == 13

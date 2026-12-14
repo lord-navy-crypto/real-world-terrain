@@ -6,7 +6,7 @@ modId="realscale"
 version="2.0.0-preview.2-test.12"
 displayName="RealScale — Terrain, Caves & Oceans (Experimental)"
 authors="RealScale Research"
-description="Experimental single-entry three-realm terrain. Natural Automate composes the natural baseline with six climate/topography-gated fitted morphology kernels, smooth cross-fades and natural fallback. Includes ecotones, cave habitats, offshore skylands and expanded Nether/End."
+description="Experimental three-realm terrain with legacy-compatible Natural Automate and opt-in Extended Terrain. Natural Automate composes the natural baseline with six climate/topography-gated fitted morphology kernels, smooth cross-fades and natural fallback. Includes ecotones, cave habitats, offshore skylands and expanded Nether/End."
 [[dependencies.realscale]]
 modId="neoforge"
 type="required"
@@ -76,3 +76,15 @@ config="realscale.client.experiment.mixins.json"
 # optional IrisApi reports an active shader pack.
 [[mixins]]
 config="realscale.geometryclipmap.mixins.json"
+
+# Only the independent Extended Terrain generator opts into the deeper fluid table.
+[[mixins]]
+config="realscale.extended_terrain.mixins.json"
+
+# Opt-in native tall-world GPU buffer allocation experiment (vanilla renderer only).
+[[mixins]]
+config="realscale.native_sections.mixins.json"
+
+# Opt-in selective native material evaluation in proven empty Extended cells.
+[[mixins]]
+config="realscale.extended.skycells.mixins.json"

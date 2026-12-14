@@ -36,6 +36,7 @@ public final class SkyIslandFeature extends Feature<NoneFeatureConfiguration> {
     }
 
     private boolean placeUnprofiled(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+        if (TVAWorldGuard.hasExtendedTerrain(context)) return false;
         if (!(context.chunkGenerator().getBiomeSource() instanceof SkyOceanBiomeSource))
             return false; // Existing worlds and vanilla presets cannot create islands.
         WorldGenLevel world = context.level();

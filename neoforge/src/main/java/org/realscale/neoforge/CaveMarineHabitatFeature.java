@@ -96,12 +96,12 @@ public final class CaveMarineHabitatFeature extends Feature<NoneFeatureConfigura
      * scans an entire tall column or requests neighboring chunks. Skip any
      * site too close to the REAL upper world surface.
      */
-    private static BlockPos findCave(WorldGenLevel w,BlockPos origin){
-        int surface=w.getHeight(Heightmap.Types.WORLD_SURFACE_WG,
+    private static BlockPos findCave(WorldGenLevel w,BlockPos origin,boolean extended){
+        int surface=w.getHeight(extended ? Heightmap.Types.OCEAN_FLOOR_WG : Heightmap.Types.WORLD_SURFACE_WG,
                 origin.getX(),origin.getZ())-1;
         int min=w.getMinBuildHeight()+4; // Include vanilla caves below the grand-network floor.
         int max=Math.min(w.getMaxBuildHeight()-4,
-                Math.min(GrandOverworldCaveNetwork.MAX_Y,surface-ROOF_DEPTH));
+                Math.min(extended ? w.getMaxBuildHeight()-4 : GrandOverworldCaveNetwork.MAX_Y,surface-ROOF_DEPTH));
         if(min>max)return null;
         int y=HabitatFloorSearch.nearest(origin.getY(),min,max,36,
                 v->cavePocket(w,new BlockPos(origin.getX(),v,origin.getZ())));
@@ -109,8 +109,8 @@ public final class CaveMarineHabitatFeature extends Feature<NoneFeatureConfigura
                 : new BlockPos(origin.getX(),y,origin.getZ());
     }
     private boolean decorateCave(WorldGenLevel w,BlockPos origin,
-                                 net.minecraft.util.RandomSource random) {
-        BlockPos anchor=findCave(w,origin);
+                                 net.minecraft.util.RandomSource random,boolean extended) {
+        BlockPos anchor=findCave(w,origin,extended);
         if(anchor==null)return false;
         int changed=0;
         for(int attempt=0;attempt<15 && changed<6;attempt++){
@@ -120,6 +120,7 @@ public final class CaveMarineHabitatFeature extends Feature<NoneFeatureConfigura
             BlockPos p=anchor.offset(dx,0,dz);
             if(!sameChunk(origin,p))continue;
             // Do not overwrite bedrock, veins, existing plants or structures.
+            if(extended && p.getY()>w.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,p.getX(),p.getZ())-1-ROOF_DEPTH)continue;
             if(!cavePocket(w,p))continue;
             BlockPos ground=p.below();
             BlockState original=w.getBlockState(ground);
@@ -285,7 +286,7 @@ public final class CaveMarineHabitatFeature extends Feature<NoneFeatureConfigura
         BlockPos origin=context.origin();
         ATTEMPTS[kind.ordinal()].increment();
         boolean cave=kind.ordinal()<=CAVE_KINDS;
-        boolean changed=cave ? decorateCave(w,origin,context.random())
+        boolean changed=cave ? decorateCave(w,origin,context.random(),TVAWorldGuard.hasExtendedTerrain(context))
                 : decorateMarine(w,origin,context.chunkGenerator().getSeaLevel(),
                         context.random());
         if(changed)PLACEMENTS[kind.ordinal()].increment();

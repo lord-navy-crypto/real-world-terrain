@@ -31,8 +31,8 @@ def main() -> int:
 
     if len(all_ids) != len(set(all_ids)):
         fail("duplicate preset ID in catalog")
-    if len(public_ids) != 1:
-        fail(f"expected exactly one public profile, found {len(public_ids)}")
+    if public_ids != ["natural_automate_three_realms", "extended_terrain"]:
+        fail(f"unexpected public profile IDs/order: {public_ids}")
     if len(hidden) + len(legacy) != catalog["counts"]["hidden_or_legacy_profiles"]:
         fail("hidden/legacy catalog count does not match metadata")
 
@@ -100,7 +100,7 @@ def main() -> int:
             if environment.get("region_selector", {}).get("noise") != "minecraft:offset":
                 fail("Natural Automate regional selector must reference a registered vanilla noise")
             expected_chain = [
-                "realscale:sky_ocean",
+                "realscale:compatibility",
                 "realscale:geo_wonders_opt_in",
                 "minecraft:multi_noise",
             ]
@@ -137,7 +137,7 @@ def main() -> int:
             fail(f"{key}: catalog says {expected}, repository has {actual}")
 
     print(
-        "PASS: preset catalog matches all 41 world presets, both single-entry menu tags, "
+        "PASS: preset catalog matches all cataloged world presets, both two-entry menu tags, "
         "public noise settings, biome-source chains and audited resource counts."
     )
     return 0

@@ -56,12 +56,12 @@ def source_chain(source):
 
 
 class RealScaleBrandingAndSaveCompatibility(unittest.TestCase):
-    def test_new_world_menu_exposes_only_the_unified_natural_automate_profile(self):
-        menu = ["realscale:natural_automate_three_realms"]
+    def test_new_world_menu_exposes_natural_automate_and_extended_terrain(self):
+        menu = ["realscale:natural_automate_three_realms","realscale:extended_terrain"]
         for name in ("normal", "extended"):
             tag = read(TAG_ROOT / (name + ".json"))
             self.assertEqual(tag["values"], menu)
-            self.assertEqual(len(set(tag["values"])), 1)
+            self.assertEqual(len(set(tag["values"])), len(menu))
             self.assertNotIn("realscale:usgs_big_sur", tag["values"])
 
     def test_natural_baseline_and_six_fitted_presets_remain_packaged_but_hidden(self):
@@ -80,7 +80,7 @@ class RealScaleBrandingAndSaveCompatibility(unittest.TestCase):
         self.assertEqual(overworld["generator"]["settings"], "realscale:natural_automate_v2")
         self.assertEqual(
             source_chain(overworld["generator"]["biome_source"]),
-            ["realscale:sky_ocean", "realscale:geo_wonders_opt_in",
+            ["realscale:compatibility", "realscale:geo_wonders_opt_in",
              "minecraft:multi_noise"],
         )
         noise = read(RES / "data/realscale/worldgen/noise_settings/natural_automate_v2.json")

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "realscale:deep_fungal_caverns",
+    "realscale:glowing_moss_grottos",
+    "realscale:underground_springs",
+    "realscale:damp_limestone_caverns",
+    "realscale:dry_karst_caves",
+    "realscale:fossil_limestone_caves",
+    "realscale:montane_mist_forest",
+    "realscale:congo_peat_swamp_forest"
+  ]
+}

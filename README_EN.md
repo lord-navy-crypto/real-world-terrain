@@ -4,11 +4,16 @@ An experimental real-scale terrain and ecology mod for Minecraft 1.21.1 / NeoFor
 
 The repository is undergoing an architecture consolidation. The goal is to organize terrain, ecology, dimensions, structures, visualization and performance into one coherent product rather than continuing to add overlapping presets and configuration entry points.
 
-## Current Create World menu (2026-11-21)
+**Independent experimental preset: Extended Terrain** — New worlds only, Y=-2032 through 2031 (4064 blocks), with sea level -1905 and the original 127 blocks below sea, expanded above-sea relief, local mountain caves and sea-relative ore/habitat compatibility, and no sky islands. Legacy save IDs are unchanged. See [design and validation](docs/EXTENDED_TERRAIN.md).
 
-The `normal` and `extended` world-preset tags expose **one RealScale choice**:
+**Shared compatibility layer** — New Natural Automate and Extended Terrain worlds disable sky islands, preserve native external biomes and prioritize suitable optional external / vanilla / RealScale region candidates (40 / 30 / 30). Extend biome tags using datapacks; registered structures, ores and independent dimensions keep their normal integrations. See [compatibility contract and matrix](docs/TERRAIN_FIRST_BIOME_COMPATIBILITY.md).
 
-1. **Natural Automate Three Realms** — the unified experimental engine, combining the natural-smoothed baseline, six fitted morphology kernels, climate/regional suitability, smooth cross-fades, shared ecology layers and the expanded Cave Exploration V2 underground network. The public preset points to a new versioned `natural_automate_v2` noise-settings ID; the old `natural_automate` registry entry is retained unchanged for existing saves.
+## Current Create World menu
+
+The `normal` and `extended` world-preset tags expose **two RealScale choices**:
+
+1. **Natural Automate Three Realms** — the unified experimental engine, combining the natural-smoothed baseline, six fitted morphology kernels, climate/regional suitability, smooth cross-fades, shared ecology layers and the expanded Cave Exploration V2 underground network. The public Natural Automate preset points to a new versioned `natural_automate_v2` noise-settings ID; the old `natural_automate` registry entry is retained unchanged for existing saves.
+2. **Extended Terrain** — opt-in 4064-block vertical range and highland relief and cave/ore compatibility experiment.
 
 The natural baseline and six standalone fitted presets remain packaged as hidden compatibility and QA references. Their algorithms are not separate player-selectable world modes. The fitted kernels remain experimental geographic approximations; the unified selector does not imply that every generated region is an exact real-world match.
 
@@ -18,7 +23,7 @@ The natural baseline and six standalone fitted presets remain packaged as hidden
 
 - **Terrain Engine:** Realism MAX, Terrain Archetypes, DEM, mountain relief, erosion, strata and river terrain.
 - **Ecology Engine:** Natural Ecotones, Sky Ocean, Sky Islands, Cave Depth Habitats, marine/cave ecology and optional Geological Wonders.
-- **World Systems:** expanded Overworld caves, Grand Nether / End, sky islands, structure-density packs, the 100-structure architecture library and optional water transport.
+- **World Systems:** expanded Overworld caves, Grand Nether / End, optional sky islands in hidden experimental presets, structure-density packs, the 100-structure architecture library and optional water transport.
 - **RealScale Studio:** a unified home for Terrain Lab, Climate Inspector and Performance Studio. World Atlas has been retired and removed.
 - **Performance:** world-generation sampling, cache diagnostics, client frame intervals and optional chunk-upload pacing.
 - **Compatibility:** optional Distant Horizons / Chunky hooks and external client-visual tools.

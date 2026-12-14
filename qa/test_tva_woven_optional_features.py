@@ -49,13 +49,13 @@ class GeoWondersOptInTest(unittest.TestCase):
         self.assertEqual(ecotones["source"]["type"],"minecraft:multi_noise")
         self.assertNotIn("cross_realm",json.dumps(self.wonders))
 
-    def test_wonders_remain_opt_in_and_single_profile_public_menu_is_preserved(self):
+    def test_wonders_remain_opt_in_and_two_public_profiles_are_preserved(self):
         canonical=json.dumps(self.canonical)
         self.assertNotIn("geo_wonders_opt_in",canonical)
         self.assertNotIn("cross_realm",canonical)
         self.assertTrue((JAVA/"GeoWondersBiomeSource.java").is_file())
         self.assertTrue((JAVA/"SkyOceanBiomeSource.java").is_file())
-        expected=["realscale:natural_automate_three_realms"]
+        expected=["realscale:natural_automate_three_realms","realscale:extended_terrain"]
         for tag_name in ("normal","extended"):
             with self.subTest(tag=tag_name):
                 entry=load(TAGS/(tag_name+".json"))

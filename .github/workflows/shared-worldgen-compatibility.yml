@@ -1,0 +1,48 @@
+name: Shared worldgen compatibility fixture
+on:
+  pull_request:
+    paths:
+      - 'neoforge/src/main/java/org/realscale/neoforge/*Compatibility*.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/NaturalEcotoneBiomeSource.java'
+      - 'neoforge/src/main/resources/data/**/worldgen/world_preset/**'
+      - 'neoforge/src/main/resources/data/**/tags/worldgen/biome/**'
+      - 'qa/neoforge/compat_biome_world_boot.py'
+      - 'qa/test_shared_compatibility_biomes.py'
+      - '.github/workflows/shared-worldgen-compatibility.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compatibility-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [natural_automate_three_realms, extended_terrain]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Validate policy and deterministic weighting
+        run: python3 -m unittest discover -s qa -p 'test_shared_compatibility_biomes.py' -v
+      - name: Boot and verify external fixture biome, structure and dimension
+        env:
+          REALSCALE_COMPAT_PRESET: realscale:${{ matrix.mode }}
+        run: python3 qa/neoforge/compat_biome_world_boot.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Shared-Worldgen-Compatibility-${{ matrix.mode }}
+          path: |
+            neoforge/build/compat-fixture-server.log
+            neoforge/build/compat-fixture-report.json
+          if-no-files-found: warn

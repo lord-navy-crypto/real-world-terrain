@@ -18,6 +18,7 @@ public final class MountainBasinTemperatureDensity
         implements DensityFunction.SimpleFunction {
     private final DensityFunction base, heightSignal, continents, selector;
     private final double warmth;
+    private final int seaLevel;
     private final ThreadLocal<Site> current = ThreadLocal.withInitial(Site::new);
 
     private static final class Site {
@@ -30,6 +31,13 @@ public final class MountainBasinTemperatureDensity
     public MountainBasinTemperatureDensity(DensityFunction base,
             DensityFunction heightSignal, DensityFunction continents,
             DensityFunction selector, double warmth) {
+        this(base,heightSignal,continents,selector,warmth,63);
+    }
+
+    public MountainBasinTemperatureDensity(DensityFunction base,
+            DensityFunction heightSignal, DensityFunction continents,
+            DensityFunction selector, double warmth, int seaLevel) {
+        this.seaLevel=seaLevel;
         this.base=base; this.heightSignal=heightSignal;
         this.continents=continents; this.selector=selector;
         this.warmth=warmth;
@@ -40,6 +48,7 @@ public final class MountainBasinTemperatureDensity
     public DensityFunction continents() {return continents;}
     public DensityFunction selector() {return selector;}
     public double warmth() {return warmth;}
+    public int seaLevel() {return seaLevel;}
 
     public static final MapCodec<MountainBasinTemperatureDensity> MAP_CODEC =
             RecordCodecBuilder.mapCodec(i -> i.group(
@@ -47,7 +56,8 @@ public final class MountainBasinTemperatureDensity
                     DensityFunction.HOLDER_HELPER_CODEC.fieldOf("height_signal").forGetter(MountainBasinTemperatureDensity::heightSignal),
                     DensityFunction.HOLDER_HELPER_CODEC.fieldOf("continents").forGetter(MountainBasinTemperatureDensity::continents),
                     DensityFunction.HOLDER_HELPER_CODEC.fieldOf("selector").forGetter(MountainBasinTemperatureDensity::selector),
-                    Codec.doubleRange(0.0, 0.25).fieldOf("warmth").forGetter(MountainBasinTemperatureDensity::warmth)
+                    Codec.doubleRange(0.0, 0.25).fieldOf("warmth").forGetter(MountainBasinTemperatureDensity::warmth),
+                    Codec.INT.optionalFieldOf("sea_level",63).forGetter(MountainBasinTemperatureDensity::seaLevel)
             ).apply(i, MountainBasinTemperatureDensity::new));
     private static final KeyDispatchDataCodec<MountainBasinTemperatureDensity> DISPATCH =
             KeyDispatchDataCodec.of(MAP_CODEC);
@@ -84,9 +94,9 @@ public final class MountainBasinTemperatureDensity
     @Override public double compute(DensityFunction.FunctionContext ctx) {
         double original=base.compute(ctx);
         if(warmth==0)return original;
-        // The altitude multiplier vanishes completely at Y<=80. Do not
+        // The altitude multiplier vanishes completely at sea level +17. Do not
         // sample continents/height noise in that common case.
-        double exposedLand=GeoMath.smoothstep(80,200,ctx.blockY());
+        double exposedLand=GeoMath.smoothstep(seaLevel+17,seaLevel+137,ctx.blockY());
         if(exposedLand<=0.0)return original;
         // The hash-only site geometry is cheaper than either the
         // continentalness or the height noise. Outside the 0.78 basin core,
@@ -112,7 +122,7 @@ public final class MountainBasinTemperatureDensity
     @Override public DensityFunction mapAll(DensityFunction.Visitor visitor) {
         return visitor.apply(new MountainBasinTemperatureDensity(base.mapAll(visitor),
                 heightSignal.mapAll(visitor),continents.mapAll(visitor),
-                selector.mapAll(visitor),warmth));
+                selector.mapAll(visitor),warmth,seaLevel));
     }
     @Override public double minValue(){return base.minValue();}
     @Override public double maxValue(){return base.maxValue()+warmth;}
