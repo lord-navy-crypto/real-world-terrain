@@ -1,4 +1,4 @@
-# RealScale Cubic World — Phase 1 offline engineering prototype
+# RealScale Cubic World — Phase 2 offline engineering prototype
 
 This is a separate Java 21 research source tree, NOT a Minecraft mod or
 a playable preset. It is not referenced by the NeoForge build and does not
@@ -26,7 +26,7 @@ NeoForge dependency. Temporary output is cleaned automatically.
 | PackedCubeIndex | Checked 64-bit dimension-local packed index; full-coordinate fallback required outside 22-bit X/Z, 20-bit Y |
 | CubeTicket / CubeInterestTracker | XYZ demand window; rebuild only when the player's cube or configuration changes |
 | CubeTask | Explicit strict earlier-stage dependency DAG |
-| CubeScheduler | Coalesced owner tickets, bounded target and dependency admission, priority, fair dispatch, cancellation and retries |
+| CubeScheduler | Coalesced owner tickets, bounded admission and per-owner graph reuse, reverse dependency index, dual ordered ready queues, optional bounded retention, cancellation and retries |
 | CubeExecutor | Fixed platform-worker pool, bounded leases, completion-event wakeups |
 | CubeData | Immutable 4096-byte-or-uniform-one-byte synthetic block payload; canonical SHA-256 |
 | CubeBackend / SyntheticCubeBackend | Side-effect-free backend contract; exact synthetic air fast path and immutable cross-cube surface read |
@@ -53,13 +53,27 @@ inside workers, and callbacks with wrong lease IDs are rejected. Removed
 in-flight tasks are not interrupted; they hold their lease until completion.
 If their demand or required dependency data disappeared, the output is
 discarded; later re-request may regenerate it. Failed tasks require explicit
-retry. Finished data are retained only while demanded.
+retry. The default scheduler drops finished data when no longer demanded.
+An optional CacheLimits(entries, bytes) enables retention of pristine immutable
+stage outputs after unloading. It removes oldest retained entries when either
+limit is reached. Cost is estimated as 128 bytes plus encoded payload size
+per entry, not actual JVM heap consumption. Stage outputs are promoted only
+after all dependencies are complete; absent or evicted entries regenerate.
+The scheduler and its cache must be scoped to one immutable world/gen identity
+(seed, generator version, configuration and datapacks). No player edits,
+persisted final data, live registries or nondeterministic outputs may enter
+this retention path. Cache is default-off and in-memory only.
 
-This prototype recomputes the bounded dependency union on interest changes
-and sorts eligible work per dispatch batch. It is not an incremental graph
-or fully optimized scheduler yet. Limits constrain tasks/leases, not exact
-object overhead or byte usage. Running leases retain immutable input references.
-Only a single coordinator should pump the executor and own its leases.
+Identical tickets now short-circuit. Unchanged owners reuse their dependency
+plans, retaining at most four times maxTasks total plan entries; a changed
+owner still rebuilds its plan. The union and reverse dependencies are rebuilt
+transactionally at interest changes. The ready queues are indexed by priority
+and age; completion checks only direct successors, not all desired entries.
+Queue insertion/removal is logarithmic in eligible tasks; a ticket reconcile
+still visits the union. The regular limits constrain active tasks/leases,
+not exact object overhead; retention is a separate budget. Running leases
+retain immutable input references. Only a single coordinator should pump
+the executor and own its leases.
 
 ## Persistence semantics
 
@@ -110,10 +124,37 @@ with four. Timings vary with machine/JIT/order and include coordinator overhead;
 not a reliable throughput ratio or a Minecraft benchmark. Do not extrapolate
 from synthetic terrain to FPS, RealScale generation, or third-party mod packs.
 
+## Phase 2 local validation
+
+The complete original JDK test suite still passes. New checks:
+
+- 27 READY cubes, 306 dependency tasks: empty-cache revisit dispatches another
+  306 jobs; adequately sized retention restores all 306 with zero new worker
+  jobs, exact digest parity. Retained data are not visible as active cubes.
+- 20 overlapping/two-owner movement and removal steps: large, tiny and disabled
+  caches agree on all READY digests. The large cache records 1,367 hits including
+  warm-up; the intentionally tiny 48-entry / 8192-byte cache records zero hits
+  in this dense movement fixture and 1,424 evictions. A separate all-air
+  partial-stage test with eight retained entries reuses exactly eight tasks and
+  validates digest parity. This demonstrates real cache-size sensitivity.
+- Unchanged ticket is a no-op; moving one owner rebuilds only its plan.
+  Plan entries and retained bytes/entries remain within their budgets.
+- With 1010 tasks, single-job dispatch and no interest changes, phase 1's
+  algorithm would inspect 1,021,110 desired entries (1011 dispatch attempts
+  including the final empty attempt). Phase 2 actually performs 3,935
+  readiness checks, including initial admission and successor notifications.
+  These counts compare traversal work, not total CPU instructions or elapsed
+  time. Queue operations also incur overhead.
+- Latest local timing: 47 ms (one worker), 58 ms (four workers), with 1010
+  synthetic tasks after other tests warmed the JVM. This is not a reliable
+  parallel speedup or cross-phase timing comparison.
+
 ## Next engineering gates
 
-1. Incremental ticket-diff DAG and priority heaps with bounded, byte-weighted
-   caches for immutable products. Compare against this JDK reference.
+1. Remaining scheduler work: incremental moving-window edge diff, efficient
+   priority updates without rebuilding the union, cache admission based on
+   revisit likelihood, byte accounting for live inputs and realistic profiling.
+   Current ordered queues and retention are research-only.
 2. Map actual 1.21.1 NoiseChunk/NoiseRouter, biome/heightmap and structure
    state to immutable cube snapshots, inventory interpolation and Beardifier
    dependencies. Implement an OFFLINE RealScale density adapter; compare

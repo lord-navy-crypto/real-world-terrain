@@ -170,6 +170,89 @@ public final class CubeResearchChecks {
         check(!a.equals(generateOrder(43,false,false)),"different seed");
         System.out.println("determinism: "+a.size()+" READY cube digests match across order and four workers PASS");
     }
+    private static void smartScheduling()throws Exception {
+        var limits=new CubeScheduler.Limits(16,4096,16,2,8);
+        var warm=new CubeScheduler(List.of(B),limits,new CubeScheduler.CacheLimits(4096,32L*1024*1024));
+        var cold=new CubeScheduler(List.of(B),limits);
+        var backend=new SyntheticCubeBackend(B,42,-1905);
+        var t=ticket("a",key(0,-119,0),1,1,READY,CubeTicket.Priority.PLAYER);
+        warm.putTicket(t);cold.putTicket(t);
+        drain(warm,backend,new Random(3));drain(cold,backend,new Random(4));
+        long work=warm.snapshot().dispatched();
+        var original=readyDigests(warm);
+        warm.removeTicket("a");cold.removeTicket("a");
+        check(warm.efficiency().cacheEntries()==work,"unloaded stage retention");
+        check(warm.ready(t.center()).isEmpty(),"retention is not active demand");
+        warm.putTicket(t);cold.putTicket(t);
+        drain(warm,backend,new Random(5));drain(cold,backend,new Random(6));
+        check(warm.snapshot().dispatched()==work&&warm.efficiency().cacheHits()==work,"zero worker jobs warm revisit");
+        check(cold.snapshot().dispatched()==2*work,"cold revisit baseline");
+        check(readyDigests(warm).equals(original)&&original.equals(readyDigests(cold)),"revisit exact digests");
+        System.out.printf("SMART_REVISIT requested=%d coldJobs=%d warmJobs=0 cacheHits=%d%n",original.size(),work,warm.efficiency().cacheHits());
+
+        var b=ticket("b",key(3,-119,0),1,0,READY,CubeTicket.Priority.PLAYER);
+        warm.putTicket(b);cold.putTicket(b);
+        long built=warm.efficiency().graphsBuilt(),reused=warm.efficiency().graphsReused();
+        warm.putTicket(b);
+        check(warm.efficiency().graphsBuilt()==built&&warm.efficiency().graphsReused()==reused,"unchanged ticket no-op");
+        var shifted=ticket("a",key(1,-119,0),1,1,READY,CubeTicket.Priority.PLAYER);
+        warm.putTicket(shifted);cold.putTicket(shifted);
+        check(warm.efficiency().graphsBuilt()==built+1&&warm.efficiency().graphsReused()==reused+1,"only changed owner graph rebuilt");
+
+        // Small cache forces stage-level partial hits and evictions. Compare all
+        // READY payloads with a no-cache reference after overlapping movements.
+        var small=new CubeScheduler(List.of(B),limits,new CubeScheduler.CacheLimits(48,8192));
+        Random random=new Random(830);
+        for(int i=0;i<20;i++) {
+            String owner=i%2==0?"a":"b";
+            if(i%5==4) {small.removeTicket(owner);warm.removeTicket(owner);cold.removeTicket(owner);}
+            else {
+                var move=ticket(owner,key(random.nextInt(-2,3),-119+random.nextInt(3),random.nextInt(-2,3)),
+                    1,0,READY,CubeTicket.Priority.PLAYER);
+                small.putTicket(move);warm.putTicket(move);cold.putTicket(move);
+            }
+            // Align initial ticket sets on all three schedulers.
+            if(i==0){warm.removeTicket("b");cold.removeTicket("b");}
+            drain(small,backend,random);drain(warm,backend,random);drain(cold,backend,random);
+            check(readyDigests(small).equals(readyDigests(cold))&&readyDigests(warm).equals(readyDigests(cold)),"moving cache parity "+i);
+            var e=small.efficiency();
+            check(e.cacheEntries()<=48&&e.cacheBytes()<=8192,"retention budgets");
+            check(small.snapshot().eligible()==0&&small.snapshot().blocked()==0,"queue fully drained");
+            check(e.cachedPlanTasks()<=4L*limits.maxTasks(),"graph memory budget");
+        }
+        check(small.efficiency().cacheEvictions()>0,"tiny cache evicts");
+        var partial=new CubeScheduler(List.of(B),limits,new CubeScheduler.CacheLimits(8,1024*2));
+        var sky=ticket("sky",key(0,100,0),1,1,READY,CubeTicket.Priority.PLAYER);
+        partial.putTicket(sky);drain(partial,backend,random);
+        long skyJobs=partial.snapshot().dispatched();
+        var skyDigests=readyDigests(partial);
+        partial.removeTicket("sky");partial.putTicket(sky);drain(partial,backend,random);
+        check(partial.efficiency().cacheHits()==8&&partial.snapshot().dispatched()==2*skyJobs-8,"bounded partial cache reuse");
+        check(readyDigests(partial).equals(skyDigests),"partial stage cache digest parity");
+
+        var queue=scheduler(6000,1);
+        queue.putTicket(ticket("queue",key(0,100,0),2,2,READY,CubeTicket.Priority.PLAYER));
+        long count=queue.snapshot().desiredTasks(),oldChecks=0;
+        while(true) {
+            oldChecks+=count; // Phase 1 scans all desired entries on each single-job dispatch.
+            var batch=queue.dispatch(1);
+            if(batch.isEmpty())break;
+            var j=batch.getFirst();
+            check(queue.complete(j,backend.execute(j.task(),j.inputs())),"queue completion");
+        }
+        check(queue.snapshot().residentTasks()==count,"queue fixture drained");
+        long checks=queue.efficiency().readyChecks();
+        check(checks<oldChecks/10,"indexed queue avoids repeated full scans");
+        System.out.printf("SMART_QUEUE tasks=%d phase1FullScanEntries=%d indexedReadyChecks=%d%n",count,oldChecks,checks);
+        System.out.printf("SMART_MOVEMENT steps=20 smallHits=%d smallEvictions=%d fullHits=%d graphsBuilt=%d graphsReused=%d readyChecks=%d%n",
+                small.efficiency().cacheHits(),small.efficiency().cacheEvictions(),warm.efficiency().cacheHits(),
+                warm.efficiency().graphsBuilt(),warm.efficiency().graphsReused(),warm.efficiency().readyChecks());
+    }
+    private static Map<CubeKey,String> readyDigests(CubeScheduler s) {
+        var result=new HashMap<CubeKey,String>();
+        for(var task:s.desiredTasks())if(task.stage()==READY)result.put(task.cube(),s.ready(task.cube()).orElseThrow().digest());
+        return result;
+    }
     private static void airProof() {
         var fast=new SyntheticCubeBackend(B,42,-1905);
         var reference=new SyntheticCubeBackend(B,42,-1905);
@@ -259,7 +342,7 @@ public final class CubeResearchChecks {
         }
     }
     public static void main(String[] args)throws Exception {
-        coordinates();scheduling();determinism();airProof();storage();
+        coordinates();scheduling();determinism();smartScheduling();airProof();storage();
         if(List.of(args).contains("--bench"))benchmark();
         System.out.println("CUBIC_RESEARCH_CHECKS_PASS");
     }

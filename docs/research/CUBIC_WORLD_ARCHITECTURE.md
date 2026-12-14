@@ -1,6 +1,6 @@
 # RealScale Cubic World Architecture — research-only branch
 
-Status: Phase 1 isolated offline prototype, not a playable preset or a release candidate.
+Status: Phase 2 isolated offline prototype, not a playable preset or a release candidate.
 Target baseline: Minecraft 1.21.1 / NeoForge 21.1.249 / Java 21.
 Source baseline: 905481f1d2a4416b8cfd3b012fea47bb8159fb99 (the Extended Terrain personal-test candidate).
 Branch: research/cubic-chunks-architecture.
@@ -112,3 +112,15 @@ Do not silently migrate existing worlds.
 The parent commit remains the package candidate. The initial research commit contained documentation only. Subsequent Phase 1 commits add isolated research sources outside NeoForge. The personal-test artifact must be built from
 feature/extended-terrain-4064 and retain exactly Natural Automate and Extended
 Terrain in the existing preset menus. No research branch merge or release.
+
+### Phase 2 scheduler update
+
+The standalone JDK research code now uses a reverse dependency index and
+dual ordered ready queues instead of scanning and sorting the whole active
+graph per dispatch. Owner plans are reused for unchanged tickets; the full
+union is still rebuilt when interest changes. Optional memory retention
+is bounded by entry count and estimated bytes and only accepts pristine
+deterministic stage outputs under one immutable generator identity. It is
+not a cache of edited Minecraft saves and not enabled in production.
+The research README records exact visitation counts, digest parity, cache
+budget stress and remaining limitations.
