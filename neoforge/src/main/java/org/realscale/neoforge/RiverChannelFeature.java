@@ -383,6 +383,7 @@ public final class RiverChannelFeature extends Feature<NoneFeatureConfiguration>
         int floor = Math.max(level.getMinBuildHeight() + 8, noise.getSeaLevel() + 6);
         boolean made = false;
         int highlandReaches = 0;
+        int highlandThreshold = TVAWorldGuard.hasExtendedTerrain(context) ? noise.getSeaLevel()+65 : 128;
 
         // Capture the 16x16 surface before writing any water. Previously a
         // neighboring column could see a heightmap already changed by an
@@ -442,7 +443,7 @@ public final class RiverChannelFeature extends Feature<NoneFeatureConfiguration>
                 // In high mountains, bank overflow is an intended natural
                 // effect. Paired ice/water reaches can descend into cascades.
                 // Other climates retain the protected-bank algorithm.
-                if (top.getY() >= Math.max(128, floor + 32)
+                if (top.getY() >= Math.max(highlandThreshold, floor + 32)
                         && highlandReaches < MAX_HIGHLAND_REACHES
                         && tryHighlandOverflowReach(level, chunk, top, floor, maxGrade)) {
                     highlandReaches++;

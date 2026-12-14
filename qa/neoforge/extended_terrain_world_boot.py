@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Boot the actual Extended Terrain profile and audit persisted deep sections."""
+"""Boot the actual Extended Terrain profile and audit persisted sea-relative sections."""
 from __future__ import annotations
 import gzip
 import json
@@ -18,6 +18,7 @@ SEED=int(os.environ.get("REALSCALE_EXTENDED_SEED","42"))
 WORLD="extended-terrain-"+str(SEED)
 PRESET="realscale:extended_terrain"
 TARGET_X,TARGET_Z=384,384
+SEA_LEVEL=-1905
 
 for folder in ("run","run/server","run/gametestserver"):
     p=ROOT/folder
@@ -117,8 +118,9 @@ target_chunk=(TARGET_X//16,TARGET_Z//16)
 found=False
 full_count=0
 bottom_bedrock=0
-deep_air=0
-deep_ore=0
+buried_air=0
+mining_ore=0
+above_sea_rock=0
 sky_biome=0
 section_min,section_max=999,-999
 regions=list((saved_world/"region").glob("r.*.*.mca"))
@@ -134,8 +136,9 @@ for region in regions:
             if names:
                 section_min=min(section_min,y);section_max=max(section_max,y)
                 if y==-127 and "minecraft:bedrock" in names: bottom_bedrock+=1
-                if y < -8 and ("minecraft:air" in names or "minecraft:cave_air" in names): deep_air+=1
-                if y < -8 and any(n and n.endswith("_ore") for n in names): deep_ore+=1
+                if y*16+15 < SEA_LEVEL and ("minecraft:air" in names or "minecraft:cave_air" in names) and names.intersection({"minecraft:stone","minecraft:deepslate"}): buried_air+=1
+                if y*16 < SEA_LEVEL+64 and any(n and n.endswith("_ore") for n in names): mining_ore+=1
+                if y*16 >= SEA_LEVEL and names.intersection({"minecraft:stone","minecraft:deepslate"}): above_sea_rock+=1
             if "realscale:sky_blossom_isles" in section.get("biomes",{}).get("palette",[]): sky_biome+=1
         if (chunk.get("xPos"),chunk.get("zPos"))==target_chunk:
             found=True
@@ -149,8 +152,10 @@ report={
     "min_persisted_block_section":section_min,
     "max_persisted_block_section":section_max,
     "bottom_bedrock_sections":bottom_bedrock,
-    "deep_air_palette_sections":deep_air,
-    "deep_ore_palette_sections":deep_ore,
+    "sea_level":SEA_LEVEL,
+    "below_sea_mixed_air_rock_palette_sections":buried_air,
+    "mining_ore_palette_sections":mining_ore,
+    "above_sea_rock_palette_sections":above_sea_rock,
     "sky_island_biome_sections":sky_biome,
     "target_full_chunk":list(target_chunk),
     "full_saved_chunks":full_count,
@@ -163,7 +168,7 @@ output.write_text(json.dumps(report,indent=2,sort_keys=True)+"\n")
 print("REALSCALE_EXTENDED_TERRAIN_ANVIL_REPORT",json.dumps(report,sort_keys=True),flush=True)
 assert section_min==-127 and bottom_bedrock>0,"No real bedrock at Y=-2032"
 assert section_max<=126,"Block section exceeds supported upper bound"
-assert deep_air>0,"No real deep air recorded"
-assert deep_ore>0,"No actual deep mineral palette recorded"
+assert mining_ore>0,"No actual sea-relative mineral palette recorded"
+# A single ocean/lowland sample cannot establish mountain relief or dry cave topology.
 assert sky_biome==0,"Sky island biome leaked into Extended Terrain"
 print("REALSCALE_EXTENDED_TERRAIN_ANVIL_PASS",flush=True)

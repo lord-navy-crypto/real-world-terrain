@@ -4,7 +4,9 @@
   "compatibilityLevel": "JAVA_21",
   "package": "org.realscale.neoforge.mixin",
   "mixins": [
-    "ExtendedTerrainFluidPickerMixin"
+    "ExtendedTerrainFluidPickerMixin",
+    "ExtendedTerrainHeightContextMixin",
+    "ExtendedTerrainAbsoluteAnchorMixin"
   ],
   "injectors": {
     "defaultRequire": 1

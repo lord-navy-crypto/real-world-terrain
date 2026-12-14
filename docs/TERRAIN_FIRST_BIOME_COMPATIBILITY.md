@@ -43,4 +43,4 @@ The current RealScale noise settings still own their global surface-rule graph. 
 
 ## Extended Terrain experimental profile
 
-The second public preset uses the native `minecraft:multi_noise` source directly without decorators. Sky islands are disabled for that profile. The 4064-block world has generator-guarded supplemental ores and deep cave habitat placements using the standard Overworld biome tag; legacy sources, external registry injections and structure features remain untouched. See [Extended Terrain](EXTENDED_TERRAIN.md) for limitations and validation gates.
+The second public preset uses the native `minecraft:multi_noise` source directly without decorators. Sky islands are disabled for that profile. The 4064-block world has generator-guarded supplemental mountain ores and local cave habitat placements using the standard Overworld biome tag; legacy sources, external registry injections and structure features remain intact. Standard absolute worldgen anchors are translated only in Extended Terrain, while custom raw-Y integrations need auditing. See [Extended Terrain](EXTENDED_TERRAIN.md) for limitations and validation gates.

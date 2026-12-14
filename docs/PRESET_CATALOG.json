@@ -56,7 +56,7 @@
       "selection_model": "same_natural_automate_surface_heightfield",
       "domain_model": "local_surface_depth_with_translated_deep_cave_network",
       "biome_policy": "preserve_native_multi_noise_and_third_party_modifiers",
-      "notes": "4064-block dimension; additive scoped ores and cavern habitats; no sky islands. New worlds only."
+      "notes": "4064-block dimension; 127 blocks below sea at Y=-1905; 1968 additional blocks above sea, highland relief, scoped ores and cavern habitats; no sky islands. New worlds only."
     }
   ],
   "hidden_profiles": [

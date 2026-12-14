@@ -3,20 +3,27 @@ public final class ExtendedVerticalMathSmoke {
     static void check(boolean value,String label) { if(!value)throw new AssertionError(label); }
     public static void main(String[] args) {
         check(ExtendedVerticalMath.HEIGHT==4064,"height");
+        check(ExtendedVerticalMath.SEA_LEVEL==-1905,"sea");
+        check(ExtendedVerticalMath.SEA_LEVEL-ExtendedVerticalMath.MIN_Y==127,"unchanged seabed capacity");
+        check(ExtendedVerticalMath.MAX_Y_EXCLUSIVE-ExtendedVerticalMath.SEA_LEVEL==3937,"new surface capacity");
+        check(ExtendedVerticalMath.translateLegacyY(63)==-1905,"absolute anchor sea");
+        check(ExtendedVerticalMath.translateLegacyY(-64)==-2032,"absolute anchor bottom");
+        check(ExtendedVerticalMath.translateLegacyY(128)==-1840,"ore anchor");
+        check(ExtendedVerticalMath.LAVA_LEVEL==-2022,"lava table follows sea");
+        check(ExtendedVerticalMath.expandedElevation(-100)==-100,"ocean unchanged");
+        check(ExtendedVerticalMath.expandedElevation(256)==256,"lowland unchanged");
+        check(ExtendedVerticalMath.expandedElevation(1000)>1700,"higher mountain");
+        check(ExtendedVerticalMath.expandedElevation(5000)==3872,"summit headroom");
+        check(Math.abs(ExtendedVerticalMath.canonicalCaveY(-641)-(63+736))<1.0,"highland inverse");
+        check(ExtendedVerticalMath.canonicalCaveY(-1905)==63,"sea-relative cave network");
         check(ExtendedVerticalMath.underground(1500,1800),"above sea but inside mountain");
         check(!ExtendedVerticalMath.underground(1500,1200),"above local ground");
-        check(!ExtendedVerticalMath.underground(1800,1800),"surface boundary");
-        check(ExtendedVerticalMath.underground(-2000,70),"deep underground");
-        check(!ExtendedVerticalMath.underground(-2033,70),"world minimum");
+        check(!ExtendedVerticalMath.underground(-1800,-1800),"surface boundary");
+        check(ExtendedVerticalMath.underground(-2000,-1850),"below sea underground");
+        check(!ExtendedVerticalMath.underground(-2033,-1850),"world minimum");
         check(!ExtendedVerticalMath.safeCave(-2032,30),"bedrock margin");
-        check(ExtendedVerticalMath.safeCave(-1700,10),"deep cave eligibility");
         check(!ExtendedVerticalMath.safeCave(1300,0.15),"protect thin roof");
         check(ExtendedVerticalMath.safeCave(1300,0.25),"high altitude cave");
-        check(ExtendedVerticalMath.deepGalleryCandidate(-1700),"deep network");
-        check(!ExtendedVerticalMath.deepGalleryCandidate(-40),"upper network independent");
-        check(ExtendedVerticalMath.deepDry(-1400),"deep fluid policy");
-        check(!ExtendedVerticalMath.deepDry(-2030),"bottom lava zone");
-        check(!ExtendedVerticalMath.deepDry(63),"sea unaffected");
-        System.out.println("ExtendedVerticalMath: 15 boundary checks passed");
+        System.out.println("ExtendedVerticalMath: 22 boundary checks passed");
     }
 }

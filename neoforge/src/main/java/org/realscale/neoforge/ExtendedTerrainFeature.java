@@ -29,20 +29,9 @@ public final class ExtendedTerrainFeature extends Feature<NoneFeatureConfigurati
     private static final TagKey<ConfiguredFeature<?,?>> SHALLOW_COMPAT =
             TagKey.create(Registries.CONFIGURED_FEATURE,
                     ResourceLocation.fromNamespaceAndPath("realscale","extended_shallow_ores"));
-    private record OreBand(String key,int min,int max,int attempts) {}
-    // The shallow supplement preserves usable mining around the original Y
-    // levels even when vanilla bottom-relative diamond/redstone move down.
-    // One deeper set per ~256-block stratum keeps the expanded rock useful.
-    private static final OreBand[] SHALLOW = {
-        new OreBand("ore_diamond_small",-60,16,5),
-        new OreBand("ore_redstone",-60,15,4),
-        new OreBand("ore_iron",-60,64,4),
-        new OreBand("ore_lapis",-48,48,2),
-        new OreBand("ore_gold",-60,32,2)
-    };
-    private static final String[] DEEP = {
-        "ore_iron","ore_gold","ore_redstone","ore_diamond_small","ore_lapis"
-    };
+    private static final TagKey<ConfiguredFeature<?,?>> MOUNTAIN_COMPAT =
+            TagKey.create(Registries.CONFIGURED_FEATURE,
+                    ResourceLocation.fromNamespaceAndPath("realscale","extended_mountain_ores"));
 
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         if (!TVAWorldGuard.hasExtendedTerrain(context)) return false;
@@ -55,36 +44,43 @@ public final class ExtendedTerrainFeature extends Feature<NoneFeatureConfigurati
             z+c.random().nextInt(16));
     }
     private static boolean ore(FeaturePlaceContext<NoneFeatureConfiguration> c,
-            String id,int min,int max) {
+            String id,BlockPos pos) {
         // Reuse registered vanilla configured ore features rather than blindly
         // overwriting blocks. Their replaceable-host/air-exposure rules remain.
         var registry=c.level().registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE);
         var configured=registry.getHolder(ResourceLocation.fromNamespaceAndPath("minecraft",id));
         return configured.isPresent() && configured.get().value().place(c.level(),
-                c.chunkGenerator(),c.random(),pick(c,min,max));
+                c.chunkGenerator(),c.random(),pos);
     }
     private static boolean taggedOre(FeaturePlaceContext<NoneFeatureConfiguration> c,
-            TagKey<ConfiguredFeature<?,?>> tag,int min,int max) {
+            TagKey<ConfiguredFeature<?,?>> tag,BlockPos pos) {
         var registry=c.level().registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE);
         var selected=registry.getRandomElementOf(tag,c.random());
         if(selected.isEmpty()) return false;
         ConfiguredFeature<?,?> configured=selected.get().value();
         Feature<?> feature=configured.feature();
         if(feature!=Feature.ORE && feature!=Feature.SCATTERED_ORE) return false;
-        return configured.place(c.level(),c.chunkGenerator(),c.random(),pick(c,min,max));
+        return configured.place(c.level(),c.chunkGenerator(),c.random(),pos);
     }
     private static boolean placeOres(FeaturePlaceContext<NoneFeatureConfiguration> c) {
         boolean placed=false;
-        for(OreBand band:SHALLOW)
-            for(int i=0;i<band.attempts();i++) placed |= ore(c,band.key(),band.min(),band.max());
-        for(int i=0;i<3;i++) placed |= taggedOre(c,SHALLOW_COMPAT,-60,64);
-        for(int low=ExtendedVerticalMath.MIN_Y+24;low<-80;low+=256) {
-            int high=Math.min(-81,low+255);
-            for(int i=0;i<5;i++) {
-                String key=DEEP[c.random().nextInt(DEEP.length)];
-                placed |= ore(c,key,low,high);
-            }
-            placed |= taggedOre(c,DEEP_COMPAT,low,high);
+        // Standard vanilla and modded anchors are already translated; do
+        // not duplicate their old ore bands. Optional tags remain opt-in.
+        for(int i=0;i<3;i++) placed |= taggedOre(c,SHALLOW_COMPAT,pick(c,
+                ExtendedVerticalMath.translateLegacyY(-60),ExtendedVerticalMath.translateLegacyY(64)));
+        for(int i=0;i<1;i++) placed |= taggedOre(c,DEEP_COMPAT,pick(c,
+                ExtendedVerticalMath.translateLegacyY(-60),ExtendedVerticalMath.translateLegacyY(-16)));
+        // Only additional high mountain rock, never the open sky. Keep
+        // rare lowland minerals in their original sea-relative bands.
+        int min=ExtendedVerticalMath.SEA_LEVEL+ExtendedVerticalMath.HIGHLAND_START;
+        for(int i=0;i<4;i++) {
+            BlockPos column=pick(c,min,min);
+            int max=Math.min(c.level().getMaxBuildHeight()-4,
+                    c.level().getHeight(Heightmap.Types.OCEAN_FLOOR_WG,column.getX(),column.getZ())-25);
+            if(max<min)continue;
+            BlockPos p=new BlockPos(column.getX(),min+c.random().nextInt(max-min+1),column.getZ());
+            if(i==3) placed |= taggedOre(c,MOUNTAIN_COMPAT,p);
+            else placed |= ore(c,i==0?"ore_coal":"ore_iron",p);
         }
         return placed;
     }
@@ -102,10 +98,13 @@ public final class ExtendedTerrainFeature extends Feature<NoneFeatureConfigurati
         WorldGenLevel w=c.level(); boolean placed=false;
         // Bounded per-stratum sampling: no chunk loads or 4k vertical scans.
         // The choice is local decoration, not a forced biome identity.
-        for(int low=ExtendedVerticalMath.DEEP_LAVA_LEVEL+4;low<-64;low+=256) {
-            int high=Math.min(-65,low+255);
+        for(int low=ExtendedVerticalMath.MIN_Y+16;low<ExtendedVerticalMath.MAX_Y_EXCLUSIVE-4;low+=256) {
             for(int attempt=0;attempt<3;attempt++) {
-                BlockPos probe=pick(c,low,high);
+                BlockPos column=pick(c,low,low);
+                int high=Math.min(Math.min(low+255,ExtendedVerticalMath.MAX_Y_EXCLUSIVE-4),
+                        w.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,column.getX(),column.getZ())-22);
+                if(high<low)continue;
+                BlockPos probe=new BlockPos(column.getX(),low+c.random().nextInt(high-low+1),column.getZ());
                 int found=HabitatFloorSearch.nearest(probe.getY(),low,high,24,
                     y -> habitatFloor(w,new BlockPos(probe.getX(),y,probe.getZ())));
                 if(found==HabitatFloorSearch.NOT_FOUND) continue;

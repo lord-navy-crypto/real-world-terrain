@@ -29,18 +29,11 @@ public abstract class ExtendedTerrainFluidPickerMixin {
         var noise = settings.value().noiseSettings();
         if (noise.minY() != ExtendedVerticalMath.MIN_Y || noise.height() != ExtendedVerticalMath.HEIGHT)
             return;
-        // Vanilla normally assumes lava below roughly Y=-54. That policy
-        // would render almost all 1968 new layers inaccessible. Keep the
-        // normal sea-level fluid above the deep zone and the global lava
-        // table near bedrock; local aquifer noise remains enabled.
-        Aquifer.FluidStatus lava = new Aquifer.FluidStatus(ExtendedVerticalMath.DEEP_LAVA_LEVEL,
+        // Keep the legacy subsurface water/lava bands relative to the new sea level.
+        Aquifer.FluidStatus lava = new Aquifer.FluidStatus(ExtendedVerticalMath.LAVA_LEVEL,
                 Blocks.LAVA.defaultBlockState());
-        Aquifer.FluidStatus dry = new Aquifer.FluidStatus(ExtendedVerticalMath.DEEP_LAVA_LEVEL,
-                Blocks.AIR.defaultBlockState());
         Aquifer.FluidStatus ocean = new Aquifer.FluidStatus(settings.value().seaLevel(),
                 settings.value().defaultFluid());
-        globalFluidPicker = () -> (x,y,z) ->
-                y < ExtendedVerticalMath.DEEP_LAVA_LEVEL ? lava :
-                ExtendedVerticalMath.deepDry(y) ? dry : ocean;
+        globalFluidPicker = () -> (x,y,z) -> y < ExtendedVerticalMath.LAVA_LEVEL ? lava : ocean;
     }
 }

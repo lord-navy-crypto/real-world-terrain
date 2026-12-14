@@ -50,18 +50,18 @@ public final class HabitatPatchFeature extends Feature<NoneFeatureConfiguration>
      * Search only a bounded local vertical interval for a real cave pocket,
      * never accessing chunks far away or replacing the solid cave wall.
      */
-    private static BlockPos nearbyCaveFloor(WorldGenLevel w, BlockPos origin, boolean dripstone) {
-        int min = Math.max(w.getMinBuildHeight() + 3,
+    private static BlockPos nearbyCaveFloor(WorldGenLevel w, BlockPos origin, boolean dripstone, boolean extended, int seaLevel) {
+        int min = extended ? w.getMinBuildHeight()+3 : Math.max(w.getMinBuildHeight() + 3,
                 GrandOverworldCaveNetwork.MIN_Y);
         // Terrain is up to 2096 blocks tall; do NOT clip cave decorations
         // at old vanilla-level Y45. But a real overhead roof is required:
         // exposed slopes, beaches and hilltops must not get cave patches.
-        int surface = w.getHeight(Heightmap.Types.WORLD_SURFACE_WG,
+        int surface = w.getHeight(extended ? Heightmap.Types.OCEAN_FLOOR_WG : Heightmap.Types.WORLD_SURFACE_WG,
                 origin.getX(), origin.getZ()) - 1;
         int max = Math.min(Math.min(w.getMaxBuildHeight() - 3,
-                GrandOverworldCaveNetwork.MAX_Y), surface - MIN_ROOF_DEPTH);
+                extended ? w.getMaxBuildHeight()-3 : GrandOverworldCaveNetwork.MAX_Y), surface - MIN_ROOF_DEPTH);
         if (max < min) return null;
-        int search = origin.getY() > 60
+        int search = origin.getY() > (extended ? seaLevel-3 : 60)
                 ? HIGHLAND_SCAN_RADIUS_Y : CAVE_SCAN_RADIUS_Y;
         int resultY = HabitatFloorSearch.nearest(origin.getY(), min, max,
                 search, y -> dryCaveFloor(w,
@@ -80,11 +80,12 @@ public final class HabitatPatchFeature extends Feature<NoneFeatureConfiguration>
         // or any other mod's world preset, even if a data pack re-adds features.
         if (!cave && !(context.chunkGenerator().getBiomeSource() instanceof SkyOceanBiomeSource))
             return false;
+        boolean extended=TVAWorldGuard.hasExtendedTerrain(context);
         if (cave) {
-            if (start.getY() > GrandOverworldCaveNetwork.MAX_Y
+            if (start.getY() > (extended ? w.getMaxBuildHeight()-3 : GrandOverworldCaveNetwork.MAX_Y)
                     || start.getY() < w.getMinBuildHeight() + 3)
                 return false;
-            start = nearbyCaveFloor(w, start, kind == Kind.CAVE_DRIPSTONE);
+            start = nearbyCaveFloor(w, start, kind == Kind.CAVE_DRIPSTONE, extended, context.chunkGenerator().getSeaLevel());
             if (start == null) return false;
         } else if (start.getY() >= context.chunkGenerator().getSeaLevel() - 3)
             return false; // Reject beaches, low tide, riverbanks, exposed seabed.
@@ -99,6 +100,7 @@ public final class HabitatPatchFeature extends Feature<NoneFeatureConfiguration>
                 boolean dripstone = kind == Kind.CAVE_DRIPSTONE;
                 for (int step : new int[]{0, 1, -1}) {
                     BlockPos trial = p.above(step);
+                    if (extended && trial.getY() > w.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,trial.getX(),trial.getZ())-1-MIN_ROOF_DEPTH) continue;
                     if (dryCaveFloor(w, trial, dripstone)) {
                         target = trial;
                         break;

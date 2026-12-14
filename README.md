@@ -4,14 +4,14 @@ Minecraft 1.21.1 / NeoForge 21.1.x / Java 21 的实验性真实尺度地形与�
 
 本仓库正在进行一次统一架构整合。目标是把地形、生态、维度、结构、可视化和性能系统放入一致的产品结构，而不是继续增加互相重复的预设和配置入口。
 
-**独立实验预设：Extended Terrain（扩展地形）** — 新世界专用，维度范围 Y=-2032 至 2031（4064 格）；保留海平面 63、Natural Automate 地表与原有三界，新增深层洞穴、矿物补充和洞穴装饰，不生成天空岛。该预设不自动替换旧存档，尚需真实世界验证。详见 [设计及验证说明](docs/EXTENDED_TERRAIN.md)。
+**独立实验预设：Extended Terrain（扩展地形）** — 新世界专用，维度范围 Y=-2032 至 2031（4064 格）；海平面下移至 -1905，保留 127 格海下高度，新增 1968 格供地表高差及天空使用，并保留原有三界、相对矿物高度和当地地表以下的洞穴生态，不生成天空岛。该预设不自动替换旧存档，尚需真实世界验证。详见 [设计及验证说明](docs/EXTENDED_TERRAIN.md)。
 
 ## 当前新世界菜单
 
 `normal` 与 `extended` 世界类型菜单现在都提供 **两个 RealScale 选项**：
 
 1. **Natural Automate Three Realms** — 统一地形与生态预设，保留现有高度和行为。
-2. **Extended Terrain** — 可选 4064 格高度范围，深层洞穴及矿物兼容实验。
+2. **Extended Terrain** — 可选 4064 格高度范围，高山高差、洞穴及矿物兼容实验。
 
 Natural Automate 以经过平滑处理的 Natural 地形信号为基线，将 Alpine、Glacial、Canyon、Volcanic、Karst 和 Dune 六种拟合形态作为内部计算核。系统依据区域地质先验、温度、湿度和局部地形适宜性自动分配权重，在适合的区域叠加相应地貌，在过渡区平滑混合，在不适合的区域精确保留 Natural 基线。基础大型洞穴与 Cave Exploration V2 的环形洞室、附属洞室和多层连接网络也已进入这一默认生成引擎。为保护旧存档，新的公开世界预设使用独立的 `natural_automate_v2` 噪声设置 ID；旧的 `natural_automate` 注册 ID 保持原样，已有世界不会因为升级而自动切换洞穴结构。普通玩家不再需要在六种地貌或 Natural 之间手动选择。Extended Terrain 是独立的高度扩展选项。
 
