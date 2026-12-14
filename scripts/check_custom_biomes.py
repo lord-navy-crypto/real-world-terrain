@@ -232,7 +232,10 @@ def test_rare_earth_opt_in():
     normal = load(PRESETS / "natural_automate_three_realms.json")
     source = preview["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]
     assert source["type"] == "realscale:rare_earth_biomes_v1"
-    preview["dimensions"]["minecraft:overworld"]["generator"]["biome_source"] = source["source"]
+    # The historical opt-in ecology deliberately retains its old Sky Ocean chain.
+    assert source["source"]["type"] == "realscale:sky_ocean"
+    assert normal["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]["type"] == "realscale:compatibility"
+    preview["dimensions"]["minecraft:overworld"]["generator"]["biome_source"] = normal["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]
     assert preview == normal
     modifier = load(MODIFIERS / "rare_earth_surface.json")
     assert len(set(modifier["biomes"])) == 13

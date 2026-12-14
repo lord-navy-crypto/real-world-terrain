@@ -6,9 +6,17 @@
   "mixins": [
     "ExtendedTerrainFluidPickerMixin",
     "ExtendedTerrainHeightContextMixin",
-    "ExtendedTerrainAbsoluteAnchorMixin"
+    "ExtendedTerrainAbsoluteAnchorMixin",
+    "ExtendedLevelEcologyMixin",
+    "ExtendedBiomeClimateMixin",
+    "ExtendedServerWeatherMixin",
+    "ExtendedSlimeSpawnMixin",
+    "ExtendedInitialMobBiomeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "client": [
+    "ExtendedClientWeatherMixin"
+  ]
 }

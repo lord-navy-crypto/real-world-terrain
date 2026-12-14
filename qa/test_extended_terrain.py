@@ -75,6 +75,27 @@ class ExtendedTerrainTest(unittest.TestCase):
         self.assertIn("getRandomElementOf(tag,c.random())",code)
         self.assertIn("Heightmap.Types.OCEAN_FLOOR_WG",code)
         self.assertIn("if (TVAWorldGuard.hasExtendedTerrain(context)) return false",(JAVA/"SkyIslandFeature.java").read_text())
+    def test_vertical_ecology_hooks_and_paired_relief(self):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location("paired_relief",ROOT/"qa/neoforge/audit_paired_relief.py")
+        m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        # Minecraft heightmaps store min-relative first-free block in non-crossing 64-bit slots.
+        for base,height,sea in ((-64,2096,63),(-2032,4064,-1905)):
+            v=sea+1-base; bits=height.bit_length(); per=64//bits
+            data=[sum(v<<(j*bits) for j in range(per))]*((256+per-1)//per)
+            self.assertEqual(m.unpack_heightmap(data,base,height,sea),[0]*256)
+        r=m.compare({(0,0):[0,256,1000]}, {(0,0):[0,256,1818]})
+        self.assertEqual(r["lowland_abs_delta_mean"],0)
+        self.assertEqual(r["highland_delta_mean"],818)
+        mix=read(RES/"realscale.extended_terrain.mixins.json")
+        for name in ("ExtendedLevelEcologyMixin","ExtendedBiomeClimateMixin","ExtendedServerWeatherMixin","ExtendedSlimeSpawnMixin","ExtendedInitialMobBiomeMixin"):
+            self.assertIn(name,mix["mixins"])
+            self.assertTrue((JAVA/"mixin"/(name+".java")).is_file())
+        self.assertIn("ExtendedClientWeatherMixin",mix["client"])
+        api=(JAVA/"VerticalEcology.java").read_text()
+        self.assertIn("dimensionTypeRegistration().unwrapKey()",api)
+        self.assertIn("ExtendedVerticalMath.legacyY(physicalPos.getY())",api)
+        self.assertIn("require=3,expect=3",(JAVA/"mixin/ExtendedSlimeSpawnMixin.java").read_text())
     def test_coordinate_math(self):
         with tempfile.TemporaryDirectory() as dest:
             subprocess.run(["javac","-d",dest,str(JAVA/"ExtendedVerticalMath.java"),str(TEST/"ExtendedVerticalMathSmoke.java")],check=True)

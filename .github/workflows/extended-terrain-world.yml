@@ -6,7 +6,10 @@ on:
       - 'neoforge/src/main/java/org/realscale/neoforge/*Compatibility*.java'
       - 'neoforge/src/main/resources/data/realscale/tags/worldgen/biome/compat/**'
       - 'neoforge/src/main/resources/data/minecraft/tags/worldgen/biome/**'
-      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/ExtendedTerrainFluidPickerMixin.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/Extended*Mixin.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/Vertical*.java'
+      - 'qa/test_extended_terrain.py'
+      - 'qa/neoforge/audit_paired_relief.py'
       - 'neoforge/src/main/resources/data/realscale/**/extended*'
       - 'neoforge/src/main/resources/realscale.extended_terrain.mixins.json'
       - 'qa/neoforge/extended_terrain_world_boot.py'
@@ -34,6 +37,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
+      - name: Check vertical coordinates, scope and paired relief decoder
+        run: python3 -m unittest discover -s qa -p test_extended_terrain.py -v
       - name: Persist and audit actual Extended Terrain chunks
         env:
           REALSCALE_EXTENDED_SEED: ${{ matrix.seed }}

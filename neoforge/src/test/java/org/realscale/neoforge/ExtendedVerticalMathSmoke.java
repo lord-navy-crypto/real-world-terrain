@@ -24,6 +24,13 @@ public final class ExtendedVerticalMathSmoke {
         check(!ExtendedVerticalMath.safeCave(-2032,30),"bedrock margin");
         check(!ExtendedVerticalMath.safeCave(1300,0.15),"protect thin roof");
         check(ExtendedVerticalMath.safeCave(1300,0.25),"high altitude cave");
-        System.out.println("ExtendedVerticalMath: 22 boundary checks passed");
+        check(ExtendedVerticalMath.legacyY(-1905)==63,"runtime sea conversion");
+        check(ExtendedVerticalMath.legacyY(-1928)==40,"slime underground boundary");
+        check(ExtendedVerticalMath.legacyY(-1917)==51,"swamp lower boundary");
+        check(ExtendedVerticalMath.legacyY(-1899)==69,"swamp upper boundary");
+        check(ExtendedVerticalMath.legacyY(-900)==1068,"highland temperature uses altitude");
+        for(int y=ExtendedVerticalMath.MIN_Y;y<ExtendedVerticalMath.MAX_Y_EXCLUSIVE;y++)
+            check(ExtendedVerticalMath.translateLegacyY(ExtendedVerticalMath.legacyY(y))==y,"round trip "+y);
+        System.out.println("ExtendedVerticalMath: boundary and 4064 round-trip checks passed");
     }
 }

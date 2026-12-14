@@ -18,6 +18,7 @@ public final class ExtendedVerticalMath {
     private ExtendedVerticalMath() {}
 
     public static int translateLegacyY(int y) { return y + COORDINATE_SHIFT; }
+    public static int legacyY(int physicalY) { return physicalY - COORDINATE_SHIFT; }
     public static int elevation(int y) { return y - SEA_LEVEL; }
     public static double expandedElevation(double altitude) {
         return Math.min(MAX_RELIEF, altitude + (HIGHLAND_SCALE-1)*Math.max(0, altitude-HIGHLAND_START));
