@@ -1,0 +1,8 @@
+{
+  "feature": "realscale:extended_cave_habitats",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

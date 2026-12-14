@@ -48,10 +48,10 @@ for name,want in checks.items():
   continue
  if name in modified_preset_tags:
   tag=json.loads((ROOT/name).read_text())
-  expected=['realscale:natural_automate_three_realms']
+  expected=['realscale:natural_automate_three_realms','realscale:extended_terrain']
   assert tag.get('values',[])==expected,(name,tag.get('values'))
 
-  print('INTENTIONAL MODIFICATION: one public Natural Automate profile; Natural baseline and six fitted references remain hidden')
+  print('INTENTIONAL MODIFICATION: Natural Automate and Extended Terrain profiles; Natural baseline and six fitted references remain hidden')
   continue
  if name.startswith('neoforge/src/main/resources/assets/minecraft/lang/') and name.endswith('.json'):
   # Preserve the exact historical text for every legacy ID while allowing
@@ -61,7 +61,7 @@ for name,want in checks.items():
    old=json.loads(oldjar.read(rel))
   new=json.loads((ROOT/name).read_text())
   assert all(new.get(key)==value for key,value in old.items()),name
-  for preset in ('natural_automate_three_realms','natural_three_realms','alpine_three_realms',
+  for preset in ('natural_automate_three_realms','extended_terrain','natural_three_realms','alpine_three_realms',
                  'canyon_three_realms','glacial_three_realms','volcanic_three_realms','karst_three_realms','dune_three_realms'):
    assert new.get('generator.realscale.'+preset), (name,preset)
   print('INTENTIONAL MODIFICATION: additive RealScale labels, historical labels unchanged')

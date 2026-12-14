@@ -17,6 +17,14 @@ public final class TVAWorldGuard {
                 .map(key -> "realscale".equals(key.location().getNamespace()))
                 .orElse(false);
     }
+    /** Exact settings-ID guard: no feature changes on legacy or foreign worlds. */
+    public static boolean hasExtendedTerrain(FeaturePlaceContext<?> context) {
+        if (!(context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator))
+            return false;
+        return generator.generatorSettings().unwrapKey()
+                .map(key -> "realscale:extended_terrain".equals(key.location().toString()))
+                .orElse(false);
+    }
     /** Opt-in wonder experiments, never enabled on the sacred timeline. */
     public static boolean hasExperimentalWonders(FeaturePlaceContext<?> context) {
         if (!hasRealScaleGenerator(context)) return false;

@@ -55,9 +55,9 @@ class TerrainFirstBiomeCompatibilityTests(unittest.TestCase):
         self.assertNotIn("realscale:natural_ecotones",chain)
         self.assertNotIn("realscale:cave_depth_habitats",chain)
 
-    def test_public_world_menu_still_exposes_only_natural_automate(self):
+    def test_public_world_menu_preserves_natural_automate_and_adds_extended_terrain(self):
         tag=load(ROOT/"neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/normal.json")
-        self.assertEqual(tag["values"],["realscale:natural_automate_three_realms"])
+        self.assertEqual(tag["values"],["realscale:natural_automate_three_realms","realscale:extended_terrain"])
 
 
 if __name__=="__main__":

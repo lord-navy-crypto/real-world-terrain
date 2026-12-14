@@ -1,0 +1,47 @@
+name: Extended Terrain real saved-world smoke
+on:
+  pull_request:
+    paths:
+      - 'neoforge/src/main/java/org/realscale/neoforge/Extended*.java'
+      - 'neoforge/src/main/java/org/realscale/neoforge/mixin/ExtendedTerrainFluidPickerMixin.java'
+      - 'neoforge/src/main/resources/data/realscale/**/extended*'
+      - 'neoforge/src/main/resources/realscale.extended_terrain.mixins.json'
+      - 'qa/neoforge/extended_terrain_world_boot.py'
+      - '.github/workflows/extended-terrain-world.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  extended-anvil:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [42, 2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Persist and audit actual Extended Terrain chunks
+        env:
+          REALSCALE_EXTENDED_SEED: ${{ matrix.seed }}
+        run: python3 qa/neoforge/extended_terrain_world_boot.py
+      - name: Preserve real server boot and section evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Extended-Terrain-Anvil-${{ matrix.seed }}
+          path: |
+            neoforge/build/extended-terrain-server.log
+            neoforge/build/extended-terrain-anvil-report.json
+            neoforge/run/**/extended-terrain-*/level.dat
+          if-no-files-found: warn

@@ -29,6 +29,7 @@ public final class RealScaleMod {
             helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "grand_end_density"), GrandEndDensity.MAP_CODEC);
             helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "grand_nether_caverns"), GrandNetherCaverns.MAP_CODEC);
             helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "grand_overworld_caverns"), GrandOverworldCaverns.MAP_CODEC);
+            helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "extended_terrain_caverns"), ExtendedTerrainCaverns.MAP_CODEC);
             helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "range_min_exact"), RangeMinDensity.MAP_CODEC);
             helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "mountain_relief"), MountainReliefDensity.MAP_CODEC);
             helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "terrain_archetype"), TerrainArchetypeDensity.MAP_CODEC);
@@ -63,6 +64,8 @@ event.register(Registries.BIOME_SOURCE, helper ->
         event.register(Registries.BIOME_SOURCE, helper ->
             helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "rare_earth_biomes_v1"), RareEarthBiomeSource.CODEC));
         event.register(Registries.FEATURE, helper -> {
+            helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "extended_ore_compat"), new ExtendedTerrainFeature(true));
+            helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "extended_cave_habitats"), new ExtendedTerrainFeature(false));
             helper.register(ResourceLocation.fromNamespaceAndPath("realscale", "rare_earth_surface"), new RareEarthSurfaceFeature());
             // Terrain Lab's bank-protected, source-only river channels. The
             // feature itself rejects vanilla/foreign noise settings.

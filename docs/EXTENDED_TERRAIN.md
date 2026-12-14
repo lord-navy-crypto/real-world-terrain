@@ -1,0 +1,25 @@
+# Extended Terrain — experimental 4064-block world
+
+Minecraft Java 1.21.1 / NeoForge 21.1.x. **New disposable worlds only; do not change any existing world's dimension type or noise setting.**
+
+## Coordinate contract
+
+Minecraft requires section-aligned minimum and height. Use min Y=-2032, exclusive max Y=2032 (last block 2031), height 4064 and 254 vertical sections; sea level remains 63. Bedrock's existing above_bottom gradient now places its bottom at -2032. Natural Automate's original Y-independent height signal is reused; the new gradient extends the exact zero crossing `surface = 63 + 128*height_signal` down to -2032 rather than stretching existing mountains. Local buried depth equals 128 times base density, not the absolute altitude. A 31-block roof and a 16-block bottom margin protect the new cave graph; the old upper graph retains deliberate entrances. The deep graph reuses the spatially culled deterministic cave network, translated in X/Z/Y, with small caves filling the intervening layers. It does not promise a route connecting every chamber.
+
+## Compatibility contract
+
+- Legacy Natural Automate dimension, noise, density and preset IDs are not edited; menu includes both profiles. Nether and End definitions match the previous preset.
+- Extended Terrain uses the native vanilla multi-noise Overworld source directly; no Sky Ocean, Ecotone or Cave Depth wrapper, no forced custom biome IDs. Existing Sky Island feature has an explicit settings-ID early return. This is terrain-first, including third-party region/biome injections that use the vanilla source and tags.
+- Existing biome modifiers, structure sets, structure tags and external registries are left intact. Do not replace third-party source IDs or rewrite unknown height ranges; mods using their own preset still require a compatible datapack. Surface rules remain RealScale-owned, so mods that only inject their surface rules into vanilla may need an explicit integration. No guarantee of every mod compatibility.
+- Bottom-relative vanilla ore placements may migrate. Add a scoped supplement around the former mining levels and in new 256-block strata; delegate to the registered vanilla configured features so host-rock/ore rules apply. Deep rock is deepslate below the transition. Third-party ores retain their original semantics; their absolute and relative height ranges need mod-specific auditing. Modpack datapacks can opt in additional *configured* ore features using `#realscale:extended_shallow_ores` (three bounded attempts in the familiar mining band) and `#realscale:extended_deep_ores` (one attempt per new stratum). These additive tags default empty; only vanilla ore/scattered-ore feature types are accepted, not arbitrary structures or recursive features. The two new biome modifiers target the standard `#minecraft:is_overworld` tag (mods must tag their biome appropriately), and both features return before any random/world reads outside Extended Terrain.
+- Deep cave ecology searches only bounded local vertical windows, verifies dry air, real natural floor, and depth below the local ocean-floor heightmap. Decorations do not overwrite ore or biome IDs. Vanilla/third-party ecology and cave biomes stay authoritative. This is not a new geological simulation.
+- The optional aquifer constructor hook applies to the exact Extended Terrain settings ID and dimensions only. It moves the global lava table near bedrock, introduces a deep dry default, and leaves local aquifer noise enabled. Actual water/lava leak and walkability checks are mandatory. The standard noise picker does not support the desired deep domain without this distinction.
+- DH/Chunky and client clipmap: do not extend the existing optimized old-profile-only clipmap until its coordinate payload, sample bounds, culling and save compatibility are proven for this profile. Ordinary client rendering remains available. Full height almost doubles addressable sections vs the original 131; actual generation, lighting, memory, and packet cost must be profiled.
+
+## Validation gate before stable or merge
+
+1. Run source/config tests and Gradle build for NeoForge 1.21.1.
+2. Boot new worlds for at least three seeds with Extended Terrain; inspect saved Anvil sections and coordinates at min/max, bedrock/deepslate, no sky islands, surface/sea floor, deep caverns and dry/wet fraction; compare surface heights with Natural Automate at identical seeds.
+3. Sample near old mining levels and deep strata for vanilla ore counts. Assert deep caves, roof, bedrock, walkable tunnels and natural fluid boundaries. Check saves/reloads and chunk-border density continuity.
+4. Repeat with representative biome injection mods, structure mods, and ore mods. Validate IDs and actual structures/features in saved chunks, not only successful boot. Audit height-related config values, structure bounding boxes and surface-rule adapters separately.
+5. Test dedicated server memory/latency, DH/Chunky and Sodium client compatibility. Do not claim a stable release until those results exist.

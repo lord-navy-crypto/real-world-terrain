@@ -71,10 +71,10 @@ class TerrainLabTests(unittest.TestCase):
         self.assertIn("Natural Automate | Unified World Engine",screen)
         self.assertNotIn('"realism_max", "georeal_ultimate", "himalayan", "grand_canyon",',native)
         original=lab.jread(self.root,lab.TAG_ROOT/"extended.json")
-        self.assertEqual([x for x in original["values"] if not x.startswith("realscale:lab_")],["realscale:natural_automate_three_realms"])
+        self.assertEqual([x for x in original["values"] if not x.startswith("realscale:lab_")],["realscale:natural_automate_three_realms","realscale:extended_terrain"])
         self.assertEqual(original["values"],lab.jread(self.root,lab.TAG_ROOT/"normal.json")["values"])
         self.assertEqual([x for x in lab.jread(self.root,lab.TAG_ROOT/"normal.json")["values"] if not x.startswith("realscale:lab_")],
-                         ["realscale:natural_automate_three_realms"])
+                         ["realscale:natural_automate_three_realms","realscale:extended_terrain"])
 
     def test_natural_automate_exports_six_fitted_kernels_and_shared_ecology(self):
         name,options,paths=lab.apply(
@@ -281,7 +281,7 @@ class TerrainLabTests(unittest.TestCase):
         b,*_=lab.apply(self.root,"realism_max",1.1,0,50,6)
         self.assertNotEqual(a,b)
         normal=lab.jread(self.root,lab.TAG_ROOT/"normal.json")
-        expected=["realscale:natural_automate_three_realms"]
+        expected=["realscale:natural_automate_three_realms","realscale:extended_terrain"]
         self.assertEqual(normal["values"][:len(expected)],expected)
         self.assertIn("realscale:"+a,normal["values"])
         self.assertIn("realscale:"+b,normal["values"])

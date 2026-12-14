@@ -131,7 +131,7 @@ class RealCaveBiomeTests(unittest.TestCase):
             self.assertEqual(chain["type"],"realscale:cave_depth_habitats")
 
         menu=load(R/"neoforge/src/main/resources/data/minecraft/tags/worldgen/world_preset/normal.json")
-        self.assertEqual(menu["values"],["realscale:natural_automate_three_realms"])
+        self.assertEqual(menu["values"],["realscale:natural_automate_three_realms","realscale:extended_terrain"])
     def test_warm_reef_has_waterlogged_coral_and_temperate_seagrass(self):
         java=(JAVA/"CaveMarineHabitatFeature.java").read_text()
         for coral in ("TUBE_CORAL_FAN","BRAIN_CORAL_FAN","BUBBLE_CORAL_FAN",

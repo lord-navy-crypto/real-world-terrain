@@ -1,0 +1,8 @@
+{
+  "feature": "realscale:extended_ore_compat",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

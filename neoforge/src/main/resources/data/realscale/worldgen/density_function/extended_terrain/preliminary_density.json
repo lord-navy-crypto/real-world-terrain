@@ -1,0 +1,5 @@
+{
+  "argument1": "realscale:extended_terrain/terrain_density",
+  "argument2": 0.390625,
+  "type": "minecraft:add"
+}
