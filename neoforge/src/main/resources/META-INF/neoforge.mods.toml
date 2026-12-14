@@ -80,3 +80,7 @@ config="realscale.geometryclipmap.mixins.json"
 # Only the independent Extended Terrain generator opts into the deeper fluid table.
 [[mixins]]
 config="realscale.extended_terrain.mixins.json"
+
+# Opt-in native tall-world GPU buffer allocation experiment (vanilla renderer only).
+[[mixins]]
+config="realscale.native_sections.mixins.json"
