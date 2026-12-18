@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/extended-terrain-4064
+      - feature/serene-season-climate-bridge
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,6 +26,33 @@ jobs:
       - name: Assemble full NeoForge test JAR
         working-directory: neoforge
         run: gradle --no-daemon assemble
+      - name: Verify released Serene Seasons hook signatures
+        if: github.ref_name == 'feature/serene-season-climate-bridge'
+        run: |
+          curl --fail --location --retry 2 --output /tmp/serene.jar https://api.modrinth.com/maven/maven/modrinth/e0bNACJD/pHEgQQUE/e0bNACJD-pHEgQQUE.jar
+          javap -p -s -classpath /tmp/serene.jar sereneseasons.season.SeasonHooks > /tmp/serene-hooks.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          text = Path('/tmp/serene-hooks.txt').read_text()
+          methods = {
+              'getBiomeTemperature': [
+                  '(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/Holder;Lnet/minecraft/core/BlockPos;)F',
+                  '(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/Holder;Lnet/minecraft/core/BlockPos;)F'],
+              'getPrecipitationAtTickIceAndSnowHook': ['(Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/world/level/biome/Biome;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/biome/Biome$Precipitation;'],
+              'shouldFreezeWarmEnoughToRainHook': ['(Lnet/minecraft/world/level/biome/Biome;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/LevelReader;)Z'],
+              'shouldSnowHook': ['(Lnet/minecraft/world/level/biome/Biome;Lnet/minecraft/world/level/LevelReader;Lnet/minecraft/core/BlockPos;)Z'],
+              'isRainingAtHook': ['(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)Z'],
+          }
+          lines = text.splitlines()
+          for name, descriptors in methods.items():
+              actual = {lines[i+1].strip().removeprefix('descriptor: ') for i, line in enumerate(lines[:-1]) if f' {name}(' in line}
+              assert set(descriptors) <= actual, (name, actual, descriptors)
+          print("Serene Seasons release signatures agree with bridge")
+          PY
+      - name: Test seasonal ownership and scoped temperature context
+        if: github.ref_name == 'feature/serene-season-climate-bridge'
+        working-directory: neoforge
+        run: gradle --no-daemon test --tests org.realscale.neoforge.SeasonBridgePolicyTest
       - name: Inspect artifact and preserve exact source identity
         env:
           SOURCE_SHA: ${{ github.sha }}
@@ -41,6 +69,9 @@ jobs:
               for name in ("CompatibilityBiomeSource","ExtendedSkyCellMath","NativeSectionBufferScope","mixin/ExtendedSkyCellMixin","mixin/ExtendedSkyCellMixinPlugin","mixin/NativeTallViewAreaMixin","mixin/NativeSectionVertexBufferMixin"):
                   assert "org/realscale/neoforge/"+name+".class" in keys, name
               configs=["realscale.extended.skycells.mixins.json","realscale.native_sections.mixins.json","realscale.extended_terrain.mixins.json"]
+              if os.environ.get("GITHUB_REF_NAME") == "feature/serene-season-climate-bridge":
+                  for cls in ("mixin/SeasonCompatibilityMixinPlugin", "mixin/SereneSeasonHooksMixin", "mixin/SeasonScopedBiomeTemperatureMixin", "compat/season/SeasonTemperatureScope", "compat/season/SeasonCalendarLink"):
+                      assert "org/realscale/neoforge/"+cls+".class" in keys, cls
               registered={item["config"] for item in tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode())["mixins"]}
               for config in configs:
                   assert config in keys and config in registered, config

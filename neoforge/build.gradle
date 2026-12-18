@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.146'
 }
-version='2.0.0-preview.2-test.12'
+version='2.0.0-preview.2-test.13-season-bridge'
 group='org.realscale'
 base { archivesName = 'RealScale-NeoForge-1.21.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -90,6 +90,8 @@ repositories {
     }
 }
 dependencies {
+    // NeoForge provides the runtime MixinExtras library; compile against the matching API only.
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3'
     implementation 'dev.isxander:yet-another-config-lib:3.8.1+1.21.1-neoforge' // YACL 3.8.1, official upstream Maven
     compileOnly 'maven.modrinth:XaDC71GB:sPmtDq1X' // OPTIONAL Terrain Lab-only codec: do not load global jigsaw redirect in baseline RealScale
     testImplementation(platform('org.junit:junit-bom:5.14.1'))

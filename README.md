@@ -1,6 +1,8 @@
 # RealScale Terrain
 
-Minecraft 1.21.1 / NeoForge 21.1.x / Java 21 的实验性真实尺度地形与生态系统模组。当前源码版本为 **2.0.0-preview.2-test.12**；这是实验开发版本，不是 Stable 发布版。
+Minecraft 1.21.1 / NeoForge 21.1.x / Java 21 的实验性真实尺度地形与生态系统模组。当前源码版本为 **2.0.0-preview.2-test.13-season-bridge**；这是实验开发版本，不是 Stable 发布版。
+
+**实验兼容分支：Seasonal Climate Bridge** — 目标为 Serene Seasons 10.1.0.9；保留原季节规则，仅在指定天气作用域中修正 Extended 的海拔温度，Climate Inspector 尝试读取共同季节时钟。当前仅为候选，需实际客户端及服务端验证。参见 [兼容设计](docs/SERENE_SEASONS_BRIDGE.md)。
 
 本仓库正在进行一次统一架构整合。目标是把地形、生态、维度、结构、可视化和性能系统放入一致的产品结构，而不是继续增加互相重复的预设和配置入口。
 

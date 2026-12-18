@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import org.realscale.neoforge.compat.season.SeasonCalendarLink;
 
 import java.util.Locale;
 
@@ -64,8 +65,24 @@ public final class GeographicClimateInspectorScreen extends Screen {
 
         BlockPos pos = player.blockPosition();
         double latitude = profile.latitudeAt(pos.getZ());
+        var calendar = SeasonCalendarLink.read(minecraft.level, pos);
+        // The solar model retains its 96 virtual-day geometry; sample its phase
+        // from the authoritative season calendar when Serene Seasons is present.
+        long solarTicks = calendar.map(c -> (long)(c.phase() * GeographicClimateMath.SOLAR_YEAR_DAYS * 24_000L))
+                .orElseGet(minecraft.level::getDayTime);
+        int sea = VerticalEcology.seaLevel(minecraft.level);
+        int referenceY = 63 + (pos.getY() - sea);
         GeographicClimateMath.SolarEstimate solar = GeographicClimateMath.estimateSolar(
-                latitude, pos.getY(), minecraft.level.getDayTime());
+                latitude, referenceY, solarTicks);
+        String seasonLabel = calendar.map(c -> c.localSeason() + " (SS) | solar: " + solar.season())
+            .orElseGet(() -> SeasonCalendarLink.installed()
+                ? solar.season() + " (SS state unavailable)" : solar.season());
+        String solarDay = calendar.map(c -> String.format(Locale.ROOT,
+            "Serene Seasons day %d/%d | solar declination %+.2f°",
+            c.day(), c.yearDays(), solar.declinationDegrees()))
+            .orElseGet(() -> String.format(Locale.ROOT,
+                "Virtual day %d/%d | solar declination %+.2f°",
+                solar.virtualDay(), GeographicClimateMath.SOLAR_YEAR_DAYS, solar.declinationDegrees()));
         String biome = minecraft.level.getBiome(pos).unwrapKey()
                 .map(key -> key.location().toString()).orElse("unregistered biome");
         ResourceLocation dimension = minecraft.level.dimension().location();
@@ -78,15 +95,12 @@ public final class GeographicClimateInspectorScreen extends Screen {
                 GeographicClimateMath.beltLabel(latitude),
                 GeographicClimateMath.boundaryLabel(latitude),
                 profile.scaleLabel(), profile.coordinateReference(),
-                solar.season(),
-                String.format(Locale.ROOT, "Virtual day %d/%d | solar declination %+.2f°",
-                        solar.virtualDay(), GeographicClimateMath.SOLAR_YEAR_DAYS,
-                        solar.declinationDegrees()),
+                seasonLabel, solarDay,
                 String.format(Locale.ROOT, "%.1f h", solar.daylightHours()),
                 String.format(Locale.ROOT, "%.0f W/m² (daily mean, TOA)",
                         solar.meanToaWattsPerM2()),
-                String.format(Locale.ROOT, "%+.1f°C vs Y=63 (6.5°C/km)",
-                        solar.altitudeTemperatureOffsetC()));
+                String.format(Locale.ROOT, "%+.1f°C vs sea Y=%d (6.5°C/km)",
+                        solar.altitudeTemperatureOffsetC(), sea));
         unavailableReason = "";
     }
 
@@ -111,7 +125,7 @@ public final class GeographicClimateInspectorScreen extends Screen {
                 "Current biome: " + report.biome()
                         + " | " + report.coordinateReference()), false);
         player.displayClientMessage(Component.literal(
-                "Simulated season: " + report.solarSeason()
+                "Season calendar / solar: " + report.solarSeason()
                         + " | " + report.solarDay()), false);
         player.displayClientMessage(Component.literal(
                 "Daylight: " + report.daylight() + " | Solar input: "
@@ -159,7 +173,7 @@ public final class GeographicClimateInspectorScreen extends Screen {
         drawLine(graphics, "Reference", report.coordinateReference(), y);
         if (height >= 310) {
             y += 17;
-            drawLine(graphics, "Virtual solar season", report.solarSeason(), y);
+            drawLine(graphics, "Season / solar", report.solarSeason(), y);
             y += 17;
             drawLine(graphics, "Daylight duration", report.daylight(), y);
             y += 17;
