@@ -14,6 +14,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.storage.ServerLevelData;
 import org.realscale.neoforge.SkyOceanBiomeSource;
 import org.realscale.neoforge.CompatibilityBiomeSource;
@@ -94,15 +96,31 @@ public abstract class FastInitialSpawnMixin {
         long start=System.nanoTime();int sea=level.getSeaLevel();
         int target=Math.min(level.getMinBuildHeight()<=-2000?3800:1840,
                 RealScaleSpawnSearch.target(requested,sea,level.getMaxBuildHeight()));
-        int[] probes={0};
-        var candidates=RealScaleSpawnSearch.search(origin.getX(),origin.getZ(),sea,target,(x,z)->{
+        int[] probes={0},preliminary={0};
+        RealScaleSpawnSearch.Probe exact=(x,z)->{
             if(!level.getWorldBorder().isWithinBounds(new BlockPos(x,sea,z)))return null;
             probes[0]++;
             int floor=generator.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR,level,state);
             if(floor<=sea||floor>=level.getMaxBuildHeight()-1)return null;
             int surface=generator.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE,level,state);
             return surface==floor?floor:null;
-        });
+        };
+        // These exact graph IDs share the contract preliminary(sea) =
+        // sea-relative mapped altitude /128 + 0.390625. Never assume this
+        // relationship for other packs or world generators.
+        boolean adaptive=generator instanceof NoiseBasedChunkGenerator noise
+                &&noise.generatorSettings().unwrapKey().map(k->{
+                    String id=k.location().toString();
+                    return id.equals("realscale:geomorph_100_adaptive_three_realms")
+                        ||id.equals("realscale:geomorph_100_adaptive_extended");
+                }).orElse(false);
+        var candidates=adaptive?RealScaleSpawnSearch.searchWide(origin.getX(),origin.getZ(),sea,target,(x,z)->{
+            if(!level.getWorldBorder().isWithinBounds(new BlockPos(x,sea,z)))return null;
+            preliminary[0]++;
+            double h=128*(state.router().initialDensityWithoutJaggedness().compute(
+                    new DensityFunction.SinglePointContext(x,sea,z))-.390625);
+            return Double.isFinite(h)&&h>0?sea+(int)Math.round(h):null;
+        },exact):RealScaleSpawnSearch.search(origin.getX(),origin.getZ(),sea,target,exact);
         BlockPos best=null;int error=Integer.MAX_VALUE,checked=0;
         for(var candidate:candidates){
             // At most three FULL chunks, never one per coarse probe. Verify the
@@ -129,7 +147,7 @@ public abstract class FastInitialSpawnMixin {
         }
         if(best!=null)System.err.println("REALSCALE_ALTITUDE_SPAWN requested="+requested+" target="+target
                 +" actual="+(best.getY()-sea)+" error="+error+" x="+best.getX()+" y="+best.getY()+" z="+best.getZ()
-                +" probes="+probes[0]+" fullChunks="+checked+" safe=true elapsed_ms="+((System.nanoTime()-start)/1_000_000.0));
+                +" probes="+probes[0]+" fullChunks="+checked+" safe=true preliminary="+preliminary[0]+" elapsed_ms="+((System.nanoTime()-start)/1_000_000.0));
         return best;
     }
 

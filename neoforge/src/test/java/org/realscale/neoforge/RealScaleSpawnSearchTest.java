@@ -26,6 +26,15 @@ final class RealScaleSpawnSearchTest {
    assertEquals(sites,RealScaleSpawnSearch.search(0,0,sea,500,(x,z)->sea+Math.abs(x)/2));
   }
  }
+ @Test void wideSearchFindsDistantHighlandWithCheapProbes(){
+  var estimated=new AtomicInteger();var exact=new AtomicInteger();
+  var sites=RealScaleSpawnSearch.searchWide(0,0,63,300,(x,z)->{
+   estimated.incrementAndGet();return 63+(x>50000?300:100);
+  },(x,z)->{exact.incrementAndGet();return 63+(x>50000?300:100);});
+  assertEquals(300,sites.get(0).altitude());
+  assertTrue(estimated.get()<=RealScaleSpawnSearch.MAX_PRELIMINARY_PROBES);
+  assertTrue(exact.get()<=RealScaleSpawnSearch.EXACT_SHORTLIST);
+ }
  @Test void unavailableOrUnreachable(){
   assertTrue(RealScaleSpawnSearch.search(0,0,63,500,(x,z)->null).isEmpty());
   assertTrue(RealScaleSpawnSearch.search(0,0,63,500,(x,z)->62).isEmpty());

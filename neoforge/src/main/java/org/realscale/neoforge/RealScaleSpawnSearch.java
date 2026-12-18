@@ -9,7 +9,7 @@ import java.util.List;
  * chunk centers, so checking nearby cells within finalists never crosses a chunk.
  * No chunk loading in this phase; a server validates finalists separately. */
 public final class RealScaleSpawnSearch {
-    public static final int MAX_PROBES=105, FINALISTS=3, TOLERANCE=16;
+    public static final int MAX_PROBES=105, MAX_PRELIMINARY_PROBES=1024, EXACT_SHORTLIST=24, FINALISTS=3, TOLERANCE=16;
     private static final int[][] DIRS={{1,0},{1,1},{0,1},{-1,1},{-1,0},{-1,-1},{0,-1},{1,-1}};
     private RealScaleSpawnSearch(){}
     public record Sample(int x,int y,int z,int altitude,long distanceSquared){}
@@ -34,9 +34,44 @@ public final class RealScaleSpawnSearch {
             for(int[] d:DIRS)add(out,seen,lead.x+radius*d[0],lead.z+radius*d[1],cx,cz,sea,probe);
         return out.stream().sorted(order).limit(FINALISTS).toList();
     }
+    /** Wide cheap preliminary-height screen for the two versioned adaptive
+     * graphs. Exact height probes only for the best predicted candidates. */
+    public static List<Sample> searchWide(int originX,int originZ,int sea,int target,Probe estimate,Probe exact){
+        var out=new ArrayList<Sample>();var seen=new HashSet<Long>();var order=order(target);
+        int cx=(originX>>4)*16+8,cz=(originZ>>4)*16+8;
+        for(int z=-11;z<=11;z++)for(int x=-11;x<=11;x++)
+            add(out,seen,cx+8192*x,cz+8192*z,cx,cz,sea,estimate,MAX_PRELIMINARY_PROBES);
+        for(int z=-5;z<=5;z++)for(int x=-5;x<=5;x++)
+            add(out,seen,cx+32768*x,cz+32768*z,cx,cz,sea,estimate,MAX_PRELIMINARY_PROBES);
+        // Keep spatially distinct refinement centers so one deceptive valley
+        // cannot consume the entire exact shortlist.
+        var leaders=new ArrayList<Sample>();
+        for(var s:out.stream().sorted(order).toList()){
+            if(leaders.stream().noneMatch(l->Math.abs((long)l.x-s.x)<4096&&Math.abs((long)l.z-s.z)<4096))leaders.add(s);
+            if(leaders.size()==8)break;
+        }
+        for(var lead:leaders){
+            Sample best=lead;
+            for(int radius:new int[]{1024,256,64}){
+                int start=out.size();
+                for(int[] d:DIRS)add(out,seen,best.x+radius*d[0],best.z+radius*d[1],cx,cz,sea,estimate,MAX_PRELIMINARY_PROBES);
+                for(int i=start;i<out.size();i++)if(order.compare(out.get(i),best)<0)best=out.get(i);
+            }
+        }
+        var ranked=out.stream().sorted(order).toList();
+        var verified=new ArrayList<Sample>();var tested=new HashSet<Long>();
+        for(var s:ranked){
+            add(verified,tested,s.x,s.z,cx,cz,sea,exact,EXACT_SHORTLIST);
+            if(tested.size()>=EXACT_SHORTLIST)break;
+        }
+        return verified.stream().sorted(order).limit(FINALISTS).toList();
+    }
     private static void add(List<Sample> out,HashSet<Long> seen,int x,int z,int cx,int cz,int sea,Probe probe){
+        add(out,seen,x,z,cx,cz,sea,probe,MAX_PROBES);
+    }
+    private static void add(List<Sample> out,HashSet<Long> seen,int x,int z,int cx,int cz,int sea,Probe probe,int limit){
         long key=((long)x<<32)^(z&0xffffffffL);
-        if(seen.size()>=MAX_PROBES||!seen.add(key))return;
+        if(seen.size()>=limit||!seen.add(key))return;
         Integer y=probe.dryHeight(x,z);
         if(y==null||y<sea)return;
         long dx=(long)x-cx,dz=(long)z-cz;
