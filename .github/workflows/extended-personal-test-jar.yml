@@ -93,7 +93,9 @@ jobs:
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100/height_signal.json"))["expanded_catalog"] is True
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100_calibrated/height_signal.json"))["calibrated_catalog"] is True
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100_spatial/height_signal.json"))["spatial_audit_catalog"] is True
-                  for old,new in (("geomorph_72_three_realms","geomorph_100_spatial_three_realms"),("geomorph_72_extended","geomorph_100_spatial_extended")):
+                  assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100_adaptive/height_signal.json"))["elevation_mode"]==1
+                  assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100_adaptive_extended/height_signal.json"))["elevation_mode"]==2
+                  for old,new in (("geomorph_72_three_realms","geomorph_100_adaptive_three_realms"),("geomorph_72_extended","geomorph_100_adaptive_extended")):
                       assert "data/realscale/worldgen/noise_settings/"+old+".json" in keys
                       p=json.loads(z.read("data/realscale/worldgen/world_preset/"+old+".json"))
                       assert p["dimensions"]["minecraft:overworld"]["generator"]["settings"]=="realscale:"+new

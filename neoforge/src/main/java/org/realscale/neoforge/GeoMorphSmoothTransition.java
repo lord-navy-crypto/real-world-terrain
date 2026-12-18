@@ -69,6 +69,9 @@ final class GeoMorphSmoothTransition {
         private int ix,iz;
         private boolean initialized;
         double sample(GeoMorphMetric.Engine engine,int ax,int az,double u,double v,int x,int z){
+            return sample(engine,ax,az,u,v,x,z,false);
+        }
+        double sample(GeoMorphMetric.Engine engine,int ax,int az,double u,double v,int x,int z,boolean adaptive){
             if(!initialized||ix!=ax||iz!=az){
                 initialized=true;ix=ax;iz=az;java.util.Arrays.fill(a,null);
             }
@@ -77,7 +80,7 @@ final class GeoMorphSmoothTransition {
                 if(a[i]==null)a[i]=engine.anchor(ax+(i&1),az+(i>>>1));
                 h[i]=GeoMorphMetric.shape(a[i],x,z);g[i]=a[i].profile().group;
             }
-            return blend(w,h,g);
+            return adaptive?GeoMorphAdjacency19.blend(w,h,a):blend(w,h,g);
         }
     }
 }

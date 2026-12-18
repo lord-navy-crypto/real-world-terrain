@@ -67,6 +67,7 @@ public final class GeoMorphMetric {
         private final long seed;
         private final Environment environment;
         private final boolean smoothTransitions,expandedCatalog,calibratedCatalog,spatialAuditCatalog;
+        private final boolean adaptiveAdjacency;
         private final ThreadLocal<GeoMorphSmoothTransition.Cell> smoothCell=
                 ThreadLocal.withInitial(GeoMorphSmoothTransition.Cell::new);
         // Fixed-size four-way set-associative cache. Atomic slots remove the global
@@ -93,6 +94,11 @@ public final class GeoMorphMetric {
             this(seed,environment,smoothTransitions,expandedCatalog,calibratedCatalog,false);
         }
         public Engine(long seed,Environment environment,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog,boolean spatialAuditCatalog) {
+            this(seed,environment,smoothTransitions,expandedCatalog,calibratedCatalog,spatialAuditCatalog,false);
+        }
+        public Engine(long seed,Environment environment,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog,boolean spatialAuditCatalog,boolean adaptiveAdjacency) {
+            if(adaptiveAdjacency&&!spatialAuditCatalog)throw new IllegalArgumentException("adaptive adjacency requires spatial catalog");
+            this.adaptiveAdjacency=adaptiveAdjacency;
             if(spatialAuditCatalog&&(!calibratedCatalog||!smoothTransitions||!expandedCatalog))
                 throw new IllegalArgumentException("spatial audit requires smooth calibrated expanded catalog");
             this.spatialAuditCatalog=spatialAuditCatalog;
@@ -171,7 +177,7 @@ public final class GeoMorphMetric {
         public double offset(int x,int z) {
             int ix=Math.floorDiv(x,CELL),iz=Math.floorDiv(z,CELL);
             double u=Math.floorMod(x,CELL)/(double)CELL,v=Math.floorMod(z,CELL)/(double)CELL;
-            if(smoothTransitions)return smoothCell.get().sample(this,ix,iz,u,v,x,z);
+            if(smoothTransitions)return smoothCell.get().sample(this,ix,iz,u,v,x,z,adaptiveAdjacency);
             boolean upper=u+v>1;
             GeoMorphTriangleMemo memo=trianglePlans.get();
             GeoMorphTriangleMemo.Plan plan=memo.get(ix,iz,upper);
