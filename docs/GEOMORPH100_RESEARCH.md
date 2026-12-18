@@ -7,3 +7,25 @@ The workflow exports actual Java heightfields for nine amplitude/wavelength choi
 Separate real dedicated server jobs use two seeds for each height envelope, request distant full chunks and verify saved noise settings via NBT. Timings are hardware dependent. The package tests emit a warm kernel sampling benchmark and assert all 100 selected shapes remain inside the height budget. The pair-transition coefficient lookup is precomputed, preserving the old blend order. No claim of speedup before comparable measurements.
 
 New world menu labels say GeoMorph 100 while prior Test 14/15 settings IDs remain byte-identical. New noise settings use explicit expanded_catalog=true; absent flag defaults to original 72 selection.
+
+## Pilot evidence incorporated
+
+The local reproducible GDAL run used five publicly downloaded GLO-30 tiles
+and 108 actual Java candidate grids. Evidence including source URLs and
+SHA-256, train/holdout metrics, and accepted parameters is in
+`research/geomorph/calibration_pilot_evidence.json`. Exfoliation domes and
+tributary gorges improved both losses, so those two macro amplitude and
+wavelength values are used by the expanded catalog only. Lava flow lobes
+and sand sheets got worse on held-out sites and retain original parameters.
+These are two-site pilot adjustments, not validated geological models.
+The CI reproducibility script keeps the original trial grid frozen.
+
+## Local isolated transition benchmark
+
+`research/geomorph/TransitionBenchmark.java` compares the original pair
+formula with the precomputed coefficient path, alternating execution order.
+8,192 deterministic input combinations were bit-identical; the recorded
+seven-run median was 61.506 ns vs 26.558 ns per **blend operation** on the
+development CPU. This is not a full chunk generation or FPS speedup.
+The runnable benchmark uses the compiled pure-Java GeoMorph classes and
+the same-package classpath; timing must be repeated on target systems.

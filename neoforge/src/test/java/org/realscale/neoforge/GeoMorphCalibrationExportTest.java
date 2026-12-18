@@ -12,7 +12,17 @@ final class GeoMorphCalibrationExportTest {
         for(var p:new GeoMorphProfile[]{GeoMorphProfile.EXFOLIATION_DOMES,GeoMorphProfile.TRIBUTARY_GORGES,GeoMorphProfile.LAVA_FLOW_LOBES,GeoMorphProfile.SAND_SHEETS}){
             for(double amp:new double[]{.65,1,1.35})for(double wave:new double[]{.7,1,1.4})
                 for(int seed:new int[]{77,183,431}){
-                    double a=Math.min(540,p.amplitude*amp),w=Math.min(3000,p.wavelength*wave);
+                    double baselineAmplitude=switch(p){
+                        case EXFOLIATION_DOMES -> 230;case TRIBUTARY_GORGES -> 120;
+                        case LAVA_FLOW_LOBES -> 45;case SAND_SHEETS -> 12;
+                        default -> throw new AssertionError();
+                    };
+                    double baselineWavelength=switch(p){
+                        case EXFOLIATION_DOMES -> 1050;case TRIBUTARY_GORGES -> 500;
+                        case LAVA_FLOW_LOBES -> 900;case SAND_SHEETS -> 600;
+                        default -> throw new AssertionError();
+                    };
+                    double a=Math.min(540,baselineAmplitude*amp),w=Math.min(3000,baselineWavelength*wave);
                     var anchor=new GeoMorphMetric.Anchor(p,Math.cos(.4),Math.sin(.4),a,w,p.microAmplitude,
                         GeoMorphMetric.resolveMicroWavelengthMeters(p.microWavelength,1),
                         GeoMorphMetric.usesChannel(p.group,p.variant),GeoMorphMetric.usesSecondOctave(p.group,p.variant),

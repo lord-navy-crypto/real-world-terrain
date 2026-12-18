@@ -3,7 +3,7 @@
   "audit_date": "2026-11-21",
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
-  "source_version": "2.0.0-preview.2-test.16-geomorph100",
+  "source_version": "2.0.0-preview.2-test.16-geomorph100-dem-pilot",
   "public_menu_policy": "Four public opt-in profiles; GeoMorph 72 uses actual 72 shape kernels, original profiles unchanged. New worlds only.",
   "counts": {
     "world_preset_json": 46,
@@ -18,7 +18,7 @@
   "public_profiles": [
     {
       "id": "natural_automate_three_realms",
-      "display_name": "Natural Automate — Unified Adaptive Terrain",
+      "display_name": "Natural Automate \u2014 Unified Adaptive Terrain",
       "status": "experimental_recommended",
       "noise_settings": "natural_automate_v2",
       "terrain_model": "natural_baseline_plus_climate_gated_fitted_archetypes",
@@ -79,11 +79,11 @@
       "selection_model": "four-anchor quintic partition with pair-specific bounded intermediate morphology",
       "domain_model": "single_overworld_surface_underground_density_composition",
       "biome_policy": "native_external_delegate_with_weighted_climate_tag_fallback_no_sky_islands",
-      "notes": "100 profile mode for new worlds, all 72 old model settings retained. Calibration pilot is separate from runtime coefficients."
+      "notes": "100 profiles; 2 have exploratory DEM pilot adjustments, 98 remain authored candidates. Old 72 settings retained."
     },
     {
       "id": "geomorph_72_extended",
-      "display_name": "GeoMorph 100 — Extended 4064 (Experimental)",
+      "display_name": "GeoMorph 100 \u2014 Extended 4064 (Experimental)",
       "status": "experimental_opt_in",
       "noise_settings": "geomorph_100_extended",
       "terrain_model": "geomorph_100_candidate_metric_kernels",
@@ -100,7 +100,7 @@
       "selection_model": "four-anchor quintic partition with pair-specific bounded intermediate morphology",
       "domain_model": "local_surface_depth_with_inverse_expanded_cave_topology",
       "biome_policy": "shared_native_external_delegate_and_weighted_climate_tag_fallback",
-      "notes": "100 profile mode for new worlds, all 72 old model settings retained. Calibration pilot is separate from runtime coefficients."
+      "notes": "100 profiles; 2 have exploratory DEM pilot adjustments, 98 remain authored candidates. Old 72 settings retained."
     }
   ],
   "hidden_profiles": [

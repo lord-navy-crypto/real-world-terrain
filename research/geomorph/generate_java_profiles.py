@@ -152,8 +152,17 @@ def render(data):
         key=(gi,variant)
         if key in pairs:raise ValueError("duplicate morphology kernel slot: "+str(key))
         pairs.add(key)
-        if params["provenance"]!="authored_placeholder_not_dem_fit":
-            raise ValueError("prototype parameters must remain explicitly uncalibrated")
+        if params["provenance"]=="dem_pilot_fit_holdout_improved":
+            evidence=json.loads((ROOT/p["calibration_evidence"]).read_text())
+            fit=next(item for item in evidence["results"] if item["profile"]==p["id"])
+            if (not fit.get("accepted_for_pilot") or
+                not fit["candidate"]["train_loss"]<fit["baseline"]["train_loss"] or
+                not fit["candidate"]["holdout_loss"]<fit["baseline"]["holdout_loss"] or
+                params["amplitude_m"]!=fit["candidate"]["amplitude_m"] or
+                params["wavelength_m"]!=fit["candidate"]["wavelength_m"]):
+                raise ValueError("pilot calibration evidence mismatch "+p["id"])
+        elif params["provenance"]!="authored_placeholder_not_dem_fit":
+            raise ValueError("unknown model parameter provenance")
         amp=float(params["amplitude_m"]);wave=float(params["wavelength_m"])
         micro_amp=float(params["micro_amplitude_m"]);micro_wave=float(params["micro_wavelength_m"])
         if not (0<amp<=540 and 0<wave<=3000 and 0<micro_amp<=8 and 4<=micro_wave<=32):

@@ -18,7 +18,7 @@
     "cache_max_anchor_entries_per_world": 256,
     "expanded_max_active_kernels": 4
   },
-  "status": "100_runtime_candidate_profiles_72_legacy_plus_28_unfitted",
+  "status": "100_runtime_profiles_2_dem_pilot_adjusted_98_unfitted",
   "profiles": [
     {
       "id": "fold_mountains",
@@ -1445,16 +1445,17 @@
       "reference_candidates": [
         "Yosemite granite domes"
       ],
-      "status": "candidate_unfitted",
+      "status": "pilot_fit_holdout_improved_not_fully_validated",
       "prototype_parameters": {
         "group_index": 0,
         "kernel_variant": 7,
-        "amplitude_m": 230,
-        "wavelength_m": 1050,
-        "provenance": "authored_placeholder_not_dem_fit",
+        "amplitude_m": 310.5,
+        "wavelength_m": 735.0,
+        "provenance": "dem_pilot_fit_holdout_improved",
         "micro_amplitude_m": 2.5,
         "micro_wavelength_m": 28
-      }
+      },
+      "calibration_evidence": "research/geomorph/calibration_pilot_evidence.json"
     },
     {
       "id": "talus_aprons",
@@ -1521,16 +1522,17 @@
       "reference_candidates": [
         "Grand Canyon tributaries"
       ],
-      "status": "candidate_unfitted",
+      "status": "pilot_fit_holdout_improved_not_fully_validated",
       "prototype_parameters": {
         "group_index": 2,
         "kernel_variant": 6,
-        "amplitude_m": 120,
-        "wavelength_m": 500,
-        "provenance": "authored_placeholder_not_dem_fit",
+        "amplitude_m": 162.0,
+        "wavelength_m": 350.0,
+        "provenance": "dem_pilot_fit_holdout_improved",
         "micro_amplitude_m": 1.6,
         "micro_wavelength_m": 24
-      }
+      },
+      "calibration_evidence": "research/geomorph/calibration_pilot_evidence.json"
     },
     {
       "id": "incised_meander_spurs",

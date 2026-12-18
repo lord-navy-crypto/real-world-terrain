@@ -1,0 +1,264 @@
+{
+  "source": "https://registry.opendata.aws/copernicus-dem/",
+  "dataset": "Copernicus GLO-30 DSM",
+  "spacing_m": 30,
+  "window_m": 1920,
+  "metrics": [
+    "relief_p95_p05_m",
+    "slope_p50_deg",
+    "slope_p90_deg",
+    "rms_increment_30m",
+    "rms_increment_120m",
+    "rms_increment_360m"
+  ],
+  "method": "minimize mean absolute log metric ratio on training only; evaluate separate location on holdout; 3 kernel seeds averaged",
+  "runtime_coefficients_changed": true,
+  "results": [
+    {
+      "profile": "exfoliation_domes",
+      "status": "pilot_fit",
+      "sites": [
+        {
+          "label": "Yosemite Half Dome",
+          "lat": 37.745,
+          "lon": -119.535,
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_W120_00_DEM/Copernicus_DSM_COG_10_N37_00_W120_00_DEM.tif",
+          "sha256": "0ef5f2cd935b20dac2bbe96e0402e1e9fc67a631b2efb9c82493e42c133fab84",
+          "crs": "EPSG:32611",
+          "spacing_m": 30,
+          "metrics": [
+            1157.6576843261719,
+            35.85193223706255,
+            62.929896620732514,
+            28.031499901861224,
+            105.90523030446845,
+            263.98096682534964
+          ]
+        },
+        {
+          "label": "Yosemite North Dome",
+          "lat": 37.755,
+          "lon": -119.56,
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_W120_00_DEM/Copernicus_DSM_COG_10_N37_00_W120_00_DEM.tif",
+          "sha256": "0ef5f2cd935b20dac2bbe96e0402e1e9fc67a631b2efb9c82493e42c133fab84",
+          "crs": "EPSG:32611",
+          "spacing_m": 30,
+          "metrics": [
+            991.1038513183594,
+            28.500241402945704,
+            57.41374175936703,
+            19.820143099887915,
+            74.42578120618637,
+            188.21818724699452
+          ]
+        }
+      ],
+      "baseline": {
+        "amplitude_m": 230.0,
+        "wavelength_m": 1050.0,
+        "train_loss": 1.1826078201503352,
+        "holdout_loss": 0.9307248791382022
+      },
+      "candidate": {
+        "amplitude_m": 310.5,
+        "wavelength_m": 735.0,
+        "train_loss": 0.6765148352785477,
+        "holdout_loss": 0.4560632429685311,
+        "metrics": [
+          260.81549580891925,
+          31.328313943572326,
+          45.04999912383223,
+          15.377578245171245,
+          53.66337424905794,
+          115.68054782651457
+        ]
+      },
+      "accepted_for_pilot": true
+    },
+    {
+      "profile": "tributary_gorges",
+      "status": "pilot_fit",
+      "sites": [
+        {
+          "label": "Grand Canyon south tributaries",
+          "lat": 36.08,
+          "lon": -112.085,
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N36_00_W113_00_DEM/Copernicus_DSM_COG_10_N36_00_W113_00_DEM.tif",
+          "sha256": "3778b88efb81c8f05aa483d1d5267c07c55e058f34df6603f29be0ac99289e7b",
+          "crs": "EPSG:32612",
+          "spacing_m": 30,
+          "metrics": [
+            440.3507995605469,
+            20.89025353120016,
+            44.328827821261626,
+            13.629311397822702,
+            50.26663462402799,
+            113.2813004623734
+          ]
+        },
+        {
+          "label": "Grand Canyon east tributaries",
+          "lat": 36.075,
+          "lon": -111.88,
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N36_00_W112_00_DEM/Copernicus_DSM_COG_10_N36_00_W112_00_DEM.tif",
+          "sha256": "92df94da758bde3c9da71db304967893ae63b01f7bf314cca5ea07c73ac4e26e",
+          "crs": "EPSG:32612",
+          "spacing_m": 30,
+          "metrics": [
+            187.32896423339844,
+            15.368065970538352,
+            33.12278418514762,
+            8.684132757172065,
+            30.091409667190415,
+            61.45546226187924
+          ]
+        }
+      ],
+      "baseline": {
+        "amplitude_m": 120.0,
+        "wavelength_m": 500.0,
+        "train_loss": 1.3773785672529477,
+        "holdout_loss": 0.8741273192470116
+      },
+      "candidate": {
+        "amplitude_m": 162.0,
+        "wavelength_m": 350.0,
+        "train_loss": 0.8985310169049008,
+        "holdout_loss": 0.3952797688989648,
+        "metrics": [
+          80.61515935262044,
+          12.750475749230118,
+          26.39615356513735,
+          7.399750336015891,
+          21.08630478500601,
+          33.504042190746944
+        ]
+      },
+      "accepted_for_pilot": true
+    },
+    {
+      "profile": "lava_flow_lobes",
+      "status": "pilot_fit",
+      "sites": [
+        {
+          "label": "Craters of the Moon north flows",
+          "lat": 43.425,
+          "lon": -113.52,
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N43_00_W114_00_DEM/Copernicus_DSM_COG_10_N43_00_W114_00_DEM.tif",
+          "sha256": "a3e7d1b5dba454eb282785d869ac7df41e1f4cf1865ea8d16b16af1582402c1b",
+          "crs": "EPSG:32612",
+          "spacing_m": 30,
+          "metrics": [
+            52.12347412109375,
+            1.8351214948929782,
+            9.883990287741383,
+            2.2266581161388763,
+            7.974179852205247,
+            16.817586983981798
+          ]
+        },
+        {
+          "label": "Craters of the Moon south flows",
+          "lat": 43.391,
+          "lon": -113.515,
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N43_00_W114_00_DEM/Copernicus_DSM_COG_10_N43_00_W114_00_DEM.tif",
+          "sha256": "a3e7d1b5dba454eb282785d869ac7df41e1f4cf1865ea8d16b16af1582402c1b",
+          "crs": "EPSG:32612",
+          "spacing_m": 30,
+          "metrics": [
+            26.55267333984375,
+            1.558004090102513,
+            6.244342786469758,
+            2.1466316607220497,
+            6.696749992079633,
+            11.08201558288447
+          ]
+        }
+      ],
+      "baseline": {
+        "amplitude_m": 45.0,
+        "wavelength_m": 900.0,
+        "train_loss": 0.3134370338827309,
+        "holdout_loss": 0.19329744954321013
+      },
+      "candidate": {
+        "amplitude_m": 60.75,
+        "wavelength_m": 900.0,
+        "train_loss": 0.1581398097873138,
+        "holdout_loss": 0.3437479056457391,
+        "metrics": [
+          49.17073504130045,
+          2.912374527868215,
+          7.1617224293489885,
+          2.495829004715714,
+          7.833680724172029,
+          16.863081031832763
+        ]
+      },
+      "accepted_for_pilot": false
+    },
+    {
+      "profile": "sand_sheets",
+      "status": "pilot_fit",
+      "sites": [
+        {
+          "label": "White Sands north",
+          "lat": 32.865,
+          "lon": -106.27,
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N32_00_W107_00_DEM/Copernicus_DSM_COG_10_N32_00_W107_00_DEM.tif",
+          "sha256": "03d4e33f38cea565a3a011f4785b3578c3a8e9e8d537578db9b19602e1214fac",
+          "crs": "EPSG:32613",
+          "spacing_m": 30,
+          "metrics": [
+            7.59515380859375,
+            2.677611983676801,
+            5.010285773548437,
+            1.5353409519665007,
+            2.6394723974311893,
+            2.9025757667067222
+          ]
+        },
+        {
+          "label": "White Sands south",
+          "lat": 32.81,
+          "lon": -106.255,
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N32_00_W107_00_DEM/Copernicus_DSM_COG_10_N32_00_W107_00_DEM.tif",
+          "sha256": "03d4e33f38cea565a3a011f4785b3578c3a8e9e8d537578db9b19602e1214fac",
+          "crs": "EPSG:32613",
+          "spacing_m": 30,
+          "metrics": [
+            4.842803955078125,
+            1.0971621579707542,
+            2.8083387650926834,
+            0.8545042105843118,
+            1.4096585379884234,
+            1.4481072084217317
+          ]
+        }
+      ],
+      "baseline": {
+        "amplitude_m": 12.0,
+        "wavelength_m": 600.0,
+        "train_loss": 0.687416892335571,
+        "holdout_loss": 0.3081621281467722
+      },
+      "candidate": {
+        "amplitude_m": 16.2,
+        "wavelength_m": 420.0,
+        "train_loss": 0.2684452295141043,
+        "holdout_loss": 0.39220979754524743,
+        "metrics": [
+          7.478622992833455,
+          1.6445940600593467,
+          3.2305983399496405,
+          0.8241110537971466,
+          2.627960989727218,
+          3.31004123374989
+        ]
+      },
+      "accepted_for_pilot": false
+    }
+  ],
+  "backend": "GDAL Warp bilinear, WGS84 to local UTM, 64x64, 30 m pixels",
+  "acceptance_rule": "training and held-out loss both strictly lower than original candidate (single holdout; independent replication still needed)"
+}
