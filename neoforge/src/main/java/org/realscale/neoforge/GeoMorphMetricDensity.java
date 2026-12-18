@@ -1,6 +1,7 @@
 package org.realscale.neoforge;
 
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -11,17 +12,23 @@ import java.util.concurrent.atomic.AtomicReference;
  * with SinglePointContext, as enforced by the experimental exporter. */
 public final class GeoMorphMetricDensity implements DensityFunction.SimpleFunction {
     private final DensityFunction continent,erosion,temperature,humidity,regionalSelector;
+    private final boolean smoothTransitions;
     private final AtomicReference<GeoMorphMetric.Engine> engine=new AtomicReference<>();
     private final ThreadLocal<GeoMorphColumnMemo> memo=ThreadLocal.withInitial(GeoMorphColumnMemo::new);
     public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector){
+        this(continent,erosion,temperature,humidity,regionalSelector,false);
+    }
+    public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector,boolean smoothTransitions){
         this.continent=continent;this.erosion=erosion;this.temperature=temperature;this.humidity=humidity;this.regionalSelector=regionalSelector;
+        this.smoothTransitions=smoothTransitions;
     }
     public static final MapCodec<GeoMorphMetricDensity> MAP_CODEC=RecordCodecBuilder.<GeoMorphMetricDensity>mapCodec(i->i.group(
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("continent").forGetter(d->d.continent),
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("erosion").forGetter(d->d.erosion),
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("temperature").forGetter(d->d.temperature),
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("humidity").forGetter(d->d.humidity),
-        DensityFunction.HOLDER_HELPER_CODEC.fieldOf("regional_selector").forGetter(d->d.regionalSelector)
+        DensityFunction.HOLDER_HELPER_CODEC.fieldOf("regional_selector").forGetter(d->d.regionalSelector),
+        Codec.BOOL.optionalFieldOf("smooth_transitions",false).forGetter(d->d.smoothTransitions)
     ).apply(i,GeoMorphMetricDensity::new));
     private static final KeyDispatchDataCodec<GeoMorphMetricDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
     private DensityFunction.SinglePointContext point(int x,int z){
@@ -48,7 +55,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     private GeoMorphMetric.Engine engine(){
         GeoMorphMetric.Engine current=engine.get();
         if(current!=null)return current;
-        GeoMorphMetric.Engine created=new GeoMorphMetric.Engine(fingerprint(),this::at);
+        GeoMorphMetric.Engine created=new GeoMorphMetric.Engine(fingerprint(),this::at,smoothTransitions);
         if(engine.compareAndSet(null,created))return created;
         return engine.get();
     }
@@ -105,7 +112,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         // Reuse only when every mapped child is the identical object. Never
         // share a cache across changed seeds or mutable NoiseChunk wrappers.
         return visitor.apply(c==continent&&e==erosion&&t==temperature&&h==humidity&&s==regionalSelector
-                ?this:new GeoMorphMetricDensity(c,e,t,h,s));
+                ?this:new GeoMorphMetricDensity(c,e,t,h,s,smoothTransitions));
     }
     @Override public double minValue(){return (GeoMorphMetric.MIN_Y-GeoMorphMetric.SEA_Y)/128.0;}
     @Override public double maxValue(){return (GeoMorphMetric.MAX_Y-GeoMorphMetric.SEA_Y)/128.0;}

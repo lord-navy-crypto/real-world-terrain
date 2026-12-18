@@ -1,0 +1,5 @@
+{
+  "argument1": "realscale:geomorph_72_smooth/terrain_density",
+  "argument2": 0.390625,
+  "type": "minecraft:add"
+}

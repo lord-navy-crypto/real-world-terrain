@@ -88,6 +88,12 @@ jobs:
                   for cls in ("GeoMorphMetric","GeoMorphMetricDensity","GeoMorphProfile","GeoMorphTransitionRules"):
                       assert "org/realscale/neoforge/"+cls+".class" in keys, cls
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_72/height_signal.json"))["type"]=="realscale:geomorph_metric"
+                  assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_72_smooth/height_signal.json"))["smooth_transitions"] is True
+                  assert "org/realscale/neoforge/GeoMorphSmoothTransition.class" in keys
+                  for old,new in (("geomorph_72_three_realms","geomorph_72_smooth_three_realms"),("geomorph_72_extended","geomorph_72_smooth_extended")):
+                      assert "data/realscale/worldgen/noise_settings/"+old+".json" in keys
+                      p=json.loads(z.read("data/realscale/worldgen/world_preset/"+old+".json"))
+                      assert p["dimensions"]["minecraft:overworld"]["generator"]["settings"]=="realscale:"+new
               for tag in ("normal","extended"):
                   assert json.loads(z.read("data/minecraft/tags/worldgen/world_preset/"+tag+".json"))["values"]==menu
               ext=json.loads(z.read("data/realscale/dimension_type/extended_terrain_overworld.json"))

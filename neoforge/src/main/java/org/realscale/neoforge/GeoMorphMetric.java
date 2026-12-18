@@ -59,6 +59,9 @@ public final class GeoMorphMetric {
     public static final class Engine {
         private final long seed;
         private final Environment environment;
+        private final boolean smoothTransitions;
+        private final ThreadLocal<GeoMorphSmoothTransition.Cell> smoothCell=
+                ThreadLocal.withInitial(GeoMorphSmoothTransition.Cell::new);
         // Fixed-size four-way set-associative cache. Atomic slots remove the global
         // synchronized LRU bottleneck; collisions only trigger recomputation.
         private final AtomicReferenceArray<CachedAnchor> anchors;
@@ -71,7 +74,11 @@ public final class GeoMorphMetric {
         private final ThreadLocal<GeoMorphTriangleMemo> trianglePlans=
                 ThreadLocal.withInitial(GeoMorphTriangleMemo::new);
         public Engine(long seed,Environment environment) {
+            this(seed,environment,false);
+        }
+        public Engine(long seed,Environment environment,boolean smoothTransitions) {
             this.seed=seed;this.environment=java.util.Objects.requireNonNull(environment);
+            this.smoothTransitions=smoothTransitions;
             int slots=RealScalePerformanceProfile.cacheSlots("geomorph_anchor",CACHE_LIMIT);
             this.anchors=new AtomicReferenceArray<>(slots);
             this.cacheBucketMask=(slots/CACHE_WAYS)-1;
@@ -141,6 +148,7 @@ public final class GeoMorphMetric {
         public double offset(int x,int z) {
             int ix=Math.floorDiv(x,CELL),iz=Math.floorDiv(z,CELL);
             double u=Math.floorMod(x,CELL)/(double)CELL,v=Math.floorMod(z,CELL)/(double)CELL;
+            if(smoothTransitions)return smoothCell.get().sample(this,ix,iz,u,v,x,z);
             boolean upper=u+v>1;
             GeoMorphTriangleMemo memo=trianglePlans.get();
             GeoMorphTriangleMemo.Plan plan=memo.get(ix,iz,upper);
@@ -178,15 +186,15 @@ public final class GeoMorphMetric {
             // Meter datum is sea level. Land base is an environmental lowland
             // reference; ocean depth remains in meters. No vertical scaling.
             double base=SEA_Y+(continental<0?MAX_OCEAN_DEPTH_METERS*continental:
-                    MAX_CONTINENTAL_RISE_METERS*continental+
-                    MAX_EROSIONAL_UPLIFT_METERS*smooth(continental)*smooth((erosion+1)/2));
+                    (smoothTransitions?GeoMorphSmoothTransition.coastalRise(continental):MAX_CONTINENTAL_RISE_METERS*continental)
+                    +MAX_EROSIONAL_UPLIFT_METERS*(smoothTransitions?GeoMorphSmoothTransition.ease(continental):smooth(continental))*smooth((erosion+1)/2));
             // Ocean columns have no land morphology. Return before touching
             // the regional cache or evaluating any profile/noise kernels.
             if(continental<=0)return base;
             // Macro shape returns [0, 2*anchorAmplitude] meters plus bounded micro-relief.
             // The worst-case anchor amplitude includes the 1.2 multiplier: 648m.
             // Conservative maximum surface: 503 + 2*648 + 8 = 1807m.
-            double height=base+smooth(continental/.32)*offset(x,z);
+            double height=base+(smoothTransitions?GeoMorphSmoothTransition.ease(continental/.32):smooth(continental/.32))*offset(x,z);
             if(!Double.isFinite(height)||height<MIN_Y||height>MAX_Y)
                 throw new IllegalStateException("metric height outside world budget: "+height);
             return height;
