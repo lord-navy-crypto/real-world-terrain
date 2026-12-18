@@ -66,7 +66,7 @@ public final class GeoMorphMetric {
     public static final class Engine {
         private final long seed;
         private final Environment environment;
-        private final boolean smoothTransitions,expandedCatalog;
+        private final boolean smoothTransitions,expandedCatalog,calibratedCatalog;
         private final ThreadLocal<GeoMorphSmoothTransition.Cell> smoothCell=
                 ThreadLocal.withInitial(GeoMorphSmoothTransition.Cell::new);
         // Fixed-size four-way set-associative cache. Atomic slots remove the global
@@ -87,6 +87,11 @@ public final class GeoMorphMetric {
             this(seed,environment,smoothTransitions,false);
         }
         public Engine(long seed,Environment environment,boolean smoothTransitions,boolean expandedCatalog) {
+            this(seed,environment,smoothTransitions,expandedCatalog,false);
+        }
+        public Engine(long seed,Environment environment,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog) {
+            if(calibratedCatalog&&!expandedCatalog)throw new IllegalArgumentException("calibration requires expanded catalog");
+            this.calibratedCatalog=calibratedCatalog;
             this.seed=seed;this.environment=java.util.Objects.requireNonNull(environment);
             this.smoothTransitions=smoothTransitions;this.expandedCatalog=expandedCatalog;
             int slots=RealScalePerformanceProfile.cacheSlots("geomorph_anchor",CACHE_LIMIT);
@@ -126,9 +131,9 @@ public final class GeoMorphMetric {
                     int variant=(int)Long.remainderUnsigned(mix(h+13),expandedCatalog?EXPANDED[group].length:6);
                     GeoMorphProfile profile=expandedCatalog?EXPANDED[group][variant]:PROFILES[group*6+variant];
                     double angle=TAU*unit(mix(h+1));
-                    double amplitude=profile.amplitude*(MIN_ANCHOR_AMPLITUDE_MULTIPLIER
+                    double amplitude=(calibratedCatalog?GeoMorphCalibration100.amplitude(profile):profile.amplitude)*(MIN_ANCHOR_AMPLITUDE_MULTIPLIER
                             +(MAX_ANCHOR_AMPLITUDE_MULTIPLIER-MIN_ANCHOR_AMPLITUDE_MULTIPLIER)*unit(mix(h+2)));
-                    double wavelength=profile.wavelength*(.8+.4*unit(mix(h+3)));
+                    double wavelength=(calibratedCatalog?GeoMorphCalibration100.wavelength(profile):profile.wavelength)*(.8+.4*unit(mix(h+3)));
                     candidate=new Anchor(profile,Math.cos(angle),Math.sin(angle),amplitude,wavelength,
                             profile.microAmplitude*(MIN_MICRO_AMPLITUDE_MULTIPLIER
                                     +(MAX_MICRO_AMPLITUDE_MULTIPLIER-MIN_MICRO_AMPLITUDE_MULTIPLIER)*unit(mix(h+4))),
@@ -504,8 +509,11 @@ public final class GeoMorphMetric {
     static double noise(long seed,double x,double z){
         long i=(long)Math.floor(x),j=(long)Math.floor(z);
         double u=fade(x-i),v=fade(z-j);
-        double a=value(seed,i,j),b=value(seed,i+1,j),c=value(seed,i,j+1),d=value(seed,i+1,j+1);
+        // Reuse exact coordinate hashes across lattice corners.
+        long hx0=mix(i*0x9e3779b97f4a7c15L),hx1=mix((i+1)*0x9e3779b97f4a7c15L);
+        long hz0=mix(j*0xc2b2ae3d27d4eb4fL),hz1=mix((j+1)*0xc2b2ae3d27d4eb4fL);
+        double a=2*unit(mix(seed^hx0^hz0))-1,b=2*unit(mix(seed^hx1^hz0))-1;
+        double c=2*unit(mix(seed^hx0^hz1))-1,d=2*unit(mix(seed^hx1^hz1))-1;
         return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
     }
-    private static double value(long seed,long x,long z){return 2*unit(mix(seed^mix(x*0x9e3779b97f4a7c15L)^mix(z*0xc2b2ae3d27d4eb4fL)))-1;}
 }

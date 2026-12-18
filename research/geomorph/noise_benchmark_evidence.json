@@ -1,0 +1,8 @@
+{
+  "bit_exact_samples": 32768,
+  "old_median_ns": 13.076,
+  "new_median_ns": 12.843,
+  "speedup": 1.0181,
+  "bit_exact_shape_grids": 2682,
+  "bit_exact_shape_samples": 10985472
+}

@@ -1,0 +1,4 @@
+{
+  "type": "realscale:extended_preliminary_density",
+  "height_signal": "realscale:geomorph_100_calibrated/height_signal"
+}

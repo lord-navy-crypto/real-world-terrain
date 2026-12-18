@@ -1,0 +1,2007 @@
+{
+  "schema": "geomorph-reference-sites-v1",
+  "scope": "Candidate regional analog coordinates manually selected; not certified polygons. Confirm exact landform with independent maps before production calibration.",
+  "dataset": "Copernicus GLO-30 DSM",
+  "profiles": [
+    {
+      "profile": "fold_mountains",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Swiss Alps",
+          "lat": 46.57,
+          "lon": 8.12,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Zagros folds",
+          "lat": 30.15,
+          "lon": 51.43,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "fault_block_mountains",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Eastern Sierra Nevada",
+          "lat": 36.62,
+          "lon": -118.21,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Wasatch Front",
+          "lat": 40.64,
+          "lon": -111.75,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "sharp_alpine_ridges",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Mont Blanc massif",
+          "lat": 45.85,
+          "lon": 6.87,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Nepal Annapurna",
+          "lat": 28.59,
+          "lon": 83.91,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "rounded_old_mountains",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Great Smoky Mountains",
+          "lat": 35.59,
+          "lon": -83.48,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Scottish Cairngorms",
+          "lat": 57.08,
+          "lon": -3.67,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "dissected_hills",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Scottish Highlands",
+          "lat": 56.78,
+          "lon": -4.52,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Ozark hills",
+          "lat": 36.03,
+          "lon": -93.44,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "cuesta_ridges",
+      "sites": [
+        {
+          "role": "train",
+          "label": "French Jura",
+          "lat": 46.76,
+          "lon": 5.81,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Texas Balcones",
+          "lat": 29.72,
+          "lon": -99.21,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "high_plateau",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Tibetan plateau",
+          "lat": 32.45,
+          "lon": 89.57,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Altiplano",
+          "lat": -18.54,
+          "lon": -68.21,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "dissected_plateau",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Colorado Plateau",
+          "lat": 38.58,
+          "lon": -109.66,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Deccan plateau edge",
+          "lat": 19.34,
+          "lon": 73.71,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "loess_plateau",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Yan'an loess",
+          "lat": 36.59,
+          "lon": 109.47,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "L\u00fcliang loess",
+          "lat": 37.53,
+          "lon": 111.14,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "rift_basin",
+      "sites": [
+        {
+          "role": "train",
+          "label": "East African Gregory Rift",
+          "lat": -0.68,
+          "lon": 36.29,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Rio Grande rift",
+          "lat": 35.23,
+          "lon": -106.74,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "intermontane_basin",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Nevada Spring Valley",
+          "lat": 39.15,
+          "lon": -114.49,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Bighorn Basin",
+          "lat": 44.31,
+          "lon": -108.14,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "mesa_butte",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Monument Valley",
+          "lat": 36.96,
+          "lon": -110.09,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Canyonlands mesas",
+          "lat": 38.28,
+          "lon": -109.89,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "v_valley",
+      "sites": [
+        {
+          "role": "train",
+          "label": "New Zealand Southern Alps",
+          "lat": -43.55,
+          "lon": 170.44,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Appalachian valley",
+          "lat": 35.55,
+          "lon": -83.36,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "incised_canyon",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Grand Canyon",
+          "lat": 36.08,
+          "lon": -112.16,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Fish River Canyon",
+          "lat": -27.58,
+          "lon": 17.61,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "slot_canyon",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Buckskin Gulch",
+          "lat": 37.04,
+          "lon": -112.08,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Antelope Canyon",
+          "lat": 36.86,
+          "lon": -111.37,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "river_terraces",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Middle Rhine",
+          "lat": 50.14,
+          "lon": 7.72,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "South Island terraces",
+          "lat": -44.12,
+          "lon": 169.46,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "waterfall_gorge",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Iceland Skoga",
+          "lat": 63.55,
+          "lon": -19.5,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Niagara Gorge",
+          "lat": 43.12,
+          "lon": -79.07,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "meander_bedrock",
+      "sites": [
+        {
+          "role": "train",
+          "label": "San Juan River",
+          "lat": 37.16,
+          "lon": -109.91,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Goosenecks Colorado River",
+          "lat": 38.45,
+          "lon": -109.83,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "meander_floodplain",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Mississippi near Greenville",
+          "lat": 33.31,
+          "lon": -91.13,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Lower Amazon",
+          "lat": -2.36,
+          "lon": -54.72,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "braided_river",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Waimakariri",
+          "lat": -43.44,
+          "lon": 172.31,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Rakaia",
+          "lat": -43.7,
+          "lon": 171.77,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "alluvial_fan",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Death Valley fans",
+          "lat": 36.37,
+          "lon": -116.83,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Owens Valley fans",
+          "lat": 36.68,
+          "lon": -118.22,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "inland_delta",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Okavango Delta",
+          "lat": -19.28,
+          "lon": 22.93,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Inner Niger Delta",
+          "lat": 14.95,
+          "lon": -4.15,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "oxbow_lakes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Mississippi oxbows",
+          "lat": 33.12,
+          "lon": -91.18,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Arkansas River oxbows",
+          "lat": 34.61,
+          "lon": -92.13,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "levee_backswamp",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Lower Mississippi",
+          "lat": 30.91,
+          "lon": -91.37,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Atchafalaya floodplain",
+          "lat": 30.44,
+          "lon": -91.7,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "u_valley",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Yosemite Valley",
+          "lat": 37.74,
+          "lon": -119.62,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Lauterbrunnen Valley",
+          "lat": 46.57,
+          "lon": 7.91,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "fjord",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Geirangerfjord",
+          "lat": 62.1,
+          "lon": 7.18,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Milford Sound",
+          "lat": -44.66,
+          "lon": 167.91,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "cirque",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Rocky Mountain National Park",
+          "lat": 40.29,
+          "lon": -105.68,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Scottish corrie",
+          "lat": 57.11,
+          "lon": -3.68,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "arete_horn",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Matterhorn",
+          "lat": 45.98,
+          "lon": 7.65,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Grand Teton",
+          "lat": 43.74,
+          "lon": -110.8,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "hanging_valley",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Yosemite Bridalveil",
+          "lat": 37.72,
+          "lon": -119.64,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Lauterbrunnen tributaries",
+          "lat": 46.56,
+          "lon": 7.88,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "glacial_trough_lake",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Seneca Lake",
+          "lat": 42.55,
+          "lon": -76.91,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Lake Wakatipu",
+          "lat": -45.04,
+          "lon": 168.44,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "moraine_ridges",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Swiss Alpine foreland",
+          "lat": 47.28,
+          "lon": 8.74,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Long Island moraine",
+          "lat": 40.86,
+          "lon": -73.2,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "drumlin_field",
+      "sites": [
+        {
+          "role": "train",
+          "label": "County Down",
+          "lat": 54.35,
+          "lon": -5.86,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Wisconsin drumlins",
+          "lat": 43.19,
+          "lon": -88.94,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "esker",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Salpausselka Finland",
+          "lat": 60.89,
+          "lon": 25.71,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Maine eskers",
+          "lat": 45.55,
+          "lon": -68.78,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "kettle_lakes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Kettle Moraine Wisconsin",
+          "lat": 43.58,
+          "lon": -88.18,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Sand Hills kettles Minnesota",
+          "lat": 46.13,
+          "lon": -94.75,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "outwash_plain",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Skeidararsandur Iceland",
+          "lat": 63.88,
+          "lon": -17.22,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "S\u00f3lheimasandur Iceland",
+          "lat": 63.47,
+          "lon": -19.36,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "kame_terrace",
+      "sites": [
+        {
+          "role": "train",
+          "label": "New Hampshire glacial deposits",
+          "lat": 43.81,
+          "lon": -71.15,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "New York glacial terrain",
+          "lat": 42.45,
+          "lon": -76.52,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "shield_volcano",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Mauna Loa",
+          "lat": 19.47,
+          "lon": -155.58,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Kilauea shield",
+          "lat": 19.39,
+          "lon": -155.26,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "stratovolcano",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Mount Fuji",
+          "lat": 35.36,
+          "lon": 138.73,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Mount St Helens",
+          "lat": 46.2,
+          "lon": -122.19,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "caldera",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Crater Lake Oregon",
+          "lat": 42.93,
+          "lon": -122.12,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Ngorongoro rim",
+          "lat": -3.16,
+          "lon": 35.53,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "cinder_cones",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Sunset Crater",
+          "lat": 35.36,
+          "lon": -111.5,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Capulin Volcano",
+          "lat": 36.78,
+          "lon": -103.97,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "lava_plateau",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Columbia River Basalt",
+          "lat": 46.84,
+          "lon": -119.93,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Iceland basalt plateau",
+          "lat": 65.63,
+          "lon": -17.82,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "volcanic_neck",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Shiprock",
+          "lat": 36.69,
+          "lon": -108.84,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Devils Tower",
+          "lat": 44.59,
+          "lon": -104.71,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "tower_karst",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Guilin",
+          "lat": 25.21,
+          "lon": 110.31,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Ha Long Bay",
+          "lat": 20.85,
+          "lon": 107.11,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "cone_karst",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Guizhou karst",
+          "lat": 25.12,
+          "lon": 106.95,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Bohol Chocolate Hills",
+          "lat": 9.82,
+          "lon": 124.17,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "doline_field",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Slovenian Karst",
+          "lat": 45.73,
+          "lon": 13.95,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Kentucky sinkhole plain",
+          "lat": 37.07,
+          "lon": -86.25,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "polje",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Livno Polje",
+          "lat": 43.85,
+          "lon": 16.83,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Cerkni\u0161ko Polje",
+          "lat": 45.75,
+          "lon": 14.37,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "karst_gorge",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Guizhou Maling River",
+          "lat": 25.13,
+          "lon": 104.88,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Verdon Gorge",
+          "lat": 43.76,
+          "lon": 6.36,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "pavement_karst",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Burren",
+          "lat": 53.1,
+          "lon": -9.1,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Yorkshire limestone pavement",
+          "lat": 54.07,
+          "lon": -2.17,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "linear_dunes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Namib Sand Sea",
+          "lat": -24.63,
+          "lon": 15.28,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Simpson Desert",
+          "lat": -25.65,
+          "lon": 137.21,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "barchan_dunes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Moroccan Atlantic Sahara",
+          "lat": 27.48,
+          "lon": -13.02,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Peru coastal desert",
+          "lat": -14.89,
+          "lon": -75.74,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "star_dunes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Rub al Khali",
+          "lat": 20.73,
+          "lon": 53.82,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Badain Jaran",
+          "lat": 39.84,
+          "lon": 102.52,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "transverse_dunes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Great Sand Dunes",
+          "lat": 37.76,
+          "lon": -105.54,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Oregon Dunes",
+          "lat": 43.65,
+          "lon": -124.19,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "parabolic_dunes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Sleeping Bear Dunes",
+          "lat": 44.88,
+          "lon": -86.04,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Indiana Dunes",
+          "lat": 41.66,
+          "lon": -87.15,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "yardang_field",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Lop Nur",
+          "lat": 40.35,
+          "lon": 90.35,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Iran Lut Desert",
+          "lat": 30.61,
+          "lon": 57.76,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "badlands",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Badlands SD",
+          "lat": 43.75,
+          "lon": -102.37,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Dinosaur Provincial Park",
+          "lat": 50.76,
+          "lon": -111.49,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "pediment",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Mojave desert",
+          "lat": 34.79,
+          "lon": -115.78,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Arizona Sonoran Desert",
+          "lat": 33.36,
+          "lon": -112.64,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "playa",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Bonneville Salt Flats",
+          "lat": 40.76,
+          "lon": -113.89,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Black Rock Desert",
+          "lat": 40.86,
+          "lon": -119.07,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "desert_pavement",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Mojave",
+          "lat": 34.64,
+          "lon": -115.49,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Death Valley desert pavement",
+          "lat": 36.22,
+          "lon": -116.78,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "inselberg",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Uluru",
+          "lat": -25.35,
+          "lon": 131.03,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Spitzkoppe",
+          "lat": -21.83,
+          "lon": 15.19,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "wadi",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Negev Nahal Zin",
+          "lat": 30.87,
+          "lon": 34.84,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Wadi Rum",
+          "lat": 29.57,
+          "lon": 35.42,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "sea_cliffs",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Big Sur",
+          "lat": 36.29,
+          "lon": -121.88,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Cliffs of Moher",
+          "lat": 52.97,
+          "lon": -9.43,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "sandy_beach",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Outer Banks",
+          "lat": 35.75,
+          "lon": -75.53,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Padre Island",
+          "lat": 27.37,
+          "lon": -97.34,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "barrier_island",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Outer Banks",
+          "lat": 35.58,
+          "lon": -75.47,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Assateague Island",
+          "lat": 38.14,
+          "lon": -75.19,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "tidal_flat",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Wadden Sea",
+          "lat": 53.65,
+          "lon": 8.44,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Bay of Fundy",
+          "lat": 45.82,
+          "lon": -64.54,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "estuary",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Chesapeake Bay",
+          "lat": 37.86,
+          "lon": -76.25,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Gironde estuary",
+          "lat": 45.26,
+          "lon": -0.73,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "river_delta",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Mississippi Delta",
+          "lat": 29.15,
+          "lon": -89.35,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Danube Delta",
+          "lat": 45.16,
+          "lon": 29.53,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "peat_bog",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Flow Country",
+          "lat": 58.36,
+          "lon": -3.74,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Forsinard peatlands",
+          "lat": 58.37,
+          "lon": -3.9,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "fen",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Wicken Fen",
+          "lat": 52.31,
+          "lon": 0.29,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Great Fen",
+          "lat": 52.48,
+          "lon": -0.22,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "thermokarst_lakes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Alaska North Slope",
+          "lat": 70.23,
+          "lon": -153.15,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Mackenzie Delta",
+          "lat": 69.23,
+          "lon": -135.15,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "patterned_ground",
+      "sites": [
+        {
+          "role": "train",
+          "label": "North Slope tundra",
+          "lat": 69.68,
+          "lon": -148.73,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Svalbard tundra",
+          "lat": 78.21,
+          "lon": 15.62,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "pingo",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Tuktoyaktuk",
+          "lat": 69.44,
+          "lon": -133.11,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Alaska coastal plain",
+          "lat": 70.15,
+          "lon": -149.58,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "coastal_lagoon",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Venice Lagoon",
+          "lat": 45.4,
+          "lon": 12.37,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Laguna Madre",
+          "lat": 26.53,
+          "lon": -97.43,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "hogback_ridges",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Colorado Front Range",
+          "lat": 39.64,
+          "lon": -105.21,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Black Hills hogbacks",
+          "lat": 43.72,
+          "lon": -103.46,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "exfoliation_domes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Yosemite Half Dome",
+          "lat": 37.745,
+          "lon": -119.535,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Stone Mountain Georgia",
+          "lat": 33.81,
+          "lon": -84.15,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "talus_aprons",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Yosemite talus",
+          "lat": 37.72,
+          "lon": -119.61,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Rocky Mountain talus",
+          "lat": 40.3,
+          "lon": -105.67,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "escarpment_steps",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Utah Book Cliffs",
+          "lat": 39.23,
+          "lon": -109.61,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Grand Staircase",
+          "lat": 37.21,
+          "lon": -112.08,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "structural_domes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Black Hills uplift",
+          "lat": 43.85,
+          "lon": -103.57,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Waterpocket Fold region",
+          "lat": 37.82,
+          "lon": -111.23,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "tributary_gorges",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Grand Canyon tributaries",
+          "lat": 36.08,
+          "lon": -112.085,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Canyonlands tributaries",
+          "lat": 38.42,
+          "lon": -109.76,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "incised_meander_spurs",
+      "sites": [
+        {
+          "role": "train",
+          "label": "San Juan entrenched meander",
+          "lat": 37.16,
+          "lon": -109.91,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Horseshoe Bend",
+          "lat": 36.88,
+          "lon": -111.51,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "knickpoint_reaches",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Niagara Gorge",
+          "lat": 43.12,
+          "lon": -79.07,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Yosemite Vernal Fall",
+          "lat": 37.73,
+          "lon": -119.54,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "distributary_fans",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Death Valley fan",
+          "lat": 36.37,
+          "lon": -116.83,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Owens Valley fan",
+          "lat": 36.68,
+          "lon": -118.22,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "scroll_bar_floodplain",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Mississippi scrolls",
+          "lat": 33.31,
+          "lon": -91.13,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Arkansas River floodplain",
+          "lat": 34.61,
+          "lon": -92.13,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "roche_moutonnee",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Yosemite glaciated granite",
+          "lat": 37.87,
+          "lon": -119.36,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Scottish glaciated bedrock",
+          "lat": 56.75,
+          "lon": -4.67,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "glacial_truncated_spurs",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Lauterbrunnen",
+          "lat": 46.57,
+          "lon": 7.91,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "New Zealand glacial valley",
+          "lat": -44.76,
+          "lon": 168.08,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "terminal_moraine_arcs",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Lake Garda moraines",
+          "lat": 45.45,
+          "lon": 10.68,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Long Island glacial moraine",
+          "lat": 40.86,
+          "lon": -73.2,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "till_plain",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Iowa glacial till",
+          "lat": 42.21,
+          "lon": -93.45,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Ohio glacial till",
+          "lat": 40.39,
+          "lon": -83.12,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "lava_flow_lobes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Craters of the Moon",
+          "lat": 43.425,
+          "lon": -113.52,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "New Mexico El Malpais",
+          "lat": 34.89,
+          "lon": -108.05,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "maar_craters",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Eifel Daun maars",
+          "lat": 50.18,
+          "lon": 6.85,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Kilbourne Hole",
+          "lat": 31.97,
+          "lon": -106.96,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "lava_domes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Lassen Peak",
+          "lat": 40.49,
+          "lon": -121.51,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Mono Craters",
+          "lat": 37.89,
+          "lon": -119.04,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "cockpit_karst",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Jamaica Cockpit Country",
+          "lat": 18.32,
+          "lon": -77.59,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Puerto Rico karst",
+          "lat": 18.35,
+          "lon": -66.79,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "sinkhole_chains",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Florida karst",
+          "lat": 28.72,
+          "lon": -82.34,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Kentucky sinkholes",
+          "lat": 37.07,
+          "lon": -86.25,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "sand_sheets",
+      "sites": [
+        {
+          "role": "train",
+          "label": "White Sands north",
+          "lat": 32.865,
+          "lon": -106.27,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Great Sand Dunes sand sheet",
+          "lat": 37.68,
+          "lon": -105.65,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "draa_megadunes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Namib dunes",
+          "lat": -24.63,
+          "lon": 15.28,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Rub al Khali",
+          "lat": 20.73,
+          "lon": 53.82,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "desert_piedmont",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Death Valley piedmont",
+          "lat": 36.37,
+          "lon": -116.83,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Mojave piedmont",
+          "lat": 34.79,
+          "lon": -115.78,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "tafoni_ridges",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Valley of Fire sandstone",
+          "lat": 36.43,
+          "lon": -114.52,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Bisti sandstone",
+          "lat": 36.27,
+          "lon": -108.24,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "marine_terraces",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Santa Cruz coast",
+          "lat": 36.95,
+          "lon": -122.14,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Point Reyes coast",
+          "lat": 38.08,
+          "lon": -122.96,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "spit_complexes",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Spurn Point",
+          "lat": 53.58,
+          "lon": 0.12,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Dungeness Spit",
+          "lat": 48.17,
+          "lon": -123.13,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "rocky_shore_platforms",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Point Reyes coast",
+          "lat": 38.08,
+          "lon": -122.96,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Oregon rocky coast",
+          "lat": 44.28,
+          "lon": -124.11,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "macro_screen_only"
+    },
+    {
+      "profile": "thermokarst_polygons",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Alaska coastal plain",
+          "lat": 70.23,
+          "lon": -153.15,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Mackenzie Delta tundra",
+          "lat": 69.23,
+          "lon": -135.15,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    },
+    {
+      "profile": "peat_hummocks",
+      "sites": [
+        {
+          "role": "train",
+          "label": "Flow Country peat",
+          "lat": 58.36,
+          "lon": -3.74,
+          "label_status": "candidate_analog_not_field_mapped"
+        },
+        {
+          "role": "holdout",
+          "label": "Minnesota peatlands",
+          "lat": 48.18,
+          "lon": -94.57,
+          "label_status": "candidate_analog_not_field_mapped"
+        }
+      ],
+      "eligibility": "requires_hydro_or_microterrain_validation"
+    }
+  ]
+}
