@@ -14,6 +14,13 @@ public final class GeoMorphMetric {
     public static final int MAX_ACTIVE=3, CACHE_LIMIT=256;
     private static final int CACHE_WAYS=4;
     private static final GeoMorphProfile[] PROFILES=GeoMorphProfile.values();
+    private static final GeoMorphProfile[][] EXPANDED=buildExpanded();
+    private static GeoMorphProfile[][] buildExpanded(){
+        GeoMorphProfile[][] groups=new GeoMorphProfile[12][];
+        for(int g=0;g<12;g++)groups[g]=new GeoMorphProfile[(g==0||g==2||g==6||g==10)?9:8];
+        for(var p:PROFILES)groups[p.group][p.variant]=p;
+        return groups;
+    }
     private static final ThreadLocal<GeoMorphCellularSiteMemo> CELLULAR_SITE_MEMO=
             ThreadLocal.withInitial(GeoMorphCellularSiteMemo::new);
 
@@ -59,7 +66,7 @@ public final class GeoMorphMetric {
     public static final class Engine {
         private final long seed;
         private final Environment environment;
-        private final boolean smoothTransitions;
+        private final boolean smoothTransitions,expandedCatalog;
         private final ThreadLocal<GeoMorphSmoothTransition.Cell> smoothCell=
                 ThreadLocal.withInitial(GeoMorphSmoothTransition.Cell::new);
         // Fixed-size four-way set-associative cache. Atomic slots remove the global
@@ -77,8 +84,11 @@ public final class GeoMorphMetric {
             this(seed,environment,false);
         }
         public Engine(long seed,Environment environment,boolean smoothTransitions) {
+            this(seed,environment,smoothTransitions,false);
+        }
+        public Engine(long seed,Environment environment,boolean smoothTransitions,boolean expandedCatalog) {
             this.seed=seed;this.environment=java.util.Objects.requireNonNull(environment);
-            this.smoothTransitions=smoothTransitions;
+            this.smoothTransitions=smoothTransitions;this.expandedCatalog=expandedCatalog;
             int slots=RealScalePerformanceProfile.cacheSlots("geomorph_anchor",CACHE_LIMIT);
             this.anchors=new AtomicReferenceArray<>(slots);
             this.cacheBucketMask=(slots/CACHE_WAYS)-1;
@@ -112,8 +122,9 @@ public final class GeoMorphMetric {
                 }
                 if(candidate==null){
                     Context c=environment.at(Math.multiplyExact(ax,CELL),Math.multiplyExact(az,CELL));
-                    int group=group(c,h),variant=(int)Long.remainderUnsigned(mix(h+13),6);
-                    GeoMorphProfile profile=PROFILES[group*6+variant];
+                    int group=group(c,h);
+                    int variant=(int)Long.remainderUnsigned(mix(h+13),expandedCatalog?EXPANDED[group].length:6);
+                    GeoMorphProfile profile=expandedCatalog?EXPANDED[group][variant]:PROFILES[group*6+variant];
                     double angle=TAU*unit(mix(h+1));
                     double amplitude=profile.amplitude*(MIN_ANCHOR_AMPLITUDE_MULTIPLIER
                             +(MAX_ANCHOR_AMPLITUDE_MULTIPLIER-MIN_ANCHOR_AMPLITUDE_MULTIPLIER)*unit(mix(h+2)));
@@ -214,6 +225,15 @@ public final class GeoMorphMetric {
         return pick<.75?3:2;
     }
     static boolean usesChannel(int group,int variant){
+        if(variant>=6)return switch(group){
+            case 2 -> variant==6||variant==7||variant==8;
+            case 3 -> variant==6||variant==7;
+            case 4 -> variant==7;
+            case 7 -> variant==7;
+            case 9 -> variant==6;
+            case 10 -> variant==7;
+            default -> false;
+        };
         return switch(group){
             case 1 -> variant==1||variant==2;
             case 2 -> true;
@@ -228,6 +248,15 @@ public final class GeoMorphMetric {
         };
     }
     static boolean usesSecondOctave(int group,int variant){
+        if(variant>=6)return switch(group){
+            case 0 -> variant==8;
+            case 1 -> variant==6;
+            case 5 -> variant==7;
+            case 6 -> variant==6||variant==8;
+            case 8 -> variant==6||variant==7;
+            case 10 -> variant==8;
+            default -> false;
+        };
         return switch(group){
             case 0 -> variant==0||variant==1||variant==4;
             case 1 -> variant==1||variant==4;
@@ -243,9 +272,21 @@ public final class GeoMorphMetric {
     }
     static boolean usesCellularRadial(int group,int variant){
         return usesRadial(group,variant)
-                &&(group==6||group==7||group==9||group==11);
+                &&(variant>=6||group==6||group==7||group==9||group==11);
     }
     static boolean usesRadial(int group,int variant){
+        if(variant>=6)return switch(group){
+            case 0 -> variant==7||variant==8;
+            case 1 -> variant==7;
+            case 3 -> variant==6;
+            case 4 -> variant==6;
+            case 5 -> variant==6;
+            case 6 -> variant==7||variant==8;
+            case 7 -> variant==6||variant==7;
+            case 9 -> variant==7;
+            case 11 -> variant==6||variant==7;
+            default -> false;
+        };
         return switch(group){
             case 3 -> variant==2||variant==4;
             case 4 -> variant==2||variant==5;
@@ -290,6 +331,9 @@ public final class GeoMorphMetric {
                 case 2 -> pow4(ridge);
                 case 3 -> .45*n+.24*noise(a.seed,q*.4,r*.4);
                 case 4 -> .58*n+.18*n2;
+                case 6 -> .78*pow4(1-Math.abs(Math.sin(TAU*(q+.14*n))))+.12*n;
+                case 7 -> .95*Math.pow(mound,.65)-.18*pow4(ridge);
+                case 8 -> .7*Math.max(0,1-radial)*(.75+.25*n2)-.25*n;
                 default -> .6*Math.tanh(3*Math.sin(TAU*q))+.2*n;
             };
             case 1 -> switch(p.variant){
@@ -298,6 +342,8 @@ public final class GeoMorphMetric {
                 case 2 -> .48*n-.30*(1-channel);
                 case 3 -> -.65*Math.exp(-8*q*q)+.21*n;
                 case 4 -> -.65*ridge+.17*n2;
+                case 6 -> .75*smooth((n+.15)*6)-.2+.12*n2;
+                case 7 -> .8*square(mound)+.1*n;
                 default -> .7*smooth((n+.15)*4)-.25;
             };
             case 2 -> switch(p.variant){
@@ -306,6 +352,9 @@ public final class GeoMorphMetric {
                 case 2 -> -pow12(1-channel);
                 case 3 -> -.55*Math.floor(channel*5)/5+.16*n;
                 case 4 -> -.8*pow5(1-channel)+.18*Math.tanh(5*n2);
+                case 6 -> -.7*pow5(1-channel)-.2*pow4(1-Math.abs(n));
+                case 7 -> -.82*pow7(1-channel)+.13*Math.sin(TAU*(q+.4*n));
+                case 8 -> -.63*pow4(1-channel)+.27*smooth((n+.1)*9);
                 default -> -.65*pow3(1-channel)+.2*n2;
             };
             case 3 -> switch(p.variant){
@@ -314,6 +363,8 @@ public final class GeoMorphMetric {
                 case 2 -> .72*mound*(.8+.2*n);
                 case 3 -> .2*n-.35*pow3(1-channel);
                 case 4 -> -.8*Math.exp(-square((radial-.55)*12));
+                case 6 -> .72*Math.max(0,1-radial)*(.6+.4*Math.cos(TAU*q*3))-.22*pow5(1-channel);
+                case 7 -> .33*Math.sin(TAU*(q+.4*n))*square(channel)-.35*pow6(1-channel);
                 default -> .45*Math.exp(-square((channel-.35)*10))-.22*n;
             };
             case 4 -> switch(p.variant){
@@ -322,6 +373,8 @@ public final class GeoMorphMetric {
                 case 2 -> -.8*Math.pow(mound,.6)+.1*n;
                 case 3 -> pow5(ridge);
                 case 4 -> -.7*Math.exp(-pow4(channel/.3))+.2*n;
+                case 6 -> .78*mound*(.65+.35*Math.tanh(4*q))-.16*ridge;
+                case 7 -> -.78*Math.exp(-pow4(channel/.32))+.22*pow4(ridge);
                 default -> -.7*Math.pow(mound,1.5);
             };
             case 5 -> switch(p.variant){
@@ -330,6 +383,8 @@ public final class GeoMorphMetric {
                 case 2 -> .75*pow10(1-channel);
                 case 3 -> -.8*square(mound);
                 case 4 -> .35*n+.16*n2;
+                case 6 -> .82*Math.exp(-square((radial-.82)*9))-.2*mound;
+                case 7 -> .38*n+.25*n2;
                 default -> .4*Math.floor((n+1)*5)/5-.25;
             };
             case 6 -> switch(p.variant){
@@ -338,6 +393,9 @@ public final class GeoMorphMetric {
                 case 2 -> .7*Math.exp(-square((radial-.48)*7))-.22*mound;
                 case 3 -> Math.pow(mound,3.5)-.24*pow12(mound);
                 case 4 -> .55*smooth((n+.3)*3)+.16*n2;
+                case 6 -> .72*smooth((n+.1)*7)*(.72+.28*Math.cos(TAU*r))+.14*n2;
+                case 7 -> .65*Math.exp(-square((radial-.72)*13))-.85*square(mound);
+                case 8 -> .92*Math.pow(mound,.95)+.07*n2;
                 default -> pow7(mound);
             };
             case 7 -> switch(p.variant){
@@ -346,6 +404,8 @@ public final class GeoMorphMetric {
                 case 2 -> -Math.pow(mound,1.6);
                 case 3 -> -.8*Math.pow(mound,.7);
                 case 4 -> -.9*pow5(1-channel);
+                case 6 -> -.85*Math.pow(mound,1.2)+.25*pow4(ridge);
+                case 7 -> -.72*square(mound)*(.65+.35*Math.cos(TAU*q))-.18*pow5(1-channel);
                 default -> .38*n+.35*pow6(ridge);
             };
             case 8 -> switch(p.variant){
@@ -354,6 +414,8 @@ public final class GeoMorphMetric {
                 case 2 -> (dune(q)+dune(r)+dune(q+r))/3;
                 case 3 -> dune(q+.15*n2);
                 case 4 -> dune(q-.21*Math.cos(TAU*r))*(.6+.4*n);
+                case 6 -> .16*dune(q+.2*n)+.22*n2;
+                case 7 -> .7*dune(q+.15*n)+.16*dune(q*4+.3*n2);
                 default -> .7*pow4(ridge)+.18*n2;
             };
             case 9 -> switch(p.variant){
@@ -362,6 +424,8 @@ public final class GeoMorphMetric {
                 case 2 -> .15*n-.35*mound;
                 case 3 -> .35*n2;
                 case 4 -> square(mound);
+                case 6 -> .40*n-.25*pow4(1-channel)+.24*smooth((n+.25)*3);
+                case 7 -> .58*pow4(ridge)-.32*pow4(mound);
                 default -> -.75*pow6(1-channel);
             };
             case 10 -> switch(p.variant){
@@ -370,6 +434,9 @@ public final class GeoMorphMetric {
                 case 2 -> .7*pow4(1-channel);
                 case 3 -> .12*n-.25*pow4(1-channel);
                 case 4 -> -.6*pow3(1-channel);
+                case 6 -> .58*smooth((n+.3)*8)+.17*smooth((n-.2)*8)-.3;
+                case 7 -> .68*Math.exp(-square((channel-.28)*10))*(.6+.4*n)-.35*pow6(1-channel);
+                case 8 -> .63*smooth((n+.18)*8)-.24+.12*n2;
                 default -> .22*n-.35*pow5(1-channel);
             };
             case 11 -> switch(p.variant){
@@ -378,6 +445,8 @@ public final class GeoMorphMetric {
                 case 2 -> -.8*Math.pow(mound,.75);
                 case 3 -> .5*pow7(1-channel)+.2*pow7(1-Math.abs(Math.sin(TAU*r)));
                 case 4 -> Math.pow(mound,2.5);
+                case 6 -> .65*Math.exp(-square((radial-.73)*10))-.35*mound;
+                case 7 -> .42*pow3(ridge)-.32*square(mound);
                 default -> -.6*Math.pow(mound,1.1);
             };
             default -> throw new AssertionError();

@@ -61,7 +61,7 @@
           "patch_quarts": 128,
           "sea_level": -1905
         },
-        "settings": "realscale:geomorph_72_smooth_extended",
+        "settings": "realscale:geomorph_100_extended",
         "type": "minecraft:noise"
       },
       "type": "realscale:extended_terrain_overworld"

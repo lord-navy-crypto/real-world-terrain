@@ -18,7 +18,8 @@ public final class ExtendedVerticalMath {
     private ExtendedVerticalMath() {}
     public static boolean isSettingsId(String id) {
         return "realscale:extended_terrain".equals(id) || "realscale:geomorph_72_extended".equals(id)
-                || "realscale:geomorph_72_smooth_extended".equals(id);
+                || "realscale:geomorph_72_smooth_extended".equals(id)
+                || "realscale:geomorph_100_extended".equals(id);
     }
 
     public static int translateLegacyY(int y) { return y + COORDINATE_SHIFT; }

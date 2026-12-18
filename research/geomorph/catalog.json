@@ -15,9 +15,10 @@
   "planning": {
     "max_active_kernels": 3,
     "region_size_m": 4096,
-    "cache_max_anchor_entries_per_world": 256
+    "cache_max_anchor_entries_per_world": 256,
+    "expanded_max_active_kernels": 4
   },
-  "status": "research_catalog_with_authored_prototypes_not_runtime",
+  "status": "100_runtime_candidate_profiles_72_legacy_plus_28_unfitted",
   "profiles": [
     {
       "id": "fold_mountains",
@@ -1415,6 +1416,538 @@
         "provenance": "authored_placeholder_not_dem_fit",
         "micro_amplitude_m": 0.2,
         "micro_wavelength_m": 22
+      }
+    },
+    {
+      "id": "hogback_ridges",
+      "group": "mountain",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Front Range tilted strata"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 6,
+        "amplitude_m": 150,
+        "wavelength_m": 1750,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 2,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "exfoliation_domes",
+      "group": "mountain",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Yosemite granite domes"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 7,
+        "amplitude_m": 230,
+        "wavelength_m": 1050,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 2.5,
+        "micro_wavelength_m": 28
+      }
+    },
+    {
+      "id": "talus_aprons",
+      "group": "mountain",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Yosemite talus slopes"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 0,
+        "kernel_variant": 8,
+        "amplitude_m": 90,
+        "wavelength_m": 650,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 2.5,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "escarpment_steps",
+      "group": "plateau_basin",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Colorado Plateau scarps"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 6,
+        "amplitude_m": 160,
+        "wavelength_m": 1800,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 2,
+        "micro_wavelength_m": 28
+      }
+    },
+    {
+      "id": "structural_domes",
+      "group": "plateau_basin",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Black Hills uplift"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 1,
+        "kernel_variant": 7,
+        "amplitude_m": 130,
+        "wavelength_m": 1600,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.8,
+        "micro_wavelength_m": 26
+      }
+    },
+    {
+      "id": "tributary_gorges",
+      "group": "fluvial_erosion",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Grand Canyon tributaries"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 6,
+        "amplitude_m": 120,
+        "wavelength_m": 500,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.6,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "incised_meander_spurs",
+      "group": "fluvial_erosion",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "San Juan River entrenched meanders"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 7,
+        "amplitude_m": 110,
+        "wavelength_m": 850,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.4,
+        "micro_wavelength_m": 26
+      }
+    },
+    {
+      "id": "knickpoint_reaches",
+      "group": "fluvial_erosion",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Bedrock stream knickpoints"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 2,
+        "kernel_variant": 8,
+        "amplitude_m": 65,
+        "wavelength_m": 500,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.9,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "distributary_fans",
+      "group": "fluvial_deposition",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Alluvial distributary fans"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 6,
+        "amplitude_m": 22,
+        "wavelength_m": 950,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.4,
+        "micro_wavelength_m": 28
+      }
+    },
+    {
+      "id": "scroll_bar_floodplain",
+      "group": "fluvial_deposition",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Mississippi meander scrolls"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 3,
+        "kernel_variant": 7,
+        "amplitude_m": 8,
+        "wavelength_m": 400,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.3,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "roche_moutonnee",
+      "group": "glacial_erosion",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Glaciated bedrock knobs"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 6,
+        "amplitude_m": 55,
+        "wavelength_m": 380,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.2,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "glacial_truncated_spurs",
+      "group": "glacial_erosion",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Alpine truncated spurs"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 4,
+        "kernel_variant": 7,
+        "amplitude_m": 145,
+        "wavelength_m": 1100,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 2,
+        "micro_wavelength_m": 28
+      }
+    },
+    {
+      "id": "terminal_moraine_arcs",
+      "group": "glacial_deposition",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Glacier terminal moraine arcs"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 6,
+        "amplitude_m": 32,
+        "wavelength_m": 500,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.6,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "till_plain",
+      "group": "glacial_deposition",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Glacial till lowlands"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 5,
+        "kernel_variant": 7,
+        "amplitude_m": 16,
+        "wavelength_m": 600,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.5,
+        "micro_wavelength_m": 26
+      }
+    },
+    {
+      "id": "lava_flow_lobes",
+      "group": "volcanic",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Craters of the Moon lava flows"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 6,
+        "amplitude_m": 45,
+        "wavelength_m": 900,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.2,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "maar_craters",
+      "group": "volcanic",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Eifel maar volcanic craters"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 7,
+        "amplitude_m": 65,
+        "wavelength_m": 600,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "lava_domes",
+      "group": "volcanic",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Lava dome complexes"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 6,
+        "kernel_variant": 8,
+        "amplitude_m": 200,
+        "wavelength_m": 750,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 2.5,
+        "micro_wavelength_m": 28
+      }
+    },
+    {
+      "id": "cockpit_karst",
+      "group": "karst",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Jamaican cockpit karst"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 6,
+        "amplitude_m": 95,
+        "wavelength_m": 400,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.7,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "sinkhole_chains",
+      "group": "karst",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Florida sinkhole corridors"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 7,
+        "kernel_variant": 7,
+        "amplitude_m": 40,
+        "wavelength_m": 250,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.6,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "sand_sheets",
+      "group": "aeolian",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "White Sands sand sheets"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 6,
+        "amplitude_m": 12,
+        "wavelength_m": 600,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.35,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "draa_megadunes",
+      "group": "aeolian",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Namib compound dunes"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 8,
+        "kernel_variant": 7,
+        "amplitude_m": 90,
+        "wavelength_m": 1800,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 1.1,
+        "micro_wavelength_m": 28
+      }
+    },
+    {
+      "id": "desert_piedmont",
+      "group": "arid",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Death Valley piedmont"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 6,
+        "amplitude_m": 35,
+        "wavelength_m": 1500,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.5,
+        "micro_wavelength_m": 28
+      }
+    },
+    {
+      "id": "tafoni_ridges",
+      "group": "arid",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Sandstone weathering hollows"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 9,
+        "kernel_variant": 7,
+        "amplitude_m": 25,
+        "wavelength_m": 180,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.8,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "marine_terraces",
+      "group": "coastal",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "California uplifted marine terraces"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 6,
+        "amplitude_m": 45,
+        "wavelength_m": 800,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.65,
+        "micro_wavelength_m": 26
+      }
+    },
+    {
+      "id": "spit_complexes",
+      "group": "coastal",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Coastal sand spits"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 7,
+        "amplitude_m": 8,
+        "wavelength_m": 650,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.3,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "rocky_shore_platforms",
+      "group": "coastal",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Wave-cut rocky platforms"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 10,
+        "kernel_variant": 8,
+        "amplitude_m": 30,
+        "wavelength_m": 400,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.6,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "thermokarst_polygons",
+      "group": "wetland_cold",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Arctic polygonal lowlands"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 6,
+        "amplitude_m": 10,
+        "wavelength_m": 180,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.3,
+        "micro_wavelength_m": 24
+      }
+    },
+    {
+      "id": "peat_hummocks",
+      "group": "wetland_cold",
+      "process": "procedural_geomorphology",
+      "substrate": "reference-dependent",
+      "reference_candidates": [
+        "Peatland hummock-hollow mosaics"
+      ],
+      "status": "candidate_unfitted",
+      "prototype_parameters": {
+        "group_index": 11,
+        "kernel_variant": 7,
+        "amplitude_m": 6,
+        "wavelength_m": 120,
+        "provenance": "authored_placeholder_not_dem_fit",
+        "micro_amplitude_m": 0.24,
+        "micro_wavelength_m": 24
       }
     }
   ]

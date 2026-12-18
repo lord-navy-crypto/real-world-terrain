@@ -1,0 +1,89 @@
+name: GeoMorph 100 DEM pilot and real server QA
+on:
+  push:
+    branches: [feature/geomorph72-season-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dem-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Export actual Java candidate surfaces
+        working-directory: neoforge
+        env:
+          REALSCALE_GEOMORPH_EXPORT: '1'
+        run: gradle --no-daemon test --tests '*GeoMorphCalibrationExportTest'
+      - name: Fit and holdout test against real public DEM
+        run: |
+          python -m pip install numpy rasterio
+          python research/geomorph/calibrate_dem_pilot.py --candidates neoforge/build/geomorph-calibration --cache /tmp/copdem --output neoforge/build/geomorph-dem-pilot.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GeoMorph100-DEM-pilot
+          path: neoforge/build/geomorph-dem-pilot.json
+          if-no-files-found: warn
+  worldgen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [geomorph_72_three_realms, geomorph_72_extended]
+        seed: [8128, 314159]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Configure fresh dedicated server
+        working-directory: neoforge
+        run: |
+          for dir in run run/server; do
+            mkdir -p "$dir"
+            echo eula=true > "$dir/eula.txt"
+            cat > "$dir/server.properties" <<'PROPERTIES'
+          level-type=realscale:${{ matrix.preset }}
+          level-seed=${{ matrix.seed }}
+          level-name=geomorph100-qa
+          enable-rcon=true
+          rcon.port=25575
+          rcon.password=realscale_ci_probe_only
+          online-mode=false
+          view-distance=2
+          simulation-distance=2
+          max-tick-time=-1
+          PROPERTIES
+          done
+      - name: Generate real remote chunks and verify persisted world settings
+        working-directory: neoforge
+        env:
+          JAVA_TOOL_OPTIONS: '-Drealscale.density.profile=true'
+        run: |
+          python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:${{ matrix.preset }}' distant_route
+          grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_route_server.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: GeoMorph100-worldgen-${{ matrix.preset }}-${{ matrix.seed }}
+          path: |
+            neoforge/build/rcon_distant_route_server.log
+            neoforge/build/*stall_fingerprint.json
+          if-no-files-found: warn

@@ -15,3 +15,7 @@ The land/sea base slope matches at zero continentalness. Individual shapes
 can retain intentional cliffs or terraces. Pair coefficients are authored,
 not empirically calibrated. Up to four shape evaluations per sample; actual
 performance must be measured in game.
+
+## Test 16 — GeoMorph 100
+
+New worlds now select an expanded catalog of 100 distinct shapes, preserving the first 72 enum slots and all older density/noise IDs. The 28 new variants retain the 12 geological transition families. Pair constants are precomputed, and the four-corner exact weight partition remains unchanged. Calibration reports are evidence for candidate parameters, not a claim that all 100 have been fit.

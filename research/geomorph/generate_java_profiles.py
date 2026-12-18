@@ -147,7 +147,7 @@ def render(data):
     for p in profiles:
         params=p["prototype_parameters"]
         gi=params["group_index"];variant=params["kernel_variant"]
-        if gi!=groups.index(p["group"]) or not 0<=variant<6:
+        if gi!=groups.index(p["group"]) or not 0<=variant<(9 if gi in (0,2,6,10) else 8):
             raise ValueError("profile group/kernel mapping is inconsistent: "+p["id"])
         key=(gi,variant)
         if key in pairs:raise ValueError("duplicate morphology kernel slot: "+str(key))
@@ -159,8 +159,11 @@ def render(data):
         if not (0<amp<=540 and 0<wave<=3000 and 0<micro_amp<=8 and 4<=micro_wave<=32):
             raise ValueError("prototype parameters exceed current 1:1 envelope: "+p["id"])
         lines.append(f"    {p['id'].upper()}({gi},{variant},{amp:g},{wave:g},{micro_amp:g},{micro_wave:g})")
-    if len(profiles)!=72 or len(pairs)!=72:
-        raise ValueError("current 12x6 kernel table must contain 72 unique profiles")
+    expected={(g,v) for g in range(12) for v in range(9 if g in (0,2,6,10) else 8)}
+    if len(profiles)!=100 or pairs!=expected or any(
+            (p["prototype_parameters"]["group_index"],p["prototype_parameters"]["kernel_variant"])!=(i//6,i%6)
+            for i,p in enumerate(profiles[:72])):
+        raise ValueError("100 profile table must retain legacy 72 ordinal slots and all expanded variants")
     return """package org.realscale.neoforge;
 
 /** Generated from research/geomorph/catalog.json. Do not edit by hand. */

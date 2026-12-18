@@ -90,7 +90,8 @@ jobs:
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_72/height_signal.json"))["type"]=="realscale:geomorph_metric"
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_72_smooth/height_signal.json"))["smooth_transitions"] is True
                   assert "org/realscale/neoforge/GeoMorphSmoothTransition.class" in keys
-                  for old,new in (("geomorph_72_three_realms","geomorph_72_smooth_three_realms"),("geomorph_72_extended","geomorph_72_smooth_extended")):
+                  assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100/height_signal.json"))["expanded_catalog"] is True
+                  for old,new in (("geomorph_72_three_realms","geomorph_100_three_realms"),("geomorph_72_extended","geomorph_100_extended")):
                       assert "data/realscale/worldgen/noise_settings/"+old+".json" in keys
                       p=json.loads(z.read("data/realscale/worldgen/world_preset/"+old+".json"))
                       assert p["dimensions"]["minecraft:overworld"]["generator"]["settings"]=="realscale:"+new
@@ -109,7 +110,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: RealScale-Extended-personal-test-${{ github.sha }}
-          path: candidate/
+          path: |
+            candidate/
+            neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorph100Test.xml
           if-no-files-found: error
           retention-days: 14
       - name: Run Extended and native section scope smoke checks

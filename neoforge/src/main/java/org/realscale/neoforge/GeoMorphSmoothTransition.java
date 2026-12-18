@@ -7,6 +7,13 @@ package org.realscale.neoforge;
 final class GeoMorphSmoothTransition {
     static final int MAX_ACTIVE=4;
     private GeoMorphSmoothTransition(){}
+    private static final double[][] REDUCTION=new double[12][12], MASS_FACTOR=new double[12][12];
+    static {
+        for(int a=0;a<12;a++)for(int b=0;b<12;b++){
+            REDUCTION[a][b]=reliefReduction(a,b);
+            MASS_FACTOR[a][b]=.35+.65*(1-GeoMorphTransitionRules.compatibility(a,b));
+        }
+    }
     static double ease(double t){
         if(t<=0)return 0;
         if(t>=1)return 1;
@@ -44,10 +51,10 @@ final class GeoMorphSmoothTransition {
         for(int i=0;i<4;i++)if(w[i]>0)for(int j=i+1;j<4;j++)if(w[j]>0&&g[i]!=g[j]){
             double contrast=h[i]-h[j];
             double gentleContrast=Math.sqrt(contrast*contrast+64)-8;
-            double bridge=.5*(h[i]+h[j])-reliefReduction(g[i],g[j])*gentleContrast;
+            double bridge=.5*(h[i]+h[j])-REDUCTION[g[i]][g[j]]*gentleContrast;
             // Most active near an equal-weight boundary. Incompatible pairs
             // receive a wider/stronger transition, not winner-take-all selection.
-            double m=4*w[i]*w[j]*(.35+.65*(1-GeoMorphTransitionRules.compatibility(g[i],g[j])));
+            double m=4*w[i]*w[j]*MASS_FACTOR[g[i]][g[j]];
             mass+=m;value+=m*bridge;
         }
         return value/mass;
