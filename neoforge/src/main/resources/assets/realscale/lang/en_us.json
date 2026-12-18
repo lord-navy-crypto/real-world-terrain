@@ -1,5 +1,18 @@
 {
   "generator.realscale.realism_max_three_realms": "RealScale Grand Dimensions — Overworld, Nether & End (Experimental)",
   "item.realscale.hovercraft": "Hovercraft",
-  "entity.realscale.hovercraft": "Hovercraft"
+  "entity.realscale.hovercraft": "Hovercraft",
+  "realscale.settings.title": "RealScale Settings",
+  "realscale.settings.spawn": "Spawn Location",
+  "realscale.settings.terrain": "Terrain Lab & Configuration",
+  "realscale.settings.performance": "Performance Studio",
+  "realscale.settings.climate": "Geographic Climate Inspector",
+  "realscale.settings.clipmap": "Geometry Clipmap: %s",
+  "realscale.spawn.targeted": "Spawn mode: Target altitude",
+  "realscale.spawn.random": "Spawn mode: Random (default)",
+  "realscale.spawn.altitude": "Target altitude above sea level (blocks)",
+  "realscale.spawn.range": "0–1840 normal / 0–3800 Extended",
+  "realscale.spawn.new_world": "New local worlds only; servers own their settings.",
+  "realscale.spawn.nearest": "Nearest safe land within a bounded search.",
+  "realscale.spawn.save_error": "Could not save preferences."
 }

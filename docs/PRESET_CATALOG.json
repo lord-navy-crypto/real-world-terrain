@@ -3,7 +3,7 @@
   "audit_date": "2026-11-21",
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
-  "source_version": "2.0.0-preview.2-test.19-geomorph100-adaptive-elevation",
+  "source_version": "2.0.0-preview.2-test.20-settings-altitude-spawn",
   "public_menu_policy": "Four public opt-in profiles; GeoMorph 100 uses 100 real runtime kernels. New worlds only.",
   "counts": {
     "world_preset_json": 46,

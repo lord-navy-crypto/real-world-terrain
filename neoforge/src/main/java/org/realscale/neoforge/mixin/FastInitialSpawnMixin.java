@@ -1,6 +1,11 @@
 package org.realscale.neoforge.mixin;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Blocks;
+import org.realscale.neoforge.RealScaleSpawnConfig;
+import org.realscale.neoforge.RealScaleSpawnSearch;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerChunkCache;
@@ -56,6 +61,17 @@ public abstract class FastInitialSpawnMixin {
         BlockPos climateTarget = randomState.sampler().findSpawnPosition();
         long climateNanos = System.nanoTime() - climateStart;
         ChunkPos spawnChunk = new ChunkPos(climateTarget);
+        RealScaleSpawnConfig preference=RealScaleSpawnConfig.read();
+        if(preference.targeted()){
+            BlockPos chosen=realscale$altitudeSpawn(level,generator,randomState,climateTarget,preference.altitude());
+            if(chosen!=null){
+                levelData.setSpawn(chosen,0.0F);
+                // The selected safe point, rather than a random nearby column.
+                level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0,level.getServer());
+                ci.cancel();return;
+            }
+            System.err.println("REALSCALE_ALTITUDE_SPAWN_FALLBACK no safe finalist; keeping default initial spawn");
+        }
         long heightStart = System.nanoTime();
         BlockPos spawn = realscale$sampleSpawnColumn(
                 level, generator, randomState, spawnChunk);
@@ -70,6 +86,51 @@ public abstract class FastInitialSpawnMixin {
                 + " height_ms=" + (heightNanos / 1_000_000.0)
                 + " total_ms=" + ((climateNanos + heightNanos) / 1_000_000.0));
         ci.cancel();
+    }
+
+    @Unique
+    private static BlockPos realscale$altitudeSpawn(ServerLevel level,ChunkGenerator generator,
+            RandomState state,BlockPos origin,int requested){
+        long start=System.nanoTime();int sea=level.getSeaLevel();
+        int target=Math.min(level.getMinBuildHeight()<=-2000?3800:1840,
+                RealScaleSpawnSearch.target(requested,sea,level.getMaxBuildHeight()));
+        int[] probes={0};
+        var candidates=RealScaleSpawnSearch.search(origin.getX(),origin.getZ(),sea,target,(x,z)->{
+            if(!level.getWorldBorder().isWithinBounds(new BlockPos(x,sea,z)))return null;
+            probes[0]++;
+            int floor=generator.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR,level,state);
+            if(floor<=sea||floor>=level.getMaxBuildHeight()-1)return null;
+            int surface=generator.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE,level,state);
+            return surface==floor?floor:null;
+        });
+        BlockPos best=null;int error=Integer.MAX_VALUE,checked=0;
+        for(var candidate:candidates){
+            // At most three FULL chunks, never one per coarse probe. Verify the
+            // generated surface (including trees/features), not noise alone.
+            level.getChunk(candidate.x()>>4,candidate.z()>>4);checked++;
+            for(int dz=-2;dz<=2;dz+=2)for(int dx=-2;dx<=2;dx+=2){
+                int x=candidate.x()+dx,z=candidate.z()+dz;
+                int y=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
+                if(y<=sea||y>=level.getMaxBuildHeight()-1)continue;
+                BlockPos pos=new BlockPos(x,y,z);
+                if(!level.getWorldBorder().isWithinBounds(pos))continue;
+                var foot=level.getBlockState(pos);var head=level.getBlockState(pos.above());
+                var floor=level.getBlockState(pos.below());
+                if(!foot.getFluidState().isEmpty()||!head.getFluidState().isEmpty()||!floor.getFluidState().isEmpty()
+                   ||!foot.getCollisionShape(level,pos).isEmpty()||!head.getCollisionShape(level,pos.above()).isEmpty()
+                   ||!floor.isFaceSturdy(level,pos.below(),Direction.UP)
+                   ||floor.is(Blocks.MAGMA_BLOCK)||floor.is(Blocks.POWDER_SNOW)
+                   ||floor.is(Blocks.CACTUS)||floor.is(Blocks.CAMPFIRE)||floor.is(Blocks.SOUL_CAMPFIRE)
+                   ||foot.is(Blocks.POWDER_SNOW)||head.is(Blocks.POWDER_SNOW))continue;
+                int e=RealScaleSpawnSearch.error(y-sea,target);
+                if(e<error){best=pos;error=e;}
+            }
+            if(error<=RealScaleSpawnSearch.TOLERANCE)break;
+        }
+        if(best!=null)System.err.println("REALSCALE_ALTITUDE_SPAWN requested="+requested+" target="+target
+                +" actual="+(best.getY()-sea)+" error="+error+" x="+best.getX()+" y="+best.getY()+" z="+best.getZ()
+                +" probes="+probes[0]+" fullChunks="+checked+" safe=true elapsed_ms="+((System.nanoTime()-start)/1_000_000.0));
+        return best;
     }
 
     @Unique
@@ -132,3 +193,4 @@ public abstract class FastInitialSpawnMixin {
         return new BlockPos(x, y, z);
     }
 }
+

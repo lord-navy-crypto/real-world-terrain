@@ -40,7 +40,7 @@ public final class RealScaleTerrainLabClient {
 
     public RealScaleTerrainLabClient(ModContainer container) {
         container.registerExtensionPoint(IConfigScreenFactory.class,
-            (mod, parent) -> createScreen(parent));
+            (mod, parent) -> new RealScaleStudioScreen(parent));
     }
 
     // These THREE editable presets keep their tuning in independent slots.
@@ -528,3 +528,4 @@ public final class RealScaleTerrainLabClient {
             .generateScreen(parent);
     }
 }
+

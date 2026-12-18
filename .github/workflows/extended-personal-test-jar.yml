@@ -59,7 +59,7 @@ jobs:
         run: |
           python3 scripts/validate_preset_catalog.py
           cd neoforge
-          gradle --no-daemon test --tests 'org.realscale.neoforge.GeoMorph*'
+          gradle --no-daemon test --tests 'org.realscale.neoforge.GeoMorph*' --tests 'org.realscale.neoforge.RealScaleSpawnSearchTest'
       - name: Inspect artifact and preserve exact source identity
         env:
           SOURCE_SHA: ${{ github.sha }}
@@ -93,6 +93,10 @@ jobs:
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100/height_signal.json"))["expanded_catalog"] is True
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100_calibrated/height_signal.json"))["calibrated_catalog"] is True
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100_spatial/height_signal.json"))["spatial_audit_catalog"] is True
+                  for cls in ("RealScaleStudioClient","RealScaleStudioScreen","RealScaleSpawnScreen","RealScaleSpawnSearch","RealScaleSpawnConfig","mixin/FastInitialSpawnMixin"):
+                      assert "org/realscale/neoforge/"+cls+".class" in keys, cls
+                  for sid,typ in (("geomorph_100_adaptive_three_realms","grand_overworld_caverns"),("geomorph_100_adaptive_extended","extended_terrain_caverns")):
+                      assert json.loads(z.read("data/realscale/worldgen/noise_settings/"+sid+".json"))["noise_router"]["final_density"]["type"]=="realscale:"+typ
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100_adaptive/height_signal.json"))["elevation_mode"]==1
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100_adaptive_extended/height_signal.json"))["elevation_mode"]==2
                   for old,new in (("geomorph_72_three_realms","geomorph_100_adaptive_three_realms"),("geomorph_72_extended","geomorph_100_adaptive_extended")):
@@ -117,6 +121,7 @@ jobs:
           path: |
             candidate/
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorph100Test.xml
+            neoforge/build/test-results/test/TEST-org.realscale.neoforge.RealScaleSpawnSearchTest.xml
           if-no-files-found: error
           retention-days: 14
       - name: Run Extended and native section scope smoke checks
