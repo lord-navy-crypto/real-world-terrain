@@ -3,14 +3,14 @@
   "audit_date": "2026-11-21",
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
-  "source_version": "2.0.0-preview.2-test.17-geomorph100-dem-screen",
+  "source_version": "2.0.0-preview.2-test.18-geomorph100-spatial-audit",
   "public_menu_policy": "Four public opt-in profiles; GeoMorph 100 uses 100 real runtime kernels. New worlds only.",
   "counts": {
     "world_preset_json": 46,
     "public_profiles": 4,
     "hidden_or_legacy_profiles": 42,
-    "noise_settings_json": 44,
-    "density_function_json": 159,
+    "noise_settings_json": 46,
+    "density_function_json": 164,
     "biome_json": 82,
     "configured_feature_json": 109,
     "placed_feature_json": 125
@@ -63,7 +63,7 @@
       "id": "geomorph_72_three_realms",
       "display_name": "GeoMorph 100 (Experimental)",
       "status": "experimental_recommended",
-      "noise_settings": "geomorph_100_calibrated_three_realms",
+      "noise_settings": "geomorph_100_spatial_three_realms",
       "terrain_model": "geomorph_100_candidate_metric_kernels",
       "biome_source_chain": [
         "realscale:compatibility",
@@ -75,17 +75,17 @@
         "minecraft:the_nether",
         "minecraft:the_end"
       ],
-      "validation_level": "200 DSM windows screened; 10 provisional overrides; not field validated",
+      "validation_level": "396 successful DSM windows, 14 macro + 2 dry-land pilot changes, 1 LiDAR detail pilot; water diagnostics, not a routed hydrology model",
       "selection_model": "four-anchor quintic partition with pair-specific bounded intermediate morphology",
       "domain_model": "single_overworld_surface_underground_density_composition",
       "biome_policy": "native_external_delegate_with_weighted_climate_tag_fallback_no_sky_islands",
-      "notes": "All 100 screened; 10 two-site morphometric improvements adopted provisionally; other parameters unchanged. Old 72 and 100 settings retained."
+      "notes": "All 100 screened and explicit sample spacing guard; previous settings preserved; further field-mapped and hydrological validation required."
     },
     {
       "id": "geomorph_72_extended",
       "display_name": "GeoMorph 100 \u2014 Extended 4064 (Experimental)",
       "status": "experimental_opt_in",
-      "noise_settings": "geomorph_100_calibrated_extended",
+      "noise_settings": "geomorph_100_spatial_extended",
       "terrain_model": "geomorph_100_candidate_metric_kernels",
       "biome_source_chain": [
         "realscale:compatibility",
@@ -96,11 +96,11 @@
         "minecraft:the_nether",
         "minecraft:the_end"
       ],
-      "validation_level": "200 DSM windows screened; 10 provisional overrides; not field validated",
+      "validation_level": "396 successful DSM windows, 14 macro + 2 dry-land pilot changes, 1 LiDAR detail pilot; water diagnostics, not a routed hydrology model",
       "selection_model": "four-anchor quintic partition with pair-specific bounded intermediate morphology",
       "domain_model": "local_surface_depth_with_inverse_expanded_cave_topology",
       "biome_policy": "shared_native_external_delegate_and_weighted_climate_tag_fallback",
-      "notes": "All 100 screened; 10 two-site morphometric improvements adopted provisionally; other parameters unchanged. Old 72 and 100 settings retained."
+      "notes": "All 100 screened and explicit sample spacing guard; previous settings preserved; further field-mapped and hydrological validation required."
     }
   ],
   "hidden_profiles": [

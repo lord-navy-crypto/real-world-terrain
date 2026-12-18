@@ -66,7 +66,7 @@ public final class GeoMorphMetric {
     public static final class Engine {
         private final long seed;
         private final Environment environment;
-        private final boolean smoothTransitions,expandedCatalog,calibratedCatalog;
+        private final boolean smoothTransitions,expandedCatalog,calibratedCatalog,spatialAuditCatalog;
         private final ThreadLocal<GeoMorphSmoothTransition.Cell> smoothCell=
                 ThreadLocal.withInitial(GeoMorphSmoothTransition.Cell::new);
         // Fixed-size four-way set-associative cache. Atomic slots remove the global
@@ -90,6 +90,12 @@ public final class GeoMorphMetric {
             this(seed,environment,smoothTransitions,expandedCatalog,false);
         }
         public Engine(long seed,Environment environment,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog) {
+            this(seed,environment,smoothTransitions,expandedCatalog,calibratedCatalog,false);
+        }
+        public Engine(long seed,Environment environment,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog,boolean spatialAuditCatalog) {
+            if(spatialAuditCatalog&&(!calibratedCatalog||!smoothTransitions||!expandedCatalog))
+                throw new IllegalArgumentException("spatial audit requires smooth calibrated expanded catalog");
+            this.spatialAuditCatalog=spatialAuditCatalog;
             if(calibratedCatalog&&!expandedCatalog)throw new IllegalArgumentException("calibration requires expanded catalog");
             this.calibratedCatalog=calibratedCatalog;
             this.seed=seed;this.environment=java.util.Objects.requireNonNull(environment);
@@ -131,13 +137,14 @@ public final class GeoMorphMetric {
                     int variant=(int)Long.remainderUnsigned(mix(h+13),expandedCatalog?EXPANDED[group].length:6);
                     GeoMorphProfile profile=expandedCatalog?EXPANDED[group][variant]:PROFILES[group*6+variant];
                     double angle=TAU*unit(mix(h+1));
-                    double amplitude=(calibratedCatalog?GeoMorphCalibration100.amplitude(profile):profile.amplitude)*(MIN_ANCHOR_AMPLITUDE_MULTIPLIER
+                    double amplitude=(spatialAuditCatalog?GeoMorphCalibration100V2.amplitude(profile):calibratedCatalog?GeoMorphCalibration100.amplitude(profile):profile.amplitude)*(MIN_ANCHOR_AMPLITUDE_MULTIPLIER
                             +(MAX_ANCHOR_AMPLITUDE_MULTIPLIER-MIN_ANCHOR_AMPLITUDE_MULTIPLIER)*unit(mix(h+2)));
-                    double wavelength=(calibratedCatalog?GeoMorphCalibration100.wavelength(profile):profile.wavelength)*(.8+.4*unit(mix(h+3)));
+                    double wavelength=(spatialAuditCatalog?GeoMorphCalibration100V2.wavelength(profile):calibratedCatalog?GeoMorphCalibration100.wavelength(profile):profile.wavelength)*(.8+.4*unit(mix(h+3)));
+                    if(spatialAuditCatalog)wavelength=GeoMorphResolutionPolicy.macroWavelength(profile,wavelength);
                     candidate=new Anchor(profile,Math.cos(angle),Math.sin(angle),amplitude,wavelength,
-                            profile.microAmplitude*(MIN_MICRO_AMPLITUDE_MULTIPLIER
+                            (spatialAuditCatalog?GeoMorphCalibration100V2.microAmplitude(profile):profile.microAmplitude)*(MIN_MICRO_AMPLITUDE_MULTIPLIER
                                     +(MAX_MICRO_AMPLITUDE_MULTIPLIER-MIN_MICRO_AMPLITUDE_MULTIPLIER)*unit(mix(h+4))),
-                            resolveMicroWavelengthMeters(profile.microWavelength,.9+.2*unit(mix(h+5))),
+                            resolveMicroWavelengthMeters(spatialAuditCatalog?GeoMorphCalibration100V2.microWavelength(profile):profile.microWavelength,.9+.2*unit(mix(h+5))),
                             usesChannel(group,variant),usesSecondOctave(group,variant),
                             usesRadial(group,variant),usesCellularRadial(group,variant),h);
                     replacement=new CachedAnchor(ax,az,candidate);

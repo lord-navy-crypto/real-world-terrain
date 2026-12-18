@@ -48,6 +48,7 @@ final class GeoMorphSmoothTransition {
     static double blend(double[] w,double[] h,int[] g){
         double mass=0,value=0;
         for(int i=0;i<4;i++)if(w[i]>0){mass+=w[i];value+=w[i]*h[i];}
+        if(g[0]==g[1]&&g[0]==g[2]&&g[0]==g[3])return value/mass;
         for(int i=0;i<4;i++)if(w[i]>0)for(int j=i+1;j<4;j++)if(w[j]>0&&g[i]!=g[j]){
             double contrast=h[i]-h[j];
             double gentleContrast=Math.sqrt(contrast*contrast+64)-8;

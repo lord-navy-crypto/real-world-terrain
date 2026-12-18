@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * with SinglePointContext, as enforced by the experimental exporter. */
 public final class GeoMorphMetricDensity implements DensityFunction.SimpleFunction {
     private final DensityFunction continent,erosion,temperature,humidity,regionalSelector;
-    private final boolean smoothTransitions,expandedCatalog,calibratedCatalog;
+    private final boolean smoothTransitions,expandedCatalog,calibratedCatalog,spatialAuditCatalog;
     private final AtomicReference<GeoMorphMetric.Engine> engine=new AtomicReference<>();
     private final ThreadLocal<GeoMorphColumnMemo> memo=ThreadLocal.withInitial(GeoMorphColumnMemo::new);
     public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector){
@@ -25,6 +25,10 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         this(continent,erosion,temperature,humidity,regionalSelector,smoothTransitions,expandedCatalog,false);
     }
     public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog){
+        this(continent,erosion,temperature,humidity,regionalSelector,smoothTransitions,expandedCatalog,calibratedCatalog,false);
+    }
+    public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog,boolean spatialAuditCatalog){
+        this.spatialAuditCatalog=spatialAuditCatalog;
         this.calibratedCatalog=calibratedCatalog;
         this.continent=continent;this.erosion=erosion;this.temperature=temperature;this.humidity=humidity;this.regionalSelector=regionalSelector;
         this.smoothTransitions=smoothTransitions;this.expandedCatalog=expandedCatalog;
@@ -37,7 +41,8 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         DensityFunction.HOLDER_HELPER_CODEC.fieldOf("regional_selector").forGetter(d->d.regionalSelector),
         Codec.BOOL.optionalFieldOf("smooth_transitions",false).forGetter(d->d.smoothTransitions),
         Codec.BOOL.optionalFieldOf("expanded_catalog",false).forGetter(d->d.expandedCatalog),
-        Codec.BOOL.optionalFieldOf("calibrated_catalog",false).forGetter(d->d.calibratedCatalog)
+        Codec.BOOL.optionalFieldOf("calibrated_catalog",false).forGetter(d->d.calibratedCatalog),
+        Codec.BOOL.optionalFieldOf("spatial_audit_catalog",false).forGetter(d->d.spatialAuditCatalog)
     ).apply(i,GeoMorphMetricDensity::new));
     private static final KeyDispatchDataCodec<GeoMorphMetricDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
     private DensityFunction.SinglePointContext point(int x,int z){
@@ -64,7 +69,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     private GeoMorphMetric.Engine engine(){
         GeoMorphMetric.Engine current=engine.get();
         if(current!=null)return current;
-        GeoMorphMetric.Engine created=new GeoMorphMetric.Engine(fingerprint(),this::at,smoothTransitions,expandedCatalog,calibratedCatalog);
+        GeoMorphMetric.Engine created=new GeoMorphMetric.Engine(fingerprint(),this::at,smoothTransitions,expandedCatalog,calibratedCatalog,spatialAuditCatalog);
         if(engine.compareAndSet(null,created))return created;
         return engine.get();
     }
@@ -121,7 +126,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         // Reuse only when every mapped child is the identical object. Never
         // share a cache across changed seeds or mutable NoiseChunk wrappers.
         return visitor.apply(c==continent&&e==erosion&&t==temperature&&h==humidity&&s==regionalSelector
-                ?this:new GeoMorphMetricDensity(c,e,t,h,s,smoothTransitions,expandedCatalog,calibratedCatalog));
+                ?this:new GeoMorphMetricDensity(c,e,t,h,s,smoothTransitions,expandedCatalog,calibratedCatalog,spatialAuditCatalog));
     }
     @Override public double minValue(){return (GeoMorphMetric.MIN_Y-GeoMorphMetric.SEA_Y)/128.0;}
     @Override public double maxValue(){return (GeoMorphMetric.MAX_Y-GeoMorphMetric.SEA_Y)/128.0;}
