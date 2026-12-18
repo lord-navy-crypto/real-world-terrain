@@ -16,6 +16,9 @@ public final class ExtendedVerticalMath {
     public static final double HIGHLAND_SCALE = 2.1;
     public static final int MAX_RELIEF = 3872;
     private ExtendedVerticalMath() {}
+    public static boolean isSettingsId(String id) {
+        return "realscale:extended_terrain".equals(id) || "realscale:geomorph_72_extended".equals(id);
+    }
 
     public static int translateLegacyY(int y) { return y + COORDINATE_SHIFT; }
     public static int legacyY(int physicalY) { return physicalY - COORDINATE_SHIFT; }

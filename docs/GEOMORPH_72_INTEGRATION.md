@@ -1,0 +1,3 @@
+# GeoMorph 72 integration (experimental)
+
+Both new independent Create World presets call the actual `realscale:geomorph_metric` codec and full 72-profile regional engine. Existing Natural Automate and Extended Terrain settings remain unchanged. Normal GeoMorph uses the existing 2096-block vertical envelope; Extended GeoMorph uses the 4064-block envelope with its original sea-relative highland amplification. Both use 4-block horizontal density sampling, 24m minimum micro wavelength, and the shared season compatibility bridge. The original hidden research preview remains available. All candidate coefficient sets remain unfitted; no claim of empirical geomorphological accuracy or production stability. New worlds only.

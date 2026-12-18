@@ -1,0 +1,8 @@
+{
+  "type": "realscale:geomorph_metric",
+  "continent": "realscale:georeal_ultimate/continents",
+  "erosion": "realscale:georeal_ultimate/erosion",
+  "temperature": "realscale:georeal_ultimate_geomorph_preview/temperature",
+  "humidity": "realscale:georeal_ultimate_geomorph_preview/humidity",
+  "regional_selector": "realscale:georeal_ultimate/ridges"
+}

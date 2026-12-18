@@ -27,5 +27,7 @@
   "generator.realscale.karst_three_realms": "RealScale | Karst Landscapes — Guilin fit [Experimental]",
   "generator.realscale.volcanic_three_realms": "RealScale | Volcanic Landscapes — Hawaiʻi fit [Experimental]",
   "generator.realscale.natural_automate_three_realms": "RealScale Natural Automate — Adaptive Terrain & Ecology (Experimental)",
-  "generator.realscale.extended_terrain": "RealScale | Extended Terrain (Experimental)"
+  "generator.realscale.extended_terrain": "RealScale | Extended Terrain (Experimental)",
+  "generator.realscale.geomorph_72_three_realms": "RealScale | GeoMorph 72 (Experimental)",
+  "generator.realscale.geomorph_72_extended": "RealScale | GeoMorph 72 — Extended 4064 (Experimental)"
 }

@@ -20,7 +20,7 @@ public abstract class ExtendedTerrainHeightContextMixin implements ExtendedTerra
     private void realscale$captureSettings(ChunkGenerator generator,LevelHeightAccessor world,CallbackInfo ci) {
         realscale$extendedTerrain=generator instanceof NoiseBasedChunkGenerator noise
             && noise.generatorSettings().unwrapKey()
-                .map(key -> "realscale:extended_terrain".equals(key.location().toString())).orElse(false)
+                .map(key -> ExtendedVerticalMath.isSettingsId(key.location().toString())).orElse(false)
             && world.getMinBuildHeight()==ExtendedVerticalMath.MIN_Y
             && world.getHeight()==ExtendedVerticalMath.HEIGHT;
     }

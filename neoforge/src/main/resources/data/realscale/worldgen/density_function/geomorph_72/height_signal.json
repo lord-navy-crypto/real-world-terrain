@@ -1,0 +1,51 @@
+{
+  "type": "realscale:geomorph_metric",
+  "continent": {
+    "type": "minecraft:shifted_noise",
+    "noise": "minecraft:continentalness",
+    "shift_x": "minecraft:shift_x",
+    "shift_y": 0,
+    "shift_z": "minecraft:shift_z",
+    "xz_scale": 0.0055,
+    "y_scale": 0
+  },
+  "erosion": {
+    "type": "minecraft:shifted_noise",
+    "noise": "minecraft:erosion",
+    "shift_x": "minecraft:shift_x",
+    "shift_y": 0,
+    "shift_z": "minecraft:shift_z",
+    "xz_scale": 0.019,
+    "y_scale": 0
+  },
+  "temperature": {
+    "type": "realscale:latitude_temperature",
+    "base": {
+      "type": "minecraft:shifted_noise",
+      "noise": "minecraft:temperature",
+      "shift_x": "minecraft:shift_x",
+      "shift_y": 0,
+      "shift_z": "minecraft:shift_z",
+      "xz_scale": 0.15,
+      "y_scale": 0
+    },
+    "equator_z": 0,
+    "pole_distance": 500098,
+    "strength": 0.58
+  },
+  "humidity": {
+    "type": "minecraft:shifted_noise",
+    "noise": "minecraft:vegetation",
+    "shift_x": "minecraft:shift_x",
+    "shift_y": 0,
+    "shift_z": "minecraft:shift_z",
+    "xz_scale": 0.15,
+    "y_scale": 0
+  },
+  "regional_selector": {
+    "type": "minecraft:noise",
+    "noise": "minecraft:offset",
+    "xz_scale": 0.0005,
+    "y_scale": 0
+  }
+}

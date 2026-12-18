@@ -48,7 +48,7 @@ for name,want in checks.items():
   continue
  if name in modified_preset_tags:
   tag=json.loads((ROOT/name).read_text())
-  expected=['realscale:natural_automate_three_realms','realscale:extended_terrain']
+  expected=["realscale:natural_automate_three_realms","realscale:extended_terrain","realscale:geomorph_72_three_realms","realscale:geomorph_72_extended"]
   assert tag.get('values',[])==expected,(name,tag.get('values'))
 
   print('INTENTIONAL MODIFICATION: Natural Automate and Extended Terrain profiles; Natural baseline and six fitted references remain hidden')
@@ -69,7 +69,7 @@ for name,want in checks.items():
  if name=='neoforge/src/main/resources/META-INF/neoforge.mods.toml':
   descriptor=(ROOT/name).read_text()
   for required in ('modLoader="javafml"','modId="realscale"',
-                   'version="2.0.0-preview.2-test.12"',
+                   'version="2.0.0-preview.2-test.14-geomorph72"',
                    'versionRange="[21.1.0,)"',
                    'versionRange="[1.21.1,1.21.2)"',
                    'modId="yet_another_config_lib_v3"'):

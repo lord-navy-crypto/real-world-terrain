@@ -62,7 +62,7 @@ class ExtendedTerrainTest(unittest.TestCase):
         for dim in ("minecraft:the_nether","minecraft:the_end"): self.assertEqual(legacy[dim],new[dim])
         for tag in ("normal","extended"):
             self.assertEqual(read(RES/f"data/minecraft/tags/worldgen/world_preset/{tag}.json")["values"],
-                ["realscale:natural_automate_three_realms","realscale:extended_terrain"])
+                ["realscale:natural_automate_three_realms","realscale:extended_terrain","realscale:geomorph_72_three_realms","realscale:geomorph_72_extended"])
         for feature,step in (("extended_ore_compat","underground_ores"),("extended_cave_habitats","underground_decoration")):
             mod=read(DATA/f"neoforge/biome_modifier/{feature}.json")
             self.assertEqual((mod["type"],mod["biomes"],mod["step"]),("neoforge:add_features","#minecraft:is_overworld",step))

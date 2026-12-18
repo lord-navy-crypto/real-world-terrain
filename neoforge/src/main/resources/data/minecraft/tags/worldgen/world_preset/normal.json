@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "realscale:natural_automate_three_realms",
-    "realscale:extended_terrain"
+    "realscale:extended_terrain",
+    "realscale:geomorph_72_three_realms",
+    "realscale:geomorph_72_extended"
   ]
 }

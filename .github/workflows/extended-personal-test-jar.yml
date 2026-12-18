@@ -4,6 +4,7 @@ on:
     branches:
       - feature/extended-terrain-4064
       - feature/serene-season-climate-bridge
+      - feature/geomorph72-season-integration
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,7 +28,7 @@ jobs:
         working-directory: neoforge
         run: gradle --no-daemon assemble
       - name: Verify released Serene Seasons hook signatures
-        if: github.ref_name == 'feature/serene-season-climate-bridge'
+        if: github.ref_name == 'feature/serene-season-climate-bridge' || github.ref_name == 'feature/geomorph72-season-integration'
         run: |
           curl --fail --location --retry 2 --output /tmp/serene.jar https://api.modrinth.com/maven/maven/modrinth/e0bNACJD/pHEgQQUE/e0bNACJD-pHEgQQUE.jar
           javap -p -s -classpath /tmp/serene.jar sereneseasons.season.SeasonHooks > /tmp/serene-hooks.txt
@@ -50,9 +51,15 @@ jobs:
           print("Serene Seasons release signatures agree with bridge")
           PY
       - name: Test seasonal ownership and scoped temperature context
-        if: github.ref_name == 'feature/serene-season-climate-bridge'
+        if: github.ref_name == 'feature/serene-season-climate-bridge' || github.ref_name == 'feature/geomorph72-season-integration'
         working-directory: neoforge
         run: gradle --no-daemon test --tests org.realscale.neoforge.SeasonBridgePolicyTest
+      - name: Test GeoMorph 72 runtime and catalog
+        if: github.ref_name == 'feature/geomorph72-season-integration'
+        run: |
+          python3 scripts/validate_preset_catalog.py
+          cd neoforge
+          gradle --no-daemon test --tests 'org.realscale.neoforge.GeoMorph*'
       - name: Inspect artifact and preserve exact source identity
         env:
           SOURCE_SHA: ${{ github.sha }}
@@ -69,14 +76,20 @@ jobs:
               for name in ("CompatibilityBiomeSource","ExtendedSkyCellMath","NativeSectionBufferScope","mixin/ExtendedSkyCellMixin","mixin/ExtendedSkyCellMixinPlugin","mixin/NativeTallViewAreaMixin","mixin/NativeSectionVertexBufferMixin"):
                   assert "org/realscale/neoforge/"+name+".class" in keys, name
               configs=["realscale.extended.skycells.mixins.json","realscale.native_sections.mixins.json","realscale.extended_terrain.mixins.json"]
-              if os.environ.get("GITHUB_REF_NAME") == "feature/serene-season-climate-bridge":
+              if os.environ.get("GITHUB_REF_NAME") in ("feature/serene-season-climate-bridge", "feature/geomorph72-season-integration"):
                   for cls in ("mixin/SeasonCompatibilityMixinPlugin", "mixin/SereneSeasonHooksMixin", "mixin/SeasonScopedBiomeTemperatureMixin", "compat/season/SeasonTemperatureScope", "compat/season/SeasonCalendarLink"):
                       assert "org/realscale/neoforge/"+cls+".class" in keys, cls
               registered={item["config"] for item in tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode())["mixins"]}
               for config in configs:
                   assert config in keys and config in registered, config
+              menu=["realscale:natural_automate_three_realms","realscale:extended_terrain"]
+              if os.environ.get("GITHUB_REF_NAME") == "feature/geomorph72-season-integration":
+                  menu+=["realscale:geomorph_72_three_realms","realscale:geomorph_72_extended"]
+                  for cls in ("GeoMorphMetric","GeoMorphMetricDensity","GeoMorphProfile","GeoMorphTransitionRules"):
+                      assert "org/realscale/neoforge/"+cls+".class" in keys, cls
+                  assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_72/height_signal.json"))["type"]=="realscale:geomorph_metric"
               for tag in ("normal","extended"):
-                  assert json.loads(z.read("data/minecraft/tags/worldgen/world_preset/"+tag+".json"))["values"]==["realscale:natural_automate_three_realms","realscale:extended_terrain"]
+                  assert json.loads(z.read("data/minecraft/tags/worldgen/world_preset/"+tag+".json"))["values"]==menu
               ext=json.loads(z.read("data/realscale/dimension_type/extended_terrain_overworld.json"))
               assert (ext["min_y"],ext["height"])==(-2032,4064)
           out=pathlib.Path("candidate"); out.mkdir(exist_ok=True)

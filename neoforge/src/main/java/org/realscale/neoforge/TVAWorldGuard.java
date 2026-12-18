@@ -22,7 +22,7 @@ public final class TVAWorldGuard {
         if (!(context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator))
             return false;
         return generator.generatorSettings().unwrapKey()
-                .map(key -> "realscale:extended_terrain".equals(key.location().toString()))
+                .map(key -> ExtendedVerticalMath.isSettingsId(key.location().toString()))
                 .orElse(false);
     }
     /** Opt-in wonder experiments, never enabled on the sacred timeline. */

@@ -3,14 +3,14 @@
   "audit_date": "2026-11-21",
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
-  "source_version": "2.0.0-preview.2-test.12",
-  "public_menu_policy": "Natural Automate plus independent opt-in Extended Terrain; both new public presets use shared compatibility without sky islands; hidden reference presets remain unchanged.",
+  "source_version": "2.0.0-preview.2-test.14-geomorph72",
+  "public_menu_policy": "Four public opt-in profiles; GeoMorph 72 uses actual 72 shape kernels, original profiles unchanged. New worlds only.",
   "counts": {
-    "world_preset_json": 43,
-    "public_profiles": 2,
-    "hidden_or_legacy_profiles": 41,
-    "noise_settings_json": 35,
-    "density_function_json": 134,
+    "world_preset_json": 46,
+    "public_profiles": 4,
+    "hidden_or_legacy_profiles": 42,
+    "noise_settings_json": 38,
+    "density_function_json": 144,
     "biome_json": 82,
     "configured_feature_json": 109,
     "placed_feature_json": 125
@@ -58,6 +58,49 @@
       "domain_model": "local_surface_depth_with_inverse_expanded_cave_topology",
       "biome_policy": "shared_native_external_delegate_and_weighted_climate_tag_fallback",
       "notes": "4064-block dimension; 127 blocks below sea at Y=-1905; 1968 additional blocks above sea, highland relief, scoped ores and cavern habitats; no sky islands. New worlds only."
+    },
+    {
+      "id": "geomorph_72_three_realms",
+      "display_name": "GeoMorph 72 (Experimental)",
+      "status": "experimental_recommended",
+      "noise_settings": "geomorph_72_three_realms",
+      "terrain_model": "geomorph_72_candidate_metric_kernels",
+      "biome_source_chain": [
+        "realscale:compatibility",
+        "realscale:geo_wonders_opt_in",
+        "minecraft:multi_noise"
+      ],
+      "dimensions": [
+        "minecraft:overworld",
+        "minecraft:the_nether",
+        "minecraft:the_end"
+      ],
+      "validation_level": "synthetic coverage; requires measured calibration and multi-seed in-game validation",
+      "selection_model": "regional climate and topography with three-anchor blending",
+      "domain_model": "single_overworld_surface_underground_density_composition",
+      "biome_policy": "native_external_delegate_with_weighted_climate_tag_fallback_no_sky_islands",
+      "notes": "72 shape kernels, meter-native height signal. New worlds only."
+    },
+    {
+      "id": "geomorph_72_extended",
+      "display_name": "GeoMorph 72 — Extended 4064 (Experimental)",
+      "status": "experimental_opt_in",
+      "noise_settings": "geomorph_72_extended",
+      "terrain_model": "geomorph_72_candidate_metric_kernels",
+      "biome_source_chain": [
+        "realscale:compatibility",
+        "minecraft:multi_noise"
+      ],
+      "dimensions": [
+        "minecraft:overworld",
+        "minecraft:the_nether",
+        "minecraft:the_end"
+      ],
+      "validation_level": "synthetic coverage; requires measured calibration and multi-seed in-game validation",
+      "selection_model": "regional climate and topography with three-anchor blending",
+      "domain_model": "local_surface_depth_with_inverse_expanded_cave_topology",
+      "biome_policy": "shared_native_external_delegate_and_weighted_climate_tag_fallback",
+      "notes": "72 shape kernels; sea-relative extended relief with highland amplification. New worlds only."
     }
   ],
   "hidden_profiles": [
@@ -399,6 +442,23 @@
       "current_terrain_lab_support": "not_yet_exposed_in_terrain_lab",
       "category": "experimental_ecology",
       "notes": "Opt-in only; public preset and existing saves unaffected."
+    },
+    {
+      "id": "georeal_ultimate_geomorph_preview",
+      "display_name": "GeoReal Ultimate GeoMorph Preview",
+      "status": "hidden_internal",
+      "noise_settings": "georeal_ultimate_geomorph_preview",
+      "terrain_model": "geomorph_72_candidate_metric_kernels",
+      "biome_source_chain": [
+        "minecraft:multi_noise"
+      ],
+      "dimensions": [
+        "minecraft:overworld",
+        "minecraft:the_nether",
+        "minecraft:the_end"
+      ],
+      "validation_level": "experimental_unfitted",
+      "notes": "Reference preview for metric research."
     }
   ],
   "legacy_profiles": [

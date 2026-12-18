@@ -24,7 +24,7 @@ public abstract class ExtendedTerrainFluidPickerMixin {
     @Inject(method="<init>",at=@At("RETURN"))
     private void realscale$extendedFluidPicker(BiomeSource source,
             Holder<NoiseGeneratorSettings> settings, CallbackInfo ci) {
-        if (!settings.unwrapKey().map(k -> k.location().toString().equals("realscale:extended_terrain"))
+        if (!settings.unwrapKey().map(k -> ExtendedVerticalMath.isSettingsId(k.location().toString()))
                 .orElse(false)) return;
         var noise = settings.value().noiseSettings();
         if (noise.minY() != ExtendedVerticalMath.MIN_Y || noise.height() != ExtendedVerticalMath.HEIGHT)

@@ -1,0 +1,91 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "generator": {
+        "biome_source": {
+          "type": "realscale:compatibility",
+          "source": {
+            "type": "minecraft:multi_noise",
+            "preset": "minecraft:overworld"
+          },
+          "fallback_biomes": {
+            "plains": "#realscale:compat/plains",
+            "sunflower_plains": "#realscale:compat/plains",
+            "meadow": "#realscale:compat/mountain",
+            "forest": "#realscale:compat/woodland",
+            "flower_forest": "#realscale:compat/woodland",
+            "birch_forest": "#realscale:compat/woodland",
+            "old_growth_birch_forest": "#realscale:compat/woodland",
+            "windswept_forest": "#realscale:compat/woodland",
+            "dark_forest": "#realscale:compat/dark_forest",
+            "taiga": "#realscale:compat/taiga",
+            "old_growth_pine_taiga": "#realscale:compat/taiga",
+            "old_growth_spruce_taiga": "#realscale:compat/taiga",
+            "grove": "#realscale:compat/taiga",
+            "snowy_plains": "#realscale:compat/snow",
+            "snowy_taiga": "#realscale:compat/snow",
+            "ice_spikes": "#realscale:compat/snow",
+            "desert": "#realscale:compat/desert",
+            "savanna": "#realscale:compat/savanna",
+            "savanna_plateau": "#realscale:compat/savanna",
+            "windswept_savanna": "#realscale:compat/savanna",
+            "jungle": "#realscale:compat/jungle",
+            "sparse_jungle": "#realscale:compat/jungle",
+            "bamboo_jungle": "#realscale:compat/jungle",
+            "swamp": "#realscale:compat/wetland",
+            "mangrove_swamp": "#realscale:compat/wetland",
+            "windswept_hills": "#realscale:compat/mountain",
+            "windswept_gravelly_hills": "#realscale:compat/mountain",
+            "stony_peaks": "#realscale:compat/mountain",
+            "jagged_peaks": "#realscale:compat/mountain",
+            "frozen_peaks": "#realscale:compat/mountain",
+            "snowy_slopes": "#realscale:compat/mountain",
+            "badlands": "#realscale:compat/badlands",
+            "wooded_badlands": "#realscale:compat/badlands",
+            "eroded_badlands": "#realscale:compat/badlands",
+            "cherry_grove": "#realscale:compat/cherry",
+            "lush_caves": "#realscale:compat/lush_caves",
+            "dripstone_caves": "#realscale:compat/dripstone_caves",
+            "ocean": "#realscale:compat/shallow_ocean",
+            "lukewarm_ocean": "#realscale:compat/warm_ocean",
+            "warm_ocean": "#realscale:compat/warm_ocean",
+            "cold_ocean": "#realscale:compat/cold_ocean",
+            "frozen_ocean": "#realscale:compat/frozen_ocean",
+            "deep_ocean": "#realscale:compat/deep_ocean",
+            "deep_lukewarm_ocean": "#realscale:compat/deep_warm_ocean",
+            "deep_cold_ocean": "#realscale:compat/deep_cold_ocean",
+            "deep_frozen_ocean": "#realscale:compat/deep_frozen_ocean"
+          },
+          "external_chance": 40,
+          "realscale_chance": 30,
+          "patch_quarts": 128,
+          "sea_level": -1905
+        },
+        "settings": "realscale:geomorph_72_extended",
+        "type": "minecraft:noise"
+      },
+      "type": "realscale:extended_terrain_overworld"
+    },
+    "minecraft:the_end": {
+      "generator": {
+        "biome_source": {
+          "type": "minecraft:the_end"
+        },
+        "settings": "realscale:grand_end",
+        "type": "minecraft:noise"
+      },
+      "type": "realscale:grand_end"
+    },
+    "minecraft:the_nether": {
+      "generator": {
+        "biome_source": {
+          "preset": "minecraft:nether",
+          "type": "minecraft:multi_noise"
+        },
+        "settings": "realscale:grand_nether",
+        "type": "minecraft:noise"
+      },
+      "type": "realscale:grand_nether"
+    }
+  }
+}

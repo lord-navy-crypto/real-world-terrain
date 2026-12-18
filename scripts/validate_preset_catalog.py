@@ -31,7 +31,7 @@ def main() -> int:
 
     if len(all_ids) != len(set(all_ids)):
         fail("duplicate preset ID in catalog")
-    if public_ids != ["natural_automate_three_realms", "extended_terrain"]:
+    if public_ids != ["natural_automate_three_realms","extended_terrain","geomorph_72_three_realms","geomorph_72_extended"]:
         fail(f"unexpected public profile IDs/order: {public_ids}")
     if len(hidden) + len(legacy) != catalog["counts"]["hidden_or_legacy_profiles"]:
         fail("hidden/legacy catalog count does not match metadata")
@@ -137,7 +137,7 @@ def main() -> int:
             fail(f"{key}: catalog says {expected}, repository has {actual}")
 
     print(
-        "PASS: preset catalog matches all cataloged world presets, both two-entry menu tags, "
+        "PASS: preset catalog matches all cataloged world presets, both four-entry menu tags, "
         "public noise settings, biome-source chains and audited resource counts."
     )
     return 0

@@ -57,7 +57,7 @@ def source_chain(source):
 
 class RealScaleBrandingAndSaveCompatibility(unittest.TestCase):
     def test_new_world_menu_exposes_natural_automate_and_extended_terrain(self):
-        menu = ["realscale:natural_automate_three_realms","realscale:extended_terrain"]
+        menu = ["realscale:natural_automate_three_realms","realscale:extended_terrain","realscale:geomorph_72_three_realms","realscale:geomorph_72_extended"]
         for name in ("normal", "extended"):
             tag = read(TAG_ROOT / (name + ".json"))
             self.assertEqual(tag["values"], menu)
