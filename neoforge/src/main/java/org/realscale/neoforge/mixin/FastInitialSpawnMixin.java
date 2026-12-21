@@ -112,7 +112,9 @@ public abstract class FastInitialSpawnMixin {
                 &&noise.generatorSettings().unwrapKey().map(k->{
                     String id=k.location().toString();
                     return id.equals("realscale:geomorph_100_adaptive_three_realms")
-                        ||id.equals("realscale:geomorph_100_adaptive_extended");
+                        ||id.equals("realscale:geomorph_100_adaptive_extended")
+                        ||id.equals("realscale:geomorph_120_extreme_three_realms")
+                        ||id.equals("realscale:geomorph_120_extreme_extended");
                 }).orElse(false);
         var candidates=adaptive?RealScaleSpawnSearch.searchWide(origin.getX(),origin.getZ(),sea,target,(x,z)->{
             if(!level.getWorldBorder().isWithinBounds(new BlockPos(x,sea,z)))return null;

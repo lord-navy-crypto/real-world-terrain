@@ -22,7 +22,8 @@ public final class ExtendedVerticalMath {
                 || "realscale:geomorph_100_extended".equals(id)
                 || "realscale:geomorph_100_calibrated_extended".equals(id)
                 || "realscale:geomorph_100_spatial_extended".equals(id)
-                || "realscale:geomorph_100_adaptive_extended".equals(id);
+                || "realscale:geomorph_100_adaptive_extended".equals(id)
+                || "realscale:geomorph_120_extreme_extended".equals(id);
     }
 
     public static int translateLegacyY(int y) { return y + COORDINATE_SHIFT; }

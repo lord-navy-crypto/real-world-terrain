@@ -56,12 +56,12 @@
             "deep_cold_ocean": "#realscale:compat/deep_cold_ocean",
             "deep_frozen_ocean": "#realscale:compat/deep_frozen_ocean"
           },
-          "external_chance": 40,
-          "realscale_chance": 30,
+          "external_chance": 55,
+          "realscale_chance": 5,
           "patch_quarts": 128,
           "sea_level": -1905
         },
-        "settings": "realscale:geomorph_100_adaptive_extended",
+        "settings": "realscale:geomorph_120_extreme_extended",
         "type": "minecraft:noise"
       },
       "type": "realscale:extended_terrain_overworld"

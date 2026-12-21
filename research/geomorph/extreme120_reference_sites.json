@@ -1,0 +1,25 @@
+{
+ "scope":"Candidate analog locations for regional screening; not field-mapped polygons or fitted parameters. Marine resolution 60 arcsec, land GLO-30. Coordinates are approximate centers.",
+ "profiles":[
+ {"id":"megacanyon","domain":"land","sites":[["Grand Canyon, Arizona",36.10,-112.10],["Fish River Canyon", -27.55,17.59]]},
+ {"id":"dendritic_canyon_network","domain":"land","sites":[["Canyonlands",38.25,-109.90],["Grand Canyon tributaries",36.18,-111.80]]},
+ {"id":"megaflood_coulee","domain":"land","sites":[["Grand Coulee",47.65,-119.27],["Moses Coulee",47.50,-119.86]]},
+ {"id":"cataract_amphitheater","domain":"land","sites":[["Dry Falls",47.61,-119.37],["Palouse Falls",46.66,-118.22]]},
+ {"id":"massif_rock_face","domain":"land","sites":[["Yosemite El Capitan",37.73,-119.64],["Mont Blanc massif",45.85,6.87]]},
+ {"id":"great_escarpment","domain":"land","sites":[["Drakensberg escarpment",-28.75,28.94],["Western Ghats",19.58,73.72]]},
+ {"id":"fault_graben","domain":"land","sites":[["Death Valley",36.34,-116.84],["East African Rift", -1.05,36.44]]},
+ {"id":"triangular_fault_facets","domain":"land","sites":[["Wasatch front",40.65,-111.77],["Eastern Sierra front",36.62,-118.21]]},
+ {"id":"tepui_massif","domain":"land","sites":[["Mount Roraima",5.19,-60.76],["Auyán-tepui",5.95,-62.53]]},
+ {"id":"glacial_overdeepening","domain":"land","sites":[["Yosemite Valley",37.74,-119.58],["Lauterbrunnen Valley",46.58,7.91]]},
+ {"id":"icefield_divide","domain":"land","sites":[["Columbia Icefield",52.18,-117.27],["Jostedalsbreen",61.67,6.95]]},
+ {"id":"landslide_complex","domain":"land","sites":[["Gros Ventre landslide",43.63,-110.55],["Frank Slide",49.59,-114.40]]},
+ {"id":"volcanic_sector_collapse","domain":"land","sites":[["Mount St Helens",46.20,-122.18],["Mount Shasta",41.40,-122.20]]},
+ {"id":"volcanic_fissure_zone","domain":"land","sites":[["Laki fissure",64.07,-18.23],["Krafla fissure",65.72,-16.78]]},
+ {"id":"submarine_canyon","domain":"ocean","sites":[["Monterey Canyon",36.65,-122.25],["Hudson Canyon",39.45,-72.90]]},
+ {"id":"seamount","domain":"ocean","sites":[["Davidson Seamount",35.72,-122.72],["Bowie Seamount",53.29,-135.63]]},
+ {"id":"guyot","domain":"ocean","sites":[["Great Meteor Seamount",29.95,-28.52],["Horizon Guyot",19.23,-169.98]]},
+ {"id":"mid_ocean_ridge","domain":"ocean","sites":[["Mid Atlantic Ridge",26.0,-45.0],["East Pacific Rise",9.8,-104.3]]},
+ {"id":"oceanic_trench","domain":"ocean","sites":[["Mariana Trench",11.35,142.2],["Tonga Trench",-23.0,-175.0]]},
+ {"id":"abyssal_hills","domain":"ocean","sites":[["Pacific abyssal hills",15.0,-117.0],["South Atlantic abyssal hills",-25.0,-20.0]]}
+ ]
+}

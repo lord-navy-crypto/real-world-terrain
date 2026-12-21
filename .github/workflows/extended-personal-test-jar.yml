@@ -85,7 +85,7 @@ jobs:
               menu=["realscale:natural_automate_three_realms","realscale:extended_terrain"]
               if os.environ.get("GITHUB_REF_NAME") == "feature/geomorph72-season-integration":
                   menu+=["realscale:geomorph_72_three_realms","realscale:geomorph_72_extended"]
-                  for cls in ("GeoMorphMetric","GeoMorphMetricDensity","GeoMorphProfile","GeoMorphTransitionRules"):
+                  for cls in ("GeoMorphMetric","GeoMorphMetricDensity","GeoMorphProfile","GeoMorphTransitionRules","GeoMorphExtreme21","GeoMorphAdjacency21"):
                       assert "org/realscale/neoforge/"+cls+".class" in keys, cls
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_72/height_signal.json"))["type"]=="realscale:geomorph_metric"
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_72_smooth/height_signal.json"))["smooth_transitions"] is True
@@ -99,10 +99,15 @@ jobs:
                       assert json.loads(z.read("data/realscale/worldgen/noise_settings/"+sid+".json"))["noise_router"]["final_density"]["type"]=="realscale:"+typ
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100_adaptive/height_signal.json"))["elevation_mode"]==1
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_100_adaptive_extended/height_signal.json"))["elevation_mode"]==2
-                  for old,new in (("geomorph_72_three_realms","geomorph_100_adaptive_three_realms"),("geomorph_72_extended","geomorph_100_adaptive_extended")):
+                  for folder,mode in (("geomorph_120_extreme",1),("geomorph_120_extreme_extended",2)):
+                      sig=json.loads(z.read("data/realscale/worldgen/density_function/"+folder+"/height_signal.json"))
+                      assert sig["extreme_catalog"] is True and sig["elevation_mode"]==mode
+                  for old,new in (("geomorph_72_three_realms","geomorph_120_extreme_three_realms"),("geomorph_72_extended","geomorph_120_extreme_extended")):
                       assert "data/realscale/worldgen/noise_settings/"+old+".json" in keys
                       p=json.loads(z.read("data/realscale/worldgen/world_preset/"+old+".json"))
                       assert p["dimensions"]["minecraft:overworld"]["generator"]["settings"]=="realscale:"+new
+                      g=p["dimensions"]["minecraft:overworld"]["generator"]["biome_source"]
+                      assert g["source"]["type"]=="minecraft:multi_noise" and (g["external_chance"],g["realscale_chance"])==(55,5)
               for tag in ("normal","extended"):
                   assert json.loads(z.read("data/minecraft/tags/worldgen/world_preset/"+tag+".json"))["values"]==menu
               ext=json.loads(z.read("data/realscale/dimension_type/extended_terrain_overworld.json"))
@@ -121,6 +126,7 @@ jobs:
           path: |
             candidate/
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorph100Test.xml
+            neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphExtreme21Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.RealScaleSpawnSearchTest.xml
           if-no-files-found: error
           retention-days: 14

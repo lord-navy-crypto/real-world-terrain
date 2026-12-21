@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "audit_date": "2026-11-21",
+  "audit_date": "2026-12-21",
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
-  "source_version": "2.0.0-preview.2-test.20-settings-altitude-spawn",
-  "public_menu_policy": "Four public opt-in profiles; GeoMorph 100 uses 100 real runtime kernels. New worlds only.",
+  "source_version": "2.0.0-preview.2-test.21-geomorph120-extreme",
+  "public_menu_policy": "Four opt-in profiles; GeoMorph 120 layers 20 regional processes atop 100 local kernels; new worlds only.",
   "counts": {
     "world_preset_json": 46,
     "public_profiles": 4,
     "hidden_or_legacy_profiles": 42,
-    "noise_settings_json": 48,
-    "density_function_json": 170,
+    "noise_settings_json": 50,
+    "density_function_json": 176,
     "biome_json": 82,
     "configured_feature_json": 109,
     "placed_feature_json": 125
@@ -18,7 +18,7 @@
   "public_profiles": [
     {
       "id": "natural_automate_three_realms",
-      "display_name": "Natural Automate \u2014 Unified Adaptive Terrain",
+      "display_name": "Natural Automate — Unified Adaptive Terrain",
       "status": "experimental_recommended",
       "noise_settings": "natural_automate_v2",
       "terrain_model": "natural_baseline_plus_climate_gated_fitted_archetypes",
@@ -61,13 +61,12 @@
     },
     {
       "id": "geomorph_72_three_realms",
-      "display_name": "GeoMorph 100 (Experimental)",
+      "display_name": "GeoMorph 120 (Experimental)",
       "status": "experimental_recommended",
-      "noise_settings": "geomorph_100_adaptive_three_realms",
-      "terrain_model": "geomorph_100_candidate_metric_kernels",
+      "noise_settings": "geomorph_120_extreme_three_realms",
+      "terrain_model": "100_local_plus_20_regional_extreme_kernels",
       "biome_source_chain": [
         "realscale:compatibility",
-        "realscale:geo_wonders_opt_in",
         "minecraft:multi_noise"
       ],
       "dimensions": [
@@ -75,18 +74,18 @@
         "minecraft:the_nether",
         "minecraft:the_end"
       ],
-      "validation_level": "396 successful DSM windows, 14 macro + 2 dry-land pilot changes, 1 LiDAR detail pilot; water diagnostics, not a routed hydrology model",
-      "selection_model": "four-anchor quintic partition with pair-specific bounded intermediate morphology",
+      "validation_level": "40 public DSM/bathymetry reference windows; provisional regional controls; not fitted geomorphology",
+      "selection_model": "four-anchor quintic regional overlay plus legacy local blend; independent marine anchors",
       "domain_model": "single_overworld_surface_underground_density_composition",
-      "biome_policy": "native_external_delegate_with_weighted_climate_tag_fallback_no_sky_islands",
-      "notes": "100 spatial-screened candidate kernels; adaptive pairwise relief and C2 sea-relative elevation mapping; old settings preserved. New worlds only."
+      "biome_policy": "native_external_delegate_first; conditional fallback 55 external / 5 realscale / 40 vanilla; not global shares",
+      "notes": "Versioned extreme graph; old settings remain. New worlds only; no routed hydrology."
     },
     {
       "id": "geomorph_72_extended",
-      "display_name": "GeoMorph 100 \u2014 Extended 4064 (Experimental)",
+      "display_name": "GeoMorph 120 — Extended 4064 (Experimental)",
       "status": "experimental_opt_in",
-      "noise_settings": "geomorph_100_adaptive_extended",
-      "terrain_model": "geomorph_100_candidate_metric_kernels",
+      "noise_settings": "geomorph_120_extreme_extended",
+      "terrain_model": "100_local_plus_20_regional_extreme_kernels",
       "biome_source_chain": [
         "realscale:compatibility",
         "minecraft:multi_noise"
@@ -96,11 +95,11 @@
         "minecraft:the_nether",
         "minecraft:the_end"
       ],
-      "validation_level": "396 successful DSM windows, 14 macro + 2 dry-land pilot changes, 1 LiDAR detail pilot; water diagnostics, not a routed hydrology model",
-      "selection_model": "four-anchor quintic partition with pair-specific bounded intermediate morphology",
+      "validation_level": "40 public DSM/bathymetry reference windows; provisional regional controls; not fitted geomorphology",
+      "selection_model": "four-anchor quintic regional overlay plus legacy local blend; independent marine anchors",
       "domain_model": "local_surface_depth_with_inverse_expanded_cave_topology",
-      "biome_policy": "shared_native_external_delegate_and_weighted_climate_tag_fallback",
-      "notes": "100 spatial-screened candidate kernels; adaptive pairwise relief and C2 sea-relative elevation mapping; old settings preserved. New worlds only."
+      "biome_policy": "native_external_delegate_first; conditional fallback 55 external / 5 realscale / 40 vanilla; not global shares",
+      "notes": "Versioned extreme graph; old settings remain. New worlds only; no routed hydrology."
     }
   ],
   "hidden_profiles": [
