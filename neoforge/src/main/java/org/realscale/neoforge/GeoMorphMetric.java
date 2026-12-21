@@ -517,16 +517,8 @@ public final class GeoMorphMetric {
     static double clamp(double x,double lo,double hi){return Math.max(lo,Math.min(hi,x));}
     static long mix(long z){z=(z^(z>>>30))*0xbf58476d1ce4e5b9L;z=(z^(z>>>27))*0x94d049bb133111ebL;return z^(z>>>31);}
     static double unit(long h){return (h>>>11)*0x1.0p-53;}
-    /** Quintic fade gives value-noise interpolation C2 continuity at lattice edges. */
-    private static double fade(double t){return t*t*t*(t*(t*6.0-15.0)+10.0);}
+    /** Exact C2 interpolation with bounded per-worker lattice corner reuse. */
     static double noise(long seed,double x,double z){
-        long i=(long)Math.floor(x),j=(long)Math.floor(z);
-        double u=fade(x-i),v=fade(z-j);
-        // Reuse exact coordinate hashes across lattice corners.
-        long hx0=mix(i*0x9e3779b97f4a7c15L),hx1=mix((i+1)*0x9e3779b97f4a7c15L);
-        long hz0=mix(j*0xc2b2ae3d27d4eb4fL),hz1=mix((j+1)*0xc2b2ae3d27d4eb4fL);
-        double a=2*unit(mix(seed^hx0^hz0))-1,b=2*unit(mix(seed^hx1^hz0))-1;
-        double c=2*unit(mix(seed^hx0^hz1))-1,d=2*unit(mix(seed^hx1^hz1))-1;
-        return (a+(b-a)*u)*(1-v)+(c+(d-c)*u)*v;
+        return GeoMorphLatticeMemo22.local().sample(seed,x,z,false);
     }
 }

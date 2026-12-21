@@ -44,13 +44,7 @@ public final class GeoMorphExtreme21 {
     static double union(double a,double b){return a+b-a*b;}
     // Quintic lattice interpolation (zero first/second derivative at lattice edges).
     static double field(long seed,double x,double z){
-        long ix=(long)Math.floor(x),iz=(long)Math.floor(z);
-        double u=ease(x-ix),v=ease(z-iz);
-        return mix(mix(value(seed,ix,iz),value(seed,ix+1,iz),u),
-                mix(value(seed,ix,iz+1),value(seed,ix+1,iz+1),u),v);
-    }
-    private static double value(long s,long x,long z){
-        return 2*GeoMorphMetric.unit(GeoMorphMetric.mix(s^GeoMorphMetric.mix(x*0x9e3779b97f4a7c15L)^GeoMorphMetric.mix(z*0xd1b54a32d192ed03L)))-1;
+        return GeoMorphLatticeMemo22.local().sample(seed,x,z,true);
     }
     private static double incision(double distance,double floorWidth,double wallWidth){
         return 1-ease((Math.abs(distance)-floorWidth)/wallWidth);
@@ -72,12 +66,29 @@ public final class GeoMorphExtreme21 {
     static double shape(Profile p,long seed,double u,double v,double base){
         double w=p.wavelength;
         double q=u/w,r=v/w;
-        double broad=field(seed,q*.55,r*.55),fine=field(seed+13,q*7,r*7);
-        double warped=q+.20*field(seed+1,q*.8,r*.8);
-        double along=r+.11*field(seed+2,q,r);
-        double channel=Math.sin(Math.PI*(warped+.15*Math.sin(along*3)));
-        double cross=Math.sin(Math.PI*(along+.42*warped+.10*broad));
-        double rad=Math.hypot(warped,along);
+        // Abyssal hills need neither warped channels nor radial distances.
+        boolean abyss=p==Profile.ABYSSAL_HILLS;
+        boolean needsBroad=!p.marine||abyss;
+        double broad=needsBroad?field(seed,q*.55,r*.55):0;
+        double fine=p.marine?0:field(seed+13,q*7,r*7);
+        double warped=abyss?q:q+.20*field(seed+1,q*.8,r*.8);
+        double along=abyss?r:r+.11*field(seed+2,q,r);
+        boolean needsChannel=switch(p){
+            case MEGACANYON,DENDRITIC_CANYON_NETWORK,MEGAFLOOD_COULEE,FAULT_GRABEN,
+                GLACIAL_OVERDEEPENING,ICEFIELD_DIVIDE,VOLCANIC_FISSURE_ZONE,
+                SUBMARINE_CANYON,MID_OCEAN_RIDGE,OCEANIC_TRENCH -> true;
+            default -> false;
+        };
+        double channel=needsChannel?Math.sin(Math.PI*(warped+.15*Math.sin(along*3))):0;
+        double cross=switch(p){
+            case DENDRITIC_CANYON_NETWORK,TRIANGULAR_FAULT_FACETS,ICEFIELD_DIVIDE -> Math.sin(Math.PI*(along+.42*warped+.10*broad));
+            default -> 0;
+        };
+        double rad=switch(p){
+            case CATARACT_AMPHITHEATER,MASSIF_ROCK_FACE,TEPUI_MASSIF,LANDSLIDE_COMPLEX,
+                 VOLCANIC_SECTOR_COLLAPSE,SEAMOUNT,GUYOT -> Math.hypot(warped,along);
+            default -> 0;
+        };
         double small=35*fine;
         if(p.marine){
             // Preserve land/ocean sign; absolute depths are mapped later with
@@ -137,6 +148,18 @@ public final class GeoMorphExtreme21 {
             int ix,iz;boolean valid;
             final Anchor[] a=new Anchor[4];
             final double[] weights=new double[4];
+            final double[] mismatch=new double[16];
+            final int[] active=new int[4];
+            int count;
+            void reset(long seed,int ix,int iz,boolean marine){
+                valid=true;this.ix=ix;this.iz=iz;count=0;
+                for(int i=0;i<4;i++){
+                    a[i]=anchor(seed,ix+(i&1),iz+(i>>>1),marine);
+                    if(a[i].strength!=0)active[count++]=i;
+                }
+                for(int i=0;i<4;i++)for(int j=0;j<4;j++)
+                    mismatch[i*4+j]=1-GeoMorphAdjacency21.score(a[i].profile,a[j].profile);
+            }
         }
         public double land(double x,double z,double base,double continental,double erosion,double temperature){
             if(continental<=.14)return base;
@@ -149,20 +172,20 @@ public final class GeoMorphExtreme21 {
         private double sample(double x,double z,double base,double c,double erosion,double temperature,boolean marine){
             int size=marine?OCEAN_CELL:LAND_CELL,ix=(int)Math.floor(x/size),iz=(int)Math.floor(z/size);
             Plan plan=(marine?ocean:land).get();
-            if(!plan.valid||plan.ix!=ix||plan.iz!=iz){
-                plan.valid=true;plan.ix=ix;plan.iz=iz;
-                for(int i=0;i<4;i++)plan.a[i]=anchor(seed,ix+(i&1),iz+(i>>>1),marine);
-            }
+            if(!plan.valid||plan.ix!=ix||plan.iz!=iz)plan.reset(seed,ix,iz,marine);
+            if(plan.count==0)return base+0.0;
             double u=ease(x/size-ix),v=ease(z/size-iz),delta=0;
-            for(int i=0;i<4;i++){
-                Anchor a=plan.a[i];
+            for(int k=0;k<plan.count;k++){
+                int i=plan.active[k];Anchor a=plan.a[i];
                 plan.weights[i]=a.strength*((i&1)==0?1-u:u)*((i>>>1)==0?1-v:v)*gate(a.profile,c,erosion,temperature);
             }
-            for(int i=0;i<4;i++){
-                double weight=plan.weights[i];if(weight==0)continue;
+            for(int k=0;k<plan.count;k++){
+                int i=plan.active[k];double weight=plan.weights[i];if(weight==0)continue;
                 Anchor a=plan.a[i];double mismatch=0;
-                for(int j=0;j<4;j++)if(j!=i&&plan.weights[j]>0)
-                    mismatch+=plan.weights[j]*(1-GeoMorphAdjacency21.score(a.profile,plan.a[j].profile));
+                for(int l=0;l<plan.count;l++){
+                    int j=plan.active[l];
+                    if(j!=i&&plan.weights[j]>0)mismatch+=plan.weights[j]*plan.mismatch[i*4+j];
+                }
                 weight*=1-.25*mismatch;
                 delta+=weight*(target(a,x,z,base)-base);
             }

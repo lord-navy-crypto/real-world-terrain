@@ -85,7 +85,7 @@ jobs:
               menu=["realscale:natural_automate_three_realms","realscale:extended_terrain"]
               if os.environ.get("GITHUB_REF_NAME") == "feature/geomorph72-season-integration":
                   menu+=["realscale:geomorph_72_three_realms","realscale:geomorph_72_extended"]
-                  for cls in ("GeoMorphMetric","GeoMorphMetricDensity","GeoMorphProfile","GeoMorphTransitionRules","GeoMorphExtreme21","GeoMorphAdjacency21"):
+                  for cls in ("GeoMorphMetric","GeoMorphMetricDensity","GeoMorphProfile","GeoMorphTransitionRules","GeoMorphExtreme21","GeoMorphAdjacency21","GeoMorphLatticeMemo22"):
                       assert "org/realscale/neoforge/"+cls+".class" in keys, cls
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_72/height_signal.json"))["type"]=="realscale:geomorph_metric"
                   assert json.loads(z.read("data/realscale/worldgen/density_function/geomorph_72_smooth/height_signal.json"))["smooth_transitions"] is True
@@ -127,6 +127,7 @@ jobs:
             candidate/
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorph100Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphExtreme21Test.xml
+            neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphPerformance22Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.RealScaleSpawnSearchTest.xml
           if-no-files-found: error
           retention-days: 14
