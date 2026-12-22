@@ -178,17 +178,27 @@ public final class GeoMorphHydrology32 {
             if(water>0&&terrain<water)return new GeoMorphHydrology29.Sample(terrain,water,true);
             return new GeoMorphHydrology29.Sample(terrain,river.water(),river.wet()&&terrain<river.water());
         }
-        public int[][] auditLake(int x,int z){
+        public List<int[][]> auditLakes(int x,int z){
             int tx=Math.floorDiv(x,STEP*TILE),tz=Math.floorDiv(z,STEP*TILE);
+            List<int[][]> out=new ArrayList<>();
+            var terrain=base.plan(tx,tz);
             for(Lake l:plan(tx,tz).lakes){
+                List<Integer> nodes=new ArrayList<>();
+                for(int i=0;i<N;i++)if(l.wet[i])nodes.add(i);
+                nodes.sort(Comparator.comparingDouble(i->raw(terrain,l.gx(i),l.gz(i))));
                 List<int[]> points=new ArrayList<>();
-                for(int i=0;i<N;i++)if(l.wet[i]){
+                for(int i:nodes){
                     int xx=l.gx(i)*STEP,zz=l.gz(i)*STEP;
+                    // Most deeply submerged centers first. Denser interior probes
+                    // allow two separate chunks even in compact lakes.
                     points.add(new int[]{xx,zz});
+                    for(int[] d:new int[][]{{32,0},{-32,0},{0,32},{0,-32}})
+                        points.add(new int[]{xx+d[0],zz+d[1]});
                 }
-                if(points.size()>=2)return points.toArray(int[][]::new);
+                if(points.size()>=2)out.add(points.toArray(int[][]::new));
             }
-            return new int[0][];
+            return out;
         }
+
     }
 }

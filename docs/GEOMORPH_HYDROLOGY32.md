@@ -41,3 +41,10 @@ signed seams, eviction, ocean/deep/flat rejection, dual sea-relative band.
 Actual server audit attempts two separated lake centers at equal stage
 when a candidate is found in six searched origins; no candidate is logged
 as such, not counted as a lake verification.
+
+Audit refinement after the first CI: a valid coarse footprint can contain
+shallow edge columns. Choose lake probes with at least five blocks of raw
+water depth, at least 32 blocks apart, on equal modeled stage, searching
+multiple candidate interiors. Still require two actual persisted water
+blocks when a pair is identified; shallow shoreline is not counted as
+verified water. This changes diagnostics only, not V4 terrain generation.

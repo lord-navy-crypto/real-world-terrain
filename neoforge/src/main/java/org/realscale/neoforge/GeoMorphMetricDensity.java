@@ -216,26 +216,28 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
             if(found>=3)break;
         }
         if(hydrologyVersion==4){
-            // Two separated lattice centers at one stage, using the same real
+            // Two separated submerged columns at one stage, using the same real
             // seeded terrain and exact aquifer band as runtime.
             int sea=elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y;
             for(int k=0;k<Math.min(6,origins.length);k++){
-                var points=hydroLake().auditLake(origins[k][0],origins[k][1]);
-                int[] first=null;int y=0;
+                for(var points:hydroLake().auditLakes(origins[k][0],origins[k][1])){
+                int[] first=null;int y=0,lx=0,lz=0;double firstDepth=0;
                 for(int[] pt:points){
                     double h=rawMapped(pt[0],pt[1]);
                     var lake=hydroLake().lakeAt(pt[0],pt[1],h);
-                    if(lake==null)continue;
+                    if(lake==null||lake.level-h<5)continue;
                     long band=hydroLake().sample(pt[0],pt[1],h).band(sea);
                     if(band==0||(int)band-1<(int)(band>>32))continue;
                     int top=(int)band-1;
-                    if(first==null){first=pt;y=top;}
-                    else if(top==y){
+                    if(first==null){first=pt;y=top;lx=lake.x;lz=lake.z;firstDepth=lake.level-h;}
+                    else if(top==y&&lx==lake.x&&lz==lake.z&&Math.hypot(pt[0]-first[0],pt[1]-first[1])>=32){
+                        System.err.println("REALSCALE_LAKE_DEPTH32 "+firstDepth+" "+(lake.level-h));
                         System.err.println("REALSCALE_LAKE_TARGET32 "+first[0]+" "+y+" "+first[1]);
                         System.err.println("REALSCALE_LAKE_TARGET32 "+pt[0]+" "+y+" "+pt[1]);
                         return;
                     }
                 }
+            }
             }
             System.err.println("REALSCALE_LAKE_TARGET32_NOT_FOUND");
         }
