@@ -85,7 +85,8 @@ jobs:
       - name: Generate real remote chunks and verify persisted world settings
         working-directory: neoforge
         env:
-          JAVA_TOOL_OPTIONS: '-Drealscale.density.profile=true'
+          JAVA_TOOL_OPTIONS: '-Drealscale.density.profile=true -Drealscale.hydrology.audit=true'
+          REALSCALE_HYDROLOGY_CHECK: '1'
         run: |
           python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:${{ matrix.preset }}' distant_route
           grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_route_server.log
@@ -102,64 +103,6 @@ jobs:
             neoforge/build/rcon_distant_route_server.log
             neoforge/build/*stall_fingerprint.json
             neoforge/build/rcon_distant_route_timing.json
+            neoforge/build/rcon_hydrology29_water.json
           if-no-files-found: warn
 
-  paired-performance:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        order: [baseline-first, candidate-first]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: candidate28
-      - uses: actions/checkout@v4
-        with:
-          ref: 38d590f6121f969b7fff82926e6dd66018fe19fc
-          path: baseline28
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.14.3'
-      - name: Compile both copies before measuring
-        run: |
-          for arm in baseline28 candidate28; do
-            (cd "$arm/neoforge" && gradle --no-daemon assemble)
-          done
-      - name: Same-runner fresh-world paired measurement
-        env:
-          REALSCALE_JFR_DIAGNOSTIC: '1'
-          JAVA_TOOL_OPTIONS: '-Drealscale.density.profile=false -Drealscale.density.cache_counters=false -Drealscale.performance.worldgen_diagnostics=false'
-        run: |
-          mkdir -p evidence28
-          if [ '${{ matrix.order }}' = baseline-first ]; then
-            arms="baseline28 candidate28"
-          else
-            arms="candidate28 baseline28"
-          fi
-          for arm in $arms; do
-            (
-              cd "$arm/neoforge"
-              for dir in run run/server; do
-                mkdir -p "$dir/config"
-                echo eula=true > "$dir/eula.txt"
-                printf 'mode=random\naltitude=300\n' > "$dir/config/realscale-spawn.properties"
-                printf '%s\n' 'level-type=realscale:geomorph_72_extended' 'level-seed=314159' 'level-name=paired-performance' 'enable-rcon=true' 'rcon.port=25575' 'rcon.password=realscale_ci_probe_only' 'online-mode=false' 'view-distance=2' 'simulation-distance=2' 'max-tick-time=-1' > "$dir/server.properties"
-              done
-              python3 ../qa/neoforge/rcon_worldgen_smoke.py . realscale:geomorph_72_extended distant_route
-            )
-            mkdir -p "evidence28/$arm"
-            cp "$arm/neoforge/build/rcon_distant_route_timing.json" "$arm/neoforge/build/realscale_worldgen_cpu.jfr" "evidence28/$arm/"
-            python3 candidate28/qa/neoforge/summarize_worldgen_profile28.py "evidence28/$arm/realscale_worldgen_cpu.jfr" > "evidence28/$arm/profile.json"
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: GeoMorph28-paired-${{ matrix.order }}
-          path: evidence28/
-          if-no-files-found: warn

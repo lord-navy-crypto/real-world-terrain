@@ -3,14 +3,14 @@
   "audit_date": "2026-12-21",
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
-  "source_version": "2.0.0-preview.2-test.28-profiled-performance",
+  "source_version": "2.0.0-preview.2-test.29-regional-hydrology",
   "public_menu_policy": "Four opt-in profiles; GeoMorph 120 layers 20 regional processes atop 100 local kernels; new worlds only.",
   "counts": {
     "world_preset_json": 46,
     "public_profiles": 4,
     "hidden_or_legacy_profiles": 42,
-    "noise_settings_json": 50,
-    "density_function_json": 176,
+    "noise_settings_json": 52,
+    "density_function_json": 182,
     "biome_json": 82,
     "configured_feature_json": 109,
     "placed_feature_json": 125
@@ -63,8 +63,8 @@
       "id": "geomorph_72_three_realms",
       "display_name": "GeoMorph 120 (Experimental)",
       "status": "experimental_recommended",
-      "noise_settings": "geomorph_120_extreme_three_realms",
-      "terrain_model": "100_local_plus_20_regional_extreme_kernels",
+      "noise_settings": "geomorph_120_hydrology_three_realms",
+      "terrain_model": "100_local_plus_20_regional_extreme_kernels_and_regional_d8_drainage",
       "biome_source_chain": [
         "realscale:compatibility",
         "minecraft:multi_noise"
@@ -78,14 +78,14 @@
       "selection_model": "four-anchor quintic regional overlay plus legacy local blend; independent marine anchors",
       "domain_model": "single_overworld_surface_underground_density_composition",
       "biome_policy": "native_external_delegate_first; conditional fallback 55 external / 5 realscale / 40 vanilla; not global shares",
-      "notes": "Versioned extreme graph; old settings remain. New worlds only; no routed hydrology."
+      "notes": "Regional D8 hydrology V1 over 100 local and 20 regional forms. Old noise-settings IDs retained for existing saves. Finite upstream horizon; closed sinks retained; not a global watershed or climate-calibrated discharge."
     },
     {
       "id": "geomorph_72_extended",
       "display_name": "GeoMorph 120 — Extended 4064 (Experimental)",
       "status": "experimental_opt_in",
-      "noise_settings": "geomorph_120_extreme_extended",
-      "terrain_model": "100_local_plus_20_regional_extreme_kernels",
+      "noise_settings": "geomorph_120_hydrology_extended",
+      "terrain_model": "100_local_plus_20_regional_extreme_kernels_and_regional_d8_drainage",
       "biome_source_chain": [
         "realscale:compatibility",
         "minecraft:multi_noise"
@@ -99,7 +99,7 @@
       "selection_model": "four-anchor quintic regional overlay plus legacy local blend; independent marine anchors",
       "domain_model": "local_surface_depth_with_inverse_expanded_cave_topology",
       "biome_policy": "native_external_delegate_first; conditional fallback 55 external / 5 realscale / 40 vanilla; not global shares",
-      "notes": "Versioned extreme graph; old settings remain. New worlds only; no routed hydrology."
+      "notes": "Regional D8 hydrology V1 over 100 local and 20 regional forms. Old noise-settings IDs retained for existing saves. Finite upstream horizon; closed sinks retained; not a global watershed or climate-calibrated discharge."
     }
   ],
   "hidden_profiles": [

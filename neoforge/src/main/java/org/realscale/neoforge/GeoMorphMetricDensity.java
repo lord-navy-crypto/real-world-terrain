@@ -15,6 +15,8 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     private final boolean smoothTransitions,expandedCatalog,calibratedCatalog,spatialAuditCatalog;
     private final int elevationMode;
     private final boolean extremeCatalog;
+    private final int hydrologyVersion;
+    private final AtomicReference<GeoMorphHydrology29.Engine> hydro=new AtomicReference<>();
     private final AtomicReference<GeoMorphExtreme21.Engine> extreme=new AtomicReference<>();
     private final AtomicReference<GeoMorphMetric.Engine> engine=new AtomicReference<>();
     private final ThreadLocal<GeoMorphColumnMemo> memo=ThreadLocal.withInitial(GeoMorphColumnMemo::new);
@@ -37,7 +39,13 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         this(continent,erosion,temperature,humidity,regionalSelector,smoothTransitions,expandedCatalog,calibratedCatalog,spatialAuditCatalog,elevationMode,false);
     }
     public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog,boolean spatialAuditCatalog,int elevationMode,boolean extremeCatalog){
+        this(continent,erosion,temperature,humidity,regionalSelector,smoothTransitions,expandedCatalog,calibratedCatalog,spatialAuditCatalog,elevationMode,extremeCatalog,0);
+    }
+    public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog,boolean spatialAuditCatalog,int elevationMode,boolean extremeCatalog,int hydrologyVersion){
         GeoMorphElevation19.validate(elevationMode);
+        if(hydrologyVersion<0||hydrologyVersion>1||hydrologyVersion!=0&&!extremeCatalog)
+            throw new IllegalArgumentException("hydrology requires versioned extreme catalog");
+        this.hydrologyVersion=hydrologyVersion;
         if(extremeCatalog&&elevationMode==0)throw new IllegalArgumentException("regional extreme catalog requires versioned elevation");
         this.extremeCatalog=extremeCatalog;
         if(elevationMode!=0&&!spatialAuditCatalog)throw new IllegalArgumentException("elevation mapping requires spatial catalog");
@@ -58,7 +66,8 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         Codec.BOOL.optionalFieldOf("calibrated_catalog",false).forGetter(d->d.calibratedCatalog),
         Codec.BOOL.optionalFieldOf("spatial_audit_catalog",false).forGetter(d->d.spatialAuditCatalog),
         Codec.intRange(0,2).optionalFieldOf("elevation_mode",0).forGetter(d->d.elevationMode),
-        Codec.BOOL.optionalFieldOf("extreme_catalog",false).forGetter(d->d.extremeCatalog)
+        Codec.BOOL.optionalFieldOf("extreme_catalog",false).forGetter(d->d.extremeCatalog),
+        Codec.intRange(0,1).optionalFieldOf("hydrology_version",0).forGetter(d->d.hydrologyVersion)
     ).apply(i,GeoMorphMetricDensity::new));
     private static final KeyDispatchDataCodec<GeoMorphMetricDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
     private DensityFunction.SinglePointContext point(int x,int z){
@@ -124,6 +133,24 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         boolean hit=m.lookup(x,z);
         if(DensityPerfSampler.ENABLED)DensityPerfSampler.horizontalMemoProbe(hit);
         if(hit)return m.value();
+        double mapped=rawMapped(x,z);
+        double value=(hydrologyVersion==0||mapped<=0?mapped:hydro().sample(x,z,mapped).terrain())/128.0;
+        m.store(value);return value;
+    }
+    public boolean hydrologyEnabled(){return hydrologyVersion==1;}
+    private GeoMorphHydrology29.Engine hydro(){
+        var current=hydro.get();if(current!=null)return current;
+        var created=new GeoMorphHydrology29.Engine(this::rawMapped);
+        if(hydro.compareAndSet(null,created))return created;
+        return hydro.get();
+    }
+    public long riverBand(int x,int z){
+        if(!hydrologyEnabled())return 0;
+        double original=rawMapped(x,z);
+        if(original<=0)return 0;
+        return hydro().sample(x,z,original).band(elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y);
+    }
+    private double rawMapped(int x,int z){
         var point=point(x,z);
         double land=continent.compute(point);
         if(!Double.isFinite(land))throw new IllegalStateException("non-finite continental signal");
@@ -143,8 +170,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
                     land,erosionValue,context.temperature());
         }
         // The existing gradient is (63-y)/128; this signal is (height-63)/128.
-        double value=GeoMorphElevation19.map(height-GeoMorphMetric.SEA_Y,elevationMode)/128.0;
-        m.store(value);return value;
+        return GeoMorphElevation19.map(height-GeoMorphMetric.SEA_Y,elevationMode);
     }
     @Override public DensityFunction mapAll(DensityFunction.Visitor visitor){
         DensityFunction c=continent.mapAll(visitor),e=erosion.mapAll(visitor),
@@ -152,9 +178,10 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         // Reuse only when every mapped child is the identical object. Never
         // share a cache across changed seeds or mutable NoiseChunk wrappers.
         return visitor.apply(c==continent&&e==erosion&&t==temperature&&h==humidity&&s==regionalSelector
-                ?this:new GeoMorphMetricDensity(c,e,t,h,s,smoothTransitions,expandedCatalog,calibratedCatalog,spatialAuditCatalog,elevationMode,extremeCatalog));
+                ?this:new GeoMorphMetricDensity(c,e,t,h,s,smoothTransitions,expandedCatalog,calibratedCatalog,spatialAuditCatalog,elevationMode,extremeCatalog,hydrologyVersion));
     }
     @Override public double minValue(){return elevationMode==0?(GeoMorphMetric.MIN_Y-GeoMorphMetric.SEA_Y)/128.0:-GeoMorphElevation19.OCEAN_CAP/128.0;}
     @Override public double maxValue(){return elevationMode==0?(GeoMorphMetric.MAX_Y-GeoMorphMetric.SEA_Y)/128.0:GeoMorphElevation19.landCap(elevationMode)/128.0;}
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec(){return DISPATCH;}
 }
+

@@ -47,6 +47,7 @@ public abstract class ExtendedSkyAquiferMixin implements ExtendedSkyCellAquifer 
     }
     @Override public boolean realscale$allAirFluidCell(int minX,int minY,int minZ,int width,int height) {
         if(REALSCALE$REFERENCE || !(globalFluidPicker instanceof ExtendedFluidPicker)
+                || ((Object)noiseChunk instanceof org.realscale.neoforge.GeoMorphHydrologyAccess29 a && a.realscale$hasHydrology29())
                 || width<=0 || width>16 || height<=0 || height>16
                 || ExtendedSkyMath.minCenterY(minY)<=ExtendedVerticalMath.SEA_LEVEL
                 || ExtendedSkyMath.maxCenterY(minY+height-1)>2047) return false;
@@ -72,3 +73,4 @@ public abstract class ExtendedSkyAquiferMixin implements ExtendedSkyCellAquifer 
         return max;
     }
 }
+

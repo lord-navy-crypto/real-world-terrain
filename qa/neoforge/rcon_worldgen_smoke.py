@@ -485,6 +485,37 @@ def main(root,expected_preset,profile):
                     raise AssertionError("Far route did not complete every waypoint")
                 print("QA_DISTANT_ROUTE_ALL_SAVED_PASS:",len(results),
                       "waypoints",flush=True)
+                if os.getenv("REALSCALE_HYDROLOGY_CHECK")=="1":
+                    # The density/aquifer hook reports only generated river
+                    # water, not ocean/aquifer water. Verify actual final blocks.
+                    sites=list(dict.fromkeys(tuple(map(int,m)) for m in
+                        re.findall(r"REALSCALE_HYDRO_WATER29 (-?\d+) (-?\d+) (-?\d+)","".join(lines))))
+                    if not sites:
+                        for probe_x,probe_z in ((2048,2048),(-4096,-4096),(8192,6144)):
+                            rcon.send(f"execute in minecraft:overworld run forceload add {probe_x} {probe_z}")
+                            await_full_chunk(rcon,probe_x,probe_z,timeout_seconds=180)
+                            rcon.send(f"execute in minecraft:overworld run forceload remove {probe_x} {probe_z}")
+                            sites=list(dict.fromkeys(tuple(map(int,m)) for m in
+                                re.findall(r"REALSCALE_HYDRO_WATER29 (-?\d+) (-?\d+) (-?\d+)","".join(lines))))
+                            if sites:break
+                    if not sites:
+                        raise RuntimeError("No routed surface river water observed in generated chunks")
+                    verified=[]
+                    for x,y,z in sites:
+                        rcon.send(f"execute in minecraft:overworld run forceload add {x} {z}")
+                        await_full_chunk(rcon,x,z,timeout_seconds=180)
+                        reply=rcon.send(f"execute in minecraft:overworld if block {x} {y} {z} minecraft:water run seed")
+                        if "Seed:" in reply:
+                            verified.append([x,y,z])
+                        rcon.send(f"execute in minecraft:overworld run forceload remove {x} {z}")
+                        if len(verified)>=2:break
+                    if not verified:
+                        raise RuntimeError("Routed water was not present in final generated blocks")
+                    rcon.send("save-all flush")
+                    (root/"build"/"rcon_hydrology29_water.json").write_text(
+                        json.dumps({"preset":expected_preset,"verified_water_blocks":verified},indent=2)+"\n")
+                    print("REALSCALE_HYDROLOGY29_PERSISTED_WATER_PASS:",verified,flush=True)
+
             else:
                 for command in commands:
                     rcon.send(command)
@@ -699,3 +730,4 @@ if __name__=="__main__":
     if len(sys.argv)!=4:
         raise SystemExit("usage: rcon_worldgen_smoke.py neoForgeRoot preset usgs|distant|distant_route|fantasy|structures|packs")
     main(pathlib.Path(sys.argv[1]).resolve(),sys.argv[2],sys.argv[3])
+

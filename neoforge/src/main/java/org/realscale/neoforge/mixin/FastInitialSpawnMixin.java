@@ -114,7 +114,9 @@ public abstract class FastInitialSpawnMixin {
                     return id.equals("realscale:geomorph_100_adaptive_three_realms")
                         ||id.equals("realscale:geomorph_100_adaptive_extended")
                         ||id.equals("realscale:geomorph_120_extreme_three_realms")
-                        ||id.equals("realscale:geomorph_120_extreme_extended");
+                        ||id.equals("realscale:geomorph_120_extreme_extended")
+                        ||id.equals("realscale:geomorph_120_hydrology_three_realms")
+                        ||id.equals("realscale:geomorph_120_hydrology_extended");
                 }).orElse(false);
         var candidates=adaptive?RealScaleSpawnSearch.searchWide(origin.getX(),origin.getZ(),sea,target,(x,z)->{
             if(!level.getWorldBorder().isWithinBounds(new BlockPos(x,sea,z)))return null;
@@ -213,4 +215,5 @@ public abstract class FastInitialSpawnMixin {
         return new BlockPos(x, y, z);
     }
 }
+
 

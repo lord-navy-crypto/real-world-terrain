@@ -17,7 +17,9 @@
     "ExtendedSlimeSpawnMixin",
     "ExtendedInitialMobBiomeMixin",
     "ExtendedPreliminarySurfaceMixin",
-    "ExtendedSkyAquiferMixin"
+    "ExtendedSkyAquiferMixin",
+    "GeoMorphHydrologyNoiseChunkMixin",
+    "GeoMorphHydrologyAquiferMixin"
   ],
   "injectors": {
     "defaultRequire": 1

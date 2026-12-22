@@ -25,6 +25,7 @@ public final class GeoMorphPreliminaryDensity implements DensityFunction.SimpleF
         for(int i=0;i<8&&f instanceof DensityFunctions.HolderHolder h;i++)f=h.function().value();
         return f;
     }
+    public DensityFunction heightSignal(){return heightSignal;}
     public boolean usesHeight(DensityFunction expected){return unwrap(heightSignal)==unwrap(expected);}
     @Override public double compute(DensityFunction.FunctionContext ctx){
         return (heightSignal.compute(ctx)+GRADIENT.compute(ctx))+THRESHOLD;
@@ -46,3 +47,4 @@ public final class GeoMorphPreliminaryDensity implements DensityFunction.SimpleF
                 y->compute(new DensityFunction.SinglePointContext(x,y,z)));
     }
 }
+
