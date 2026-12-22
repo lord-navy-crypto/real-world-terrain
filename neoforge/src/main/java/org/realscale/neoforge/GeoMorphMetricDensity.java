@@ -16,6 +16,8 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     private final int elevationMode;
     private final boolean extremeCatalog;
     private final int hydrologyVersion;
+    private static final boolean HYDRO_AUDIT=Boolean.getBoolean("realscale.hydrology.audit");
+    private static final java.util.concurrent.atomic.AtomicInteger HYDRO_PLANS=new java.util.concurrent.atomic.AtomicInteger();
     private final AtomicReference<GeoMorphHydrology29.Engine> hydro=new AtomicReference<>();
     private final AtomicReference<GeoMorphExtreme21.Engine> extreme=new AtomicReference<>();
     private final AtomicReference<GeoMorphMetric.Engine> engine=new AtomicReference<>();
@@ -134,7 +136,16 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         if(DensityPerfSampler.ENABLED)DensityPerfSampler.horizontalMemoProbe(hit);
         if(hit)return m.value();
         double mapped=rawMapped(x,z);
-        double value=(hydrologyVersion==0||mapped<=0?mapped:hydro().sample(x,z,mapped).terrain())/128.0;
+        double value=mapped/128.0;
+        if(hydrologyVersion!=0&&mapped>0){
+            var sample=hydro().sample(x,z,mapped);
+            value=sample.terrain()/128.0;
+            if(HYDRO_AUDIT&&HYDRO_PLANS.get()<16){
+                long band=sample.band(elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y);
+                if(band!=0&&HYDRO_PLANS.getAndIncrement()<16)
+                    System.err.println("REALSCALE_HYDRO_PLAN29 "+x+" "+(int)band+" "+z);
+            }
+        }
         m.store(value);return value;
     }
     public boolean hydrologyEnabled(){return hydrologyVersion==1;}
@@ -149,6 +160,28 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         double original=rawMapped(x,z);
         if(original<=0)return 0;
         return hydro().sample(x,z,original).band(elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y);
+    }
+    /** CI-only: search seeded terrain, not the final blocks, for physically
+     * testable channel centers. No generation order or production state changes. */
+    public void auditTargets(int startX,int startZ){
+        if(!HYDRO_AUDIT||!hydrologyEnabled())return;
+        int[][] origins={{startX,startZ},{0,0},{-8192,8192},{8192,-8192},{-32768,0},{32768,0},
+                {0,-32768},{0,32768},{-49152,2048},{-16384,65536},{65536,-65536},{-65536,-65536}};
+        int found=0;
+        for(int[] origin:origins){
+            int bx=Math.floorDiv(origin[0],GeoMorphHydrology29.STEP)*GeoMorphHydrology29.STEP;
+            int bz=Math.floorDiv(origin[1],GeoMorphHydrology29.STEP)*GeoMorphHydrology29.STEP;
+            boolean done=false;
+            for(int dz=-4;dz<=4&&!done;dz++)for(int dx=-4;dx<=4;dx++){
+                int x=bx+dx*GeoMorphHydrology29.STEP,z=bz+dz*GeoMorphHydrology29.STEP;
+                long band=riverBand(x,z);
+                if(band!=0&&(int)band-(int)(band>>32)>=2){
+                    System.err.println("REALSCALE_HYDRO_TARGET29 "+x+" "+((int)band-1)+" "+z);
+                    found++;done=true;break;
+                }
+            }
+            if(found>=3)return;
+        }
     }
     private double rawMapped(int x,int z){
         var point=point(x,z);

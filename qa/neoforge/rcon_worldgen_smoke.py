@@ -491,7 +491,12 @@ def main(root,expected_preset,profile):
                     sites=list(dict.fromkeys(tuple(map(int,m)) for m in
                         re.findall(r"REALSCALE_HYDRO_WATER29 (-?\d+) (-?\d+) (-?\d+)","".join(lines))))
                     if not sites:
-                        for probe_x,probe_z in ((2048,2048),(-4096,-4096),(8192,6144)):
+                        planned=list(dict.fromkeys((int(x),int(z)) for x,y,z in
+                            re.findall(r"REALSCALE_HYDRO_PLAN29 (-?\d+) (-?\d+) (-?\d+)","".join(lines))))
+                        targets=list(dict.fromkeys((int(x),int(z)) for x,y,z in
+                            re.findall(r"REALSCALE_HYDRO_TARGET29 (-?\d+) (-?\d+) (-?\d+)","".join(lines))))
+                        probes=targets[:3]+planned[:3]+[(2048,2048),(-4096,-4096),(8192,6144)]
+                        for probe_x,probe_z in probes:
                             rcon.send(f"execute in minecraft:overworld run forceload add {probe_x} {probe_z}")
                             await_full_chunk(rcon,probe_x,probe_z,timeout_seconds=180)
                             rcon.send(f"execute in minecraft:overworld run forceload remove {probe_x} {probe_z}")
