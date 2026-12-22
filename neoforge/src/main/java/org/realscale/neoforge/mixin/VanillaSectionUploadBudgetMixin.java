@@ -4,6 +4,7 @@ import java.util.Queue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import org.realscale.neoforge.ClientChunkUploadBudget;
+import org.realscale.neoforge.ClientUploadQueueProbe24;
 import org.realscale.neoforge.RealScaleChunkUploadClient;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,9 +20,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Interception falls back to vanilla outside an active gameplay render frame.
  */
 @Mixin(value=SectionRenderDispatcher.class,remap=false)
-public abstract class VanillaSectionUploadBudgetMixin {
+public abstract class VanillaSectionUploadBudgetMixin implements ClientUploadQueueProbe24 {
     @Shadow @Final private Queue<Runnable> toUpload;
     @Unique private boolean realscale$drainSynchronously;
+    @Override public int realscale$pendingUpTo(int limit){
+        return ClientUploadQueueProbe24.countUpTo(toUpload,limit);
+    }
 
     /**
      * Vanilla may synchronously await queue completion on world reload or
@@ -46,7 +50,6 @@ public abstract class VanillaSectionUploadBudgetMixin {
         Minecraft mc=Minecraft.getInstance();
         if(mc.level==null||mc.player==null||mc.screen!=null)return;
         if(toUpload.isEmpty())return;
-        int drained=0;
         while(budget.canTakeTask()){
             Runnable pending=toUpload.poll();
             if(pending==null)break;
@@ -56,7 +59,6 @@ public abstract class VanillaSectionUploadBudgetMixin {
             }finally{
                 budget.completed(System.nanoTime()-begin);
             }
-            drained++;
         }
         if(!toUpload.isEmpty())budget.recordDeferred();
         // No Runnable was discarded. The next frame resumes FIFO uploads.

@@ -41,7 +41,8 @@ public final class RealScaleChunkUploadClient {
 
     private static ClientLevel lastWorld;
     private static long lastReportNanos;
-    private static long frames,framesWithBacklog,totalQueued,totalUploading;
+    private static long frames,queueSamples,framesWithBacklog,totalQueued,totalUploading;
+    private static final ClientTelemetryCadence24 CADENCE=new ClientTelemetryCadence24();
     private static int peakQueued,peakUploading,minFreeBuffers=Integer.MAX_VALUE;
     private static long budgetFrames,uploaded;
     private static long lastReportedDeferred;
@@ -75,10 +76,16 @@ public final class RealScaleChunkUploadClient {
                     case TRANSITION -> ClientChunkUploadBudget.VisibilityMode.TRANSITION;
                 };
                 BUDGET.beginModeAwareFrame(playing,uploadMode,
-                        dispatcher==null?0:Math.max(0,dispatcher.getToUpload()),
+                        pendingForPolicy(dispatcher,domain),
                         ADAPTIVE&&GOVERNOR.constrained(),PREDICTIVE);
             } else BUDGET.beginFrame(playing);
         }
+    }
+
+    private static int pendingForPolicy(SectionRenderDispatcher dispatcher,RealScaleDomainManager.Domain domain){
+        if(dispatcher==null||domain==RealScaleDomainManager.Domain.TRANSITION)return 0;
+        if((Object)dispatcher instanceof ClientUploadQueueProbe24 probe)return probe.realscale$pendingUpTo(64);
+        return Math.max(0,dispatcher.getToUpload());
     }
 
     @SubscribeEvent public static void onPost(RenderFrameEvent.Post event){
@@ -97,9 +104,13 @@ public final class RealScaleChunkUploadClient {
             }
             BUDGET.endFrame();
         }
-        if(mc.level==null || mc.player==null || mc.screen!=null)return;
+        if(mc.level==null || mc.player==null || mc.screen!=null){CADENCE.reset();return;}
         SectionRenderDispatcher dispatcher=mc.levelRenderer.getSectionRenderDispatcher();
         if(dispatcher==null)return;
+        frames++;
+        long now=System.nanoTime();
+        if(!CADENCE.shouldSample(now))return;
+        queueSamples++;
         int queued=Math.max(0,dispatcher.getToBatchCount());
         int uploading=Math.max(0,dispatcher.getToUpload());
         int free=Math.max(0,dispatcher.getFreeBufferCount());
@@ -111,18 +122,16 @@ public final class RealScaleChunkUploadClient {
                 ?Long.MAX_VALUE:totalHeapUsedBytes+heapUsed;
         peakHeapUsedBytes=Math.max(peakHeapUsedBytes,heapUsed);
         maxHeapBytes=Math.max(maxHeapBytes,heapMax);
-        frames++;
         if(queued>0||uploading>0)framesWithBacklog++;
         totalQueued+=queued;
         totalUploading+=uploading;
         peakQueued=Math.max(peakQueued,queued);
         peakUploading=Math.max(peakUploading,uploading);
         minFreeBuffers=Math.min(minFreeBuffers,free);
-        long now=System.nanoTime();
         if(lastReportNanos==0)lastReportNanos=now;
         if(now-lastReportNanos<30_000_000_000L)return;
         if(frames>0){
-            double denom=(double)frames;
+            double denom=Math.max(1L,queueSamples);
             long currentDeferred=BUDGET.deferredCalls();
             System.err.println("REALSCALE_CLIENT_CHUNK_QUEUE "+
                     "mode="+(MODE_AWARE?"mode_aware_upload_budget":
@@ -139,7 +148,8 @@ public final class RealScaleChunkUploadClient {
                     " estimated_task_us="+(BUDGET.estimatedTaskNanos()/1000L)+
                     " predictive_stops="+BUDGET.predictiveStops()+
                     " frames="+frames+
-                    " backlog_frames="+framesWithBacklog+
+                    " queue_samples="+queueSamples+
+                    " backlog_samples="+framesWithBacklog+
                     " avg_compile_pending="+String.format(java.util.Locale.ROOT,"%.2f",totalQueued/denom)+
                     " peak_compile_pending="+peakQueued+
                     " avg_upload_pending="+String.format(java.util.Locale.ROOT,"%.2f",totalUploading/denom)+
@@ -157,7 +167,7 @@ public final class RealScaleChunkUploadClient {
                     " no_section_reordering=true");
             lastReportedDeferred=currentDeferred;
         }
-        frames=framesWithBacklog=totalQueued=totalUploading=budgetFrames=uploaded=0;
+        frames=queueSamples=framesWithBacklog=totalQueued=totalUploading=budgetFrames=uploaded=0;
         peakQueued=peakUploading=0;
         minFreeBuffers=Integer.MAX_VALUE;
         heapSamples=totalHeapUsedBytes=peakHeapUsedBytes=maxHeapBytes=0L;
@@ -189,9 +199,9 @@ public final class RealScaleChunkUploadClient {
         Runtime runtime=Runtime.getRuntime();
         long heapUsed=Math.max(0L,runtime.totalMemory()-runtime.freeMemory());
         long heapMax=Math.max(1L,runtime.maxMemory());
-        double denominator=Math.max(1L,frames);
+        double denominator=Math.max(1L,queueSamples);
         return new QueueSnapshot(available,ENABLED,MODE_AWARE,ADAPTIVE,PREDICTIVE,
-                queued,uploading,free,frames,totalQueued/denominator,
+                queued,uploading,free,queueSamples,totalQueued/denominator,
                 totalUploading/denominator,peakQueued,peakUploading,
                 heapUsed,heapMax,BUDGET.deferredCalls(),BUDGET.tasksThisFrame(),
                 BUDGET.activeDomain(),BUDGET.activeUploadMultiplier());
@@ -199,7 +209,8 @@ public final class RealScaleChunkUploadClient {
 
     private static void reset(ClientLevel world){
         lastWorld=world;
-        frames=framesWithBacklog=totalQueued=totalUploading=budgetFrames=uploaded=0;
+        CADENCE.reset();
+        frames=queueSamples=framesWithBacklog=totalQueued=totalUploading=budgetFrames=uploaded=0;
         peakQueued=peakUploading=0;
         minFreeBuffers=Integer.MAX_VALUE;
         heapSamples=totalHeapUsedBytes=peakHeapUsedBytes=maxHeapBytes=0L;

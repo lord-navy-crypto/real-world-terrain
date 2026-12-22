@@ -95,17 +95,15 @@ public final class ClientChunkUploadBudget {
                     case OPEN_SURFACE -> AdaptiveVisibilityBudget.Mode.OPEN_SURFACE;
                     case SEALED_CAVE -> AdaptiveVisibilityBudget.Mode.SEALED_CAVE;
                 };
-        RealScaleDomainManager.FramePlan plan=
-                RealScaleDomainManager.framePlan(
-                        visibilityMode,pendingUploads,framePressure);
-        if(plan.failOpen()) {
+        RealScaleDomainManager.Domain domain=RealScaleDomainManager.fromVisibilityMode(visibilityMode);
+        if(domain==RealScaleDomainManager.Domain.TRANSITION) {
             beginFrame(false);
             transitionBypasses++;
             return;
         }
         beginFrame(true);
-        activeDomain=plan.activeDomain();
-        activeUploadMultiplier=plan.uploadMultiplier();
+        activeDomain=domain;
+        activeUploadMultiplier=RealScaleDomainManager.uploadMultiplier(domain,pendingUploads,framePressure);
         predictiveThisFrame=predictive;
         if(pendingUploads>=64)backlogRescueFrames++;
         if(framePressure)adaptiveReducedFrames++;
