@@ -30,6 +30,10 @@ public final class GrandOverworldCaveNetwork {
     // safety margin and does NOT affect independently sampled entrances.
     static final int MAX_GEOMETRY_Y = 1700;
     public static final int LAYERS = 4;
+    // One conservative mask per 16 canonical Y units. A source integer or
+    // floor(canonical Y) plus seed warp can move by less than three units.
+    private static final int BAND_MIN=-48, BAND_MAX=1712, BAND_SIZE=16;
+
     private static final int[] DIR_X = {1,-1,0,0};
     private static final int[] DIR_Z = {0,0,1,-1};
     private static final int[] HEIGHT_LEVELS = {135,395,790,1330};
@@ -59,6 +63,33 @@ public final class GrandOverworldCaveNetwork {
         long lastColumnMask;
         boolean lastColumnValid;
         int epoch=1;
+        final long[] heightBands=new long[(BAND_MAX-BAND_MIN)/BAND_SIZE+1];
+        void markHeight(int bit,double low,double high){
+            int from=Math.max(0,(int)Math.floor((low-3-BAND_MIN)/BAND_SIZE));
+            int to=Math.min(heightBands.length-1,(int)Math.floor((high+3-BAND_MIN)/BAND_SIZE));
+            for(int i=from;i<=to;i++)heightBands[i]|=1L<<bit;
+        }
+        void markHall(int bit,Hall h){markHeight(bit,h.y()-h.radiusY(),h.y()+h.radiusY());}
+        void markTunnel(int bit,Hall a,Hall b,Passage p){
+            double reach=p.radius()*p.verticalScale()+16;
+            markHeight(bit,Math.min(a.y(),b.y())-reach,Math.max(a.y(),b.y())+reach);
+        }
+        void buildHeightBands(){
+            java.util.Arrays.fill(heightBands,0L);
+            for(int layer=0;layer<LAYERS;layer++){
+                int bit=layer*9;Hall center=halls[layer][0];
+                markHall(bit,center);
+                for(int dir=0;dir<4;dir++)markTunnel(bit+1+dir,center,halls[layer][dir+1],widths[layer][dir]);
+                for(int i=0;i<2;i++){
+                    markHall(bit+5+2*i,galleries[layer][i]);
+                    markTunnel(bit+6+2*i,center,galleries[layer][i],sideWidths[layer][i]);
+                }
+            }
+            for(int i=0;i<LAYERS-1;i++)markTunnel(36+i,halls[i][0],halls[i+1][0],shafts[i]);
+            for(int t=0;t<2;t++)for(int a=0;a<2;a++)for(int g=0;g<2;g++)
+                if(arteryA[t][a][g]!=null)markTunnel(39+t*4+a*2+g,arteryA[t][a][g],arteryB[t][a][g],arteryWidth[t][a][g]);
+        }
+
         final Hall[][] halls=new Hall[LAYERS][5];
         final Hall[][] galleries=new Hall[LAYERS][2];
         final long[][] corridorKeys=new long[LAYERS][4];
@@ -123,6 +154,7 @@ public final class GrandOverworldCaveNetwork {
                         arteryWidth[tier][axis][previous]=null;
                     }
                 }
+            buildHeightBands();
         }
     }
     /**
@@ -469,6 +501,20 @@ public final class GrandOverworldCaveNetwork {
         c.lastColumnMask=mask;
         c.lastColumnValid=true;
         return mask;
+    }
+
+    /**
+     * Exact conservative source-height refinement of the existing X/Z mask.
+     * Only callers with the documented +/-2 vertical warp (including a
+     * fractional canonical source Y) may use this path. Boundary sentinel
+     * deliberately retains the full evaluator after a horizontal cell crossing.
+     */
+    static long componentMaskForColumnAtHeight(int x,int y,int z){
+        if(y<MIN_Y-3||y>MAX_GEOMETRY_Y+2)return 0L;
+        long mask=componentMaskForColumn(x,z);
+        if(mask==0L||mask==-1L)return mask;
+        Cache c=LOCAL.get().last;
+        return mask&c.heightBands[(y-BAND_MIN)/BAND_SIZE];
     }
 
     /**

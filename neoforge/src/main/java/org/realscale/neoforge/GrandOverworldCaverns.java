@@ -80,8 +80,8 @@ public record GrandOverworldCaverns(DensityFunction base, DensityFunction warp,
         // compute the candidate mask ONCE for both fast exclusion and
         // the (potentially expensive) warped 3D cave strength evaluation.
         long columnMask=y>GrandOverworldCaveNetwork.MAX_GEOMETRY_Y+2
-                ? 0L : GrandOverworldCaveNetwork.componentMaskForColumn(
-                        blockX,blockZ);
+                ? 0L : GrandOverworldCaveNetwork.componentMaskForColumnAtHeight(
+                        blockX,y,blockZ);
         if (columnMask==0L) {
             double chosen=carve(original,smallCaves.compute(ctx),0.0);
             return Math.min(chosen,entrance>0 ? -2.0*entrance : original);
@@ -125,7 +125,7 @@ public record GrandOverworldCaverns(DensityFunction base, DensityFunction warp,
         if(original<=0.24)
             return entrance>0?Math.min(original,-2.0*entrance):original;
         long mask=y>GrandOverworldCaveNetwork.MAX_GEOMETRY_Y+2
-                ?0L:GrandOverworldCaveNetwork.componentMaskForColumn(x,z);
+                ?0L:GrandOverworldCaveNetwork.componentMaskForColumnAtHeight(x,y,z);
         int extraMask=(y<GrandOverworldCaveDesignV2.MIN_EXTRA_Y-2
                 ||y>GrandOverworldCaveDesignV2.MAX_EXTRA_Y+2)
                 ?0:GrandOverworldCaveDesignV2.componentMaskForColumn(x,z);

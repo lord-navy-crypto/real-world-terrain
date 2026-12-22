@@ -3,7 +3,7 @@
   "audit_date": "2026-12-21",
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
-  "source_version": "2.0.0-preview.2-test.22-geomorph120-performance",
+  "source_version": "2.0.0-preview.2-test.23-cave-vertical-pruning",
   "public_menu_policy": "Four opt-in profiles; GeoMorph 120 layers 20 regional processes atop 100 local kernels; new worlds only.",
   "counts": {
     "world_preset_json": 46,

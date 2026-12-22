@@ -18,6 +18,12 @@ public record ExtendedTerrainCaverns(DensityFunction base,
         KeyDispatchDataCodec.of(MAP_CODEC);
 
     @Override public double compute(DensityFunction.FunctionContext ctx) {
+        if(!DensityPerfSampler.ENABLED)return computeUnprofiled(ctx);
+        long start=DensityPerfSampler.begin(DensityPerfSampler.Stage.EXTENDED_CAVE);
+        try{return computeUnprofiled(ctx);}
+        finally{DensityPerfSampler.finish(DensityPerfSampler.Stage.EXTENDED_CAVE,start);}
+    }
+    private double computeUnprofiled(DensityFunction.FunctionContext ctx) {
         double original=base.compute(ctx);
         int physicalY=ctx.blockY();
         if(physicalY<ExtendedVerticalMath.MIN_Y+ExtendedVerticalMath.CAVE_BOTTOM_MARGIN || original<=0.0)
@@ -32,7 +38,7 @@ public record ExtendedTerrainCaverns(DensityFunction base,
         if(!ExtendedVerticalMath.buried(original))
             return entrance>0?Math.min(original,-2.0*entrance):original;
         long mask=y>GrandOverworldCaveNetwork.MAX_GEOMETRY_Y+2
-                ?0L:GrandOverworldCaveNetwork.componentMaskForColumn(x,z);
+                ?0L:GrandOverworldCaveNetwork.componentMaskForColumnAtHeight(x,y,z);
         int extraMask=(y<GrandOverworldCaveDesignV2.MIN_EXTRA_Y-2
                 ||y>GrandOverworldCaveDesignV2.MAX_EXTRA_Y+2)
                 ?0:GrandOverworldCaveDesignV2.componentMaskForColumn(x,z);
