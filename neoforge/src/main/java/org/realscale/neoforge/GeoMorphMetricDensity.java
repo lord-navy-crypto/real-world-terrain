@@ -20,6 +20,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     private static final java.util.concurrent.atomic.AtomicInteger HYDRO_PLANS=new java.util.concurrent.atomic.AtomicInteger();
     private final AtomicReference<GeoMorphHydrology29.Engine> hydro=new AtomicReference<>();
     private final AtomicReference<GeoMorphHydrology30.Engine> hydro30=new AtomicReference<>();
+    private final AtomicReference<GeoMorphHydrology31.Engine> hydro31=new AtomicReference<>();
     private final AtomicReference<GeoMorphExtreme21.Engine> extreme=new AtomicReference<>();
     private final AtomicReference<GeoMorphMetric.Engine> engine=new AtomicReference<>();
     private final ThreadLocal<GeoMorphColumnMemo> memo=ThreadLocal.withInitial(GeoMorphColumnMemo::new);
@@ -46,7 +47,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     }
     public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog,boolean spatialAuditCatalog,int elevationMode,boolean extremeCatalog,int hydrologyVersion){
         GeoMorphElevation19.validate(elevationMode);
-        if(hydrologyVersion<0||hydrologyVersion>2||hydrologyVersion!=0&&!extremeCatalog)
+        if(hydrologyVersion<0||hydrologyVersion>3||hydrologyVersion!=0&&!extremeCatalog)
             throw new IllegalArgumentException("hydrology requires versioned extreme catalog");
         this.hydrologyVersion=hydrologyVersion;
         if(extremeCatalog&&elevationMode==0)throw new IllegalArgumentException("regional extreme catalog requires versioned elevation");
@@ -70,7 +71,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         Codec.BOOL.optionalFieldOf("spatial_audit_catalog",false).forGetter(d->d.spatialAuditCatalog),
         Codec.intRange(0,2).optionalFieldOf("elevation_mode",0).forGetter(d->d.elevationMode),
         Codec.BOOL.optionalFieldOf("extreme_catalog",false).forGetter(d->d.extremeCatalog),
-        Codec.intRange(0,2).optionalFieldOf("hydrology_version",0).forGetter(d->d.hydrologyVersion)
+        Codec.intRange(0,3).optionalFieldOf("hydrology_version",0).forGetter(d->d.hydrologyVersion)
     ).apply(i,GeoMorphMetricDensity::new));
     private static final KeyDispatchDataCodec<GeoMorphMetricDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
     private DensityFunction.SinglePointContext point(int x,int z){
@@ -158,12 +159,24 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     }
     private GeoMorphHydrology29.Sample hydroSample(int x,int z,double original){
         if(hydrologyVersion==1)return hydro().sample(x,z,original);
+        if(hydrologyVersion==3){
+            var v3=hydro31.get();
+            if(v3==null){
+                hydro31.compareAndSet(null,new GeoMorphHydrology31.Engine(this::rawMapped,this::hydroRunoff));
+                v3=hydro31.get();
+            }
+            return v3.sample(x,z,original);
+        }
         var current=hydro30.get();
         if(current==null){
             hydro30.compareAndSet(null,new GeoMorphHydrology30.Engine(this::rawMapped));
             current=hydro30.get();
         }
         return current.sample(x,z,original);
+    }
+    private int hydroRunoff(int x,int z){
+        var p=point(x,z);
+        return GeoMorphHydrology31.runoffUnits(humidity.compute(p),temperature.compute(p));
     }
     public long riverBand(int x,int z){
         if(!hydrologyEnabled())return 0;
