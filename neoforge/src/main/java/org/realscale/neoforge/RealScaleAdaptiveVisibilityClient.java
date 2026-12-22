@@ -271,6 +271,8 @@ public final class RealScaleAdaptiveVisibilityClient {
             ClientLevel world,LocalPlayer player) {
         if(!ACTIVE || world==null || player==null || lastSamplePos==null)
             return AdaptiveVisibilityBudget.Mode.TRANSITION;
+        AdaptiveVisibilityBudget.Mode mode=TRACKER.mode();
+        if(mode==AdaptiveVisibilityBudget.Mode.TRANSITION)return mode;
         double dx=player.getX()-lastSamplePos.getX();
         double dy=player.getEyeY()-lastSamplePos.getY();
         double dz=player.getZ()-lastSamplePos.getZ();
@@ -278,7 +280,7 @@ public final class RealScaleAdaptiveVisibilityClient {
                 world==lastLevel,true,world.dimension().equals(Level.OVERWORLD),
                 player.isUnderWater(),dx,dy,dz))
             return AdaptiveVisibilityBudget.Mode.TRANSITION;
-        return TRACKER.mode();
+        return mode;
     }
 
     /** Domain view shared by the client upload and optional DH adapters. */
@@ -299,3 +301,4 @@ public final class RealScaleAdaptiveVisibilityClient {
                 false,false,false,false,true,false);
     }
 }
+

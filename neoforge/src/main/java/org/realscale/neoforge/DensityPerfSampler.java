@@ -173,19 +173,22 @@ final class DensityPerfSampler {
         long nanos=Math.max(0,System.nanoTime()-started);
         Measurement m=METRICS[stage.ordinal()];
         m.nanos.add(nanos);
-        m.max.accumulateAndGet(nanos,Math::max);
+        if(nanos>m.max.get())m.max.accumulateAndGet(nanos,Math::max);
         int bucket=bucket(nanos);
         m.histogram.incrementAndGet(bucket);
         long n=m.samples.incrementAndGet();
-        if((n&4095)==0)
+        // Exact counters still receive every sampled observation. Limit only
+        // synchronous console formatting/IO, not the measured sample stream.
+        if((n&4095)==0 && m.reportGate.tryAcquire(System.nanoTime()))
             System.err.println("[RealScale density profile] "+snapshot(stage));
     }
 
     static String snapshot(Stage stage) {
         Measurement m=METRICS[stage.ordinal()];
         long n=m.samples.get();
-        long meanNanos=n==0?0:Math.round(m.nanos.sum()/(double)n);
-        long meanMicros=n==0?0:Math.round(m.nanos.sum()/(double)n/1000.0);
+        long observedNanos=m.nanos.sum();
+        long meanNanos=n==0?0:Math.round(observedNanos/(double)n);
+        long meanMicros=n==0?0:Math.round(observedNanos/(double)n/1000.0);
         long target=(long)Math.ceil(n*.95),observed=0,upper=0;
         for(int i=0;i<m.histogram.length();i++) {
             observed+=m.histogram.get(i);
@@ -211,6 +214,7 @@ final class DensityPerfSampler {
         final AtomicLong samples=new AtomicLong();
         final AtomicLong max=new AtomicLong();
         final AtomicLongArray histogram=new AtomicLongArray(31);
+        final DensityReportGate27 reportGate=new DensityReportGate27();
     }
     private DensityPerfSampler(){}
 }

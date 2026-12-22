@@ -107,8 +107,11 @@ final class QuartBiomeResultCache<V> {
     }
 
     private static int slot(long coordinate,int mask) {
-        long h = coordinate ^ (coordinate >>> 21) ^ (coordinate >>> 42);
-        h ^= h >>> 32;
-        return ((int) h ^ ((int) h >>> 16)) & mask;
+        // Mix the full 26/12/26-bit packed coordinate independently.
+        int x=(int)(coordinate>>>38),z=(int)(coordinate>>>12)&0x3ffffff;
+        int y=(int)coordinate&0xfff;
+        int h=x*0x9e3779b9 ^ z*0x85ebca6b ^ y*0xc2b2ae35;
+        return (h^(h>>>16))&mask;
     }
 }
+

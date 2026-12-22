@@ -117,10 +117,43 @@ public final class GrandOverworldCaveDesignV2 {
 
     private static final class Region {
         final int gx,gz;
+        final long minX,minZ,maxX,maxZ;
+        final Bounds[] heightBounds=new Bounds[12];
+        short[] heightMasks;
+        int heightQueries;
+        boolean touches(int y,int mask){
+            if(y>=MIN_EXTRA_Y-2 && y<=MAX_EXTRA_Y+2){
+                if(heightMasks==null && heightQueries<64 && ++heightQueries==64
+                        && !RealScalePerformanceProfile.usesLowMemory(RealScalePerformanceProfile.activeProfile())){
+                    short[] masks=new short[MAX_EXTRA_Y-MIN_EXTRA_Y+5];
+                    for(int bit=0;bit<heightBounds.length;bit++){
+                        Bounds b=heightBounds[bit];
+                        int lo=Math.max(MIN_EXTRA_Y-2,(int)Math.floor(b.minY)-3);
+                        int hi=Math.min(MAX_EXTRA_Y+2,(int)Math.ceil(b.maxY)+3);
+                        for(int h=lo;h<=hi;h++)if(b.intersectsSourceHeight(h))
+                            masks[h-MIN_EXTRA_Y+2]|=(short)(1<<bit);
+                    }
+                    heightMasks=masks;
+                }
+                if(heightMasks!=null)return (mask&heightMasks[y-MIN_EXTRA_Y+2])!=0;
+            }
+            for(int remaining=mask&0xfff;remaining!=0;remaining&=remaining-1)
+                if(heightBounds[Integer.numberOfTrailingZeros(remaining)].intersectsSourceHeight(y))return true;
+            return false;
+        }
         final Layer[] tiers=new Layer[GrandOverworldCaveNetwork.LAYERS];
         Region(int gx,int gz) {
             this.gx=gx;this.gz=gz;
-            for(int i=0;i<tiers.length;i++)tiers[i]=new Layer(gx,gz,i);
+            minX=(long)gx*GrandOverworldCaveNetwork.CELL;
+            minZ=(long)gz*GrandOverworldCaveNetwork.CELL;
+            maxX=minX+GrandOverworldCaveNetwork.CELL;
+            maxZ=minZ+GrandOverworldCaveNetwork.CELL;
+            for(int i=0;i<tiers.length;i++){
+                Layer l=tiers[i]=new Layer(gx,gz,i);
+                heightBounds[i*3]=l.loopBounds;
+                heightBounds[i*3+1]=l.spurBounds;
+                heightBounds[i*3+2]=l.annexBounds;
+            }
         }
     }
 
@@ -153,6 +186,13 @@ public final class GrandOverworldCaveDesignV2 {
             return recent=regions[slot]=new Region(gx,gz);
         }
 
+        Region atColumn(int x,int z) {
+            Region r=recent;
+            if(r!=null && x>=r.minX && x<r.maxX && z>=r.minZ && z<r.maxZ)return r;
+            return get(Math.floorDiv(x,GrandOverworldCaveNetwork.CELL),
+                    Math.floorDiv(z,GrandOverworldCaveNetwork.CELL));
+        }
+
         int featureMask(int x,int z) {
             if(lastColumnValid && lastColumnX==x && lastColumnZ==z) {
                 DensityPerfSampler.caveV2ColumnCacheProbe(true);
@@ -169,8 +209,7 @@ public final class GrandOverworldCaveDesignV2 {
                     return lastColumnMask;
                 }
             }
-            Region region=get(Math.floorDiv(x,GrandOverworldCaveNetwork.CELL),
-                    Math.floorDiv(z,GrandOverworldCaveNetwork.CELL));
+            Region region=atColumn(x,z);
             int mask=0;
             for(int i=0;i<region.tiers.length;i++) {
                 Layer layer=region.tiers[i];
@@ -206,16 +245,8 @@ public final class GrandOverworldCaveDesignV2 {
     /** Height-aware rejection over only the X/Z-selected features. */
     static boolean mayTouchColumn(int x,int y,int z,int mask) {
         if(mask==0)return false;
-        Region site=LOCAL.get().get(Math.floorDiv(x,GrandOverworldCaveNetwork.CELL),
-                Math.floorDiv(z,GrandOverworldCaveNetwork.CELL));
-        for(int i=0;i<site.tiers.length;i++) {
-            int bit=i*3;
-            Layer layer=site.tiers[i];
-            if((mask&(1<<bit))!=0 && layer.loopBounds.intersectsSourceHeight(y))return true;
-            if((mask&(1<<(bit+1)))!=0 && layer.spurBounds.intersectsSourceHeight(y))return true;
-            if((mask&(1<<(bit+2)))!=0 && layer.annexBounds.intersectsSourceHeight(y))return true;
-        }
-        return false;
+        Region site=LOCAL.get().atColumn(x,z);
+        return site.touches(y,mask);
     }
 
     /**
@@ -235,13 +266,12 @@ public final class GrandOverworldCaveDesignV2 {
                     !=(int)Math.floor(z/GrandOverworldCaveNetwork.CELL))
             return strength(x,y,z);
         if(mask==0)return 0;
-        Region site=LOCAL.get().get(
-                Math.floorDiv(sourceX,GrandOverworldCaveNetwork.CELL),
-                Math.floorDiv(sourceZ,GrandOverworldCaveNetwork.CELL));
+        Region site=LOCAL.get().atColumn(sourceX,sourceZ);
         double result=0;
         int evaluated=0;
         for(int i=0;i<site.tiers.length;i++) {
             int bit=i*3;
+            if((mask&(7<<bit))==0)continue;
             Layer layer=site.tiers[i];
             if((mask&(1<<bit))!=0 && layer.loopBounds.containsY(y)) {
                 result=Math.max(result,GrandOverworldCaveNetwork.tunnelStrength(
@@ -310,3 +340,4 @@ public final class GrandOverworldCaveDesignV2 {
                 && l.minY>=MIN_EXTRA_Y && l.maxY<=MAX_EXTRA_Y;
     }
 }
+
