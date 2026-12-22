@@ -63,6 +63,17 @@ public final class GrandOverworldCaveNetwork {
         long lastColumnMask;
         boolean lastColumnValid;
         int epoch=1;
+        // Horizontal bounds are identical to the old hall/tunnel broad phase.
+        // Pack active components contiguously; absent arteries cost no column tests.
+        final double[] lowX=new double[47],highX=new double[47],
+                lowZ=new double[47],highZ=new double[47];
+        final long[] componentBits=new long[47];
+        int componentCount, columnMisses;
+        void markBounds(int bit,double lx,double hx,double lz,double hz){
+            int i=componentCount++;
+            lowX[i]=lx;highX[i]=hx;lowZ[i]=lz;highZ[i]=hz;
+            componentBits[i]=1L<<bit;
+        }
         final long[] heightBands=new long[(BAND_MAX-BAND_MIN)/BAND_SIZE+1];
         void markHeight(int bit,double low,double high){
             int from=Math.max(0,(int)Math.floor((low-3-BAND_MIN)/BAND_SIZE));
@@ -74,8 +85,18 @@ public final class GrandOverworldCaveNetwork {
             double reach=p.radius()*p.verticalScale()+16;
             markHeight(bit,Math.min(a.y(),b.y())-reach,Math.max(a.y(),b.y())+reach);
         }
+        void boundHall(int bit,Hall h){
+            markBounds(bit,h.x()-h.radiusX(),h.x()+h.radiusX(),
+                    h.z()-h.radiusZ(),h.z()+h.radiusZ());
+        }
+        void boundTunnel(int bit,Hall a,Hall b,Passage p){
+            double horizontal=p.radius()+17.0;
+            markBounds(bit,Math.min(a.x(),b.x())-horizontal,Math.max(a.x(),b.x())+horizontal,
+                    Math.min(a.z(),b.z())-horizontal,Math.max(a.z(),b.z())+horizontal);
+        }
         void buildHeightBands(){
             java.util.Arrays.fill(heightBands,0L);
+            componentCount=0;columnMisses=0;
             for(int layer=0;layer<LAYERS;layer++){
                 int bit=layer*9;Hall center=halls[layer][0];
                 markHall(bit,center);
@@ -88,6 +109,22 @@ public final class GrandOverworldCaveNetwork {
             for(int i=0;i<LAYERS-1;i++)markTunnel(36+i,halls[i][0],halls[i+1][0],shafts[i]);
             for(int t=0;t<2;t++)for(int a=0;a<2;a++)for(int g=0;g<2;g++)
                 if(arteryA[t][a][g]!=null)markTunnel(39+t*4+a*2+g,arteryA[t][a][g],arteryB[t][a][g],arteryWidth[t][a][g]);
+        }
+
+        void buildHorizontalBounds(){
+            componentCount=0;
+            for(int layer=0;layer<LAYERS;layer++){
+                int bit=layer*9;Hall center=halls[layer][0];
+                boundHall(bit,center);
+                for(int dir=0;dir<4;dir++)boundTunnel(bit+1+dir,center,halls[layer][dir+1],widths[layer][dir]);
+                for(int i=0;i<2;i++){
+                    boundHall(bit+5+2*i,galleries[layer][i]);
+                    boundTunnel(bit+6+2*i,center,galleries[layer][i],sideWidths[layer][i]);
+                }
+            }
+            for(int i=0;i<LAYERS-1;i++)boundTunnel(36+i,halls[i][0],halls[i+1][0],shafts[i]);
+            for(int t=0;t<2;t++)for(int a=0;a<2;a++)for(int g=0;g<2;g++)
+                if(arteryA[t][a][g]!=null)boundTunnel(39+t*4+a*2+g,arteryA[t][a][g],arteryB[t][a][g],arteryWidth[t][a][g]);
         }
 
         final Hall[][] halls=new Hall[LAYERS][5];
@@ -605,6 +642,23 @@ public final class GrandOverworldCaveNetwork {
         return value;
     }
 
+    private static long columnComponentMask(Cache c,
+            double loX,double hiX,double loZ,double hiZ) {
+        // Cold/evicted region: avoid preparing bounds until repeated column misses.
+        if(c.componentCount==0){
+            if(++c.columnMisses<4)return coldColumnComponentMask(c,loX,hiX,loZ,hiZ);
+            c.buildHorizontalBounds();
+        }
+        long mask=0L;
+        int count=c.componentCount;
+        for(int i=0;i<count;i++){
+            if(loX<=c.highX[i] && hiX>=c.lowX[i]
+                    && loZ<=c.highZ[i] && hiZ>=c.lowZ[i])
+                mask|=c.componentBits[i];
+        }
+        return mask;
+    }
+
     private static boolean hallCouldTouch(Hall hall,
             double loX,double hiX,double loZ,double hiZ) {
         return loX<=hall.x()+hall.radiusX() && hiX>=hall.x()-hall.radiusX()
@@ -622,7 +676,7 @@ public final class GrandOverworldCaveNetwork {
             && hiZ>=Math.min(a.z(),b.z())-reach;
     }
 
-    private static long columnComponentMask(Cache c,
+    private static long coldColumnComponentMask(Cache c,
             double loX,double hiX,double loZ,double hiZ) {
         long mask=0L;
         for(int layer=0;layer<LAYERS;layer++) {
