@@ -520,6 +520,22 @@ def main(root,expected_preset,profile):
                     (root/"build"/"rcon_hydrology29_water.json").write_text(
                         json.dumps({"preset":expected_preset,"verified_water_blocks":verified},indent=2)+"\n")
                     print("REALSCALE_HYDROLOGY29_PERSISTED_WATER_PASS:",verified,flush=True)
+                    lake_sites=list(dict.fromkeys(tuple(map(int,m)) for m in
+                        re.findall(r"REALSCALE_LAKE_TARGET32 (-?\d+) (-?\d+) (-?\d+)","".join(lines))))
+                    if lake_sites:
+                        if len(lake_sites)!=2 or lake_sites[0][1]!=lake_sites[1][1]:
+                            raise RuntimeError("Lake audit did not return two distinct equal-stage points")
+                        for x,y,z in lake_sites:
+                            rcon.send(f"execute in minecraft:overworld run forceload add {x} {z}")
+                            await_full_chunk(rcon,x,z,timeout_seconds=180)
+                            reply=rcon.send(f"execute in minecraft:overworld if block {x} {y} {z} minecraft:water run seed")
+                            rcon.send(f"execute in minecraft:overworld run forceload remove {x} {z}")
+                            if "Seed:" not in reply:raise RuntimeError(f"Expected lake water missing: {x},{y},{z}")
+                        rcon.send("save-all flush")
+                        print("REALSCALE_LAKE32_EQUAL_STAGE_PASS:",lake_sites,flush=True)
+                    elif "REALSCALE_LAKE_TARGET32_NOT_FOUND" in "".join(lines):
+                        print("REALSCALE_LAKE32_NO_CANDIDATE_IN_BOUNDED_AUDIT",flush=True)
+
 
             else:
                 for command in commands:
