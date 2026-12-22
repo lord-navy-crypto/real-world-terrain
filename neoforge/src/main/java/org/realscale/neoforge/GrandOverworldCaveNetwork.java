@@ -548,10 +548,17 @@ public final class GrandOverworldCaveNetwork {
      */
     static long componentMaskForColumnAtHeight(int x,int y,int z){
         if(y<MIN_Y-3||y>MAX_GEOMETRY_Y+2)return 0L;
+        RegionCache regions=LOCAL.get();
+        Cache recent=regions.last;
+        // Exact per-worker interior-column hit: avoid repeated division,
+        // modulus, region hash lookup and second ThreadLocal lookup.
+        if(recent!=null && recent.lastColumnValid
+                && recent.lastColumnX==x && recent.lastColumnZ==z){
+            return recent.lastColumnMask&recent.heightBands[(y-BAND_MIN)/BAND_SIZE];
+        }
         long mask=componentMaskForColumn(x,z);
         if(mask==0L||mask==-1L)return mask;
-        Cache c=LOCAL.get().last;
-        return mask&c.heightBands[(y-BAND_MIN)/BAND_SIZE];
+        return mask&regions.last.heightBands[(y-BAND_MIN)/BAND_SIZE];
     }
 
     /**
@@ -590,19 +597,29 @@ public final class GrandOverworldCaveNetwork {
             double x,double y,double z,long mask) {
         if(y<MIN_Y || y>MAX_GEOMETRY_Y)return 0;
         if(x<sourceX-6.0 || x>sourceX+6.0
-                || z<sourceZ-5.0 || z>sourceZ+5.0
-                || Math.floorDiv(sourceX,CELL)!=(int)Math.floor(x/CELL)
-                || Math.floorDiv(sourceZ,CELL)!=(int)Math.floor(z/CELL))
+                || z<sourceZ-5.0 || z>sourceZ+5.0)
             return strength(x,y,z);
         if(mask==-1L)return strength(x,y,z);
+        RegionCache regions=LOCAL.get();
+        Cache c=regions.last;
+        // An exact cached interior column cannot cross a region boundary
+        // under the checked warp. For other callers keep the legacy checks.
+        if(c==null || !c.lastColumnValid || c.lastColumnX!=sourceX
+                || c.lastColumnZ!=sourceZ || !Double.isFinite(x) || !Double.isFinite(z)){
+            if(Math.floorDiv(sourceX,CELL)!=(int)Math.floor(x/CELL)
+                    || Math.floorDiv(sourceZ,CELL)!=(int)Math.floor(z/CELL))
+                return strength(x,y,z);
+            if(mask==0L)return 0;
+            c=regions.get(Math.floorDiv(sourceX,CELL),Math.floorDiv(sourceZ,CELL));
+        }
         if(mask==0L)return 0;
-        Cache c=LOCAL.get().get(Math.floorDiv(sourceX,CELL),Math.floorDiv(sourceZ,CELL));
         double value=0;
         for(int layer=0;layer<LAYERS;layer++) {
+            int shift=layer*9;
+            if((mask&(0x1ffL<<shift))==0L)continue;
             Hall center=c.halls[layer][0];
             if(Math.abs(y-center.y())>235 && layer<3)continue;
             if(Math.abs(y-center.y())>350 && layer==3)continue;
-            int shift=layer*9;
             if((mask&(1L<<shift))!=0)
                 value=Math.max(value,hallStrength(x,y,z,center));
             for(int direction=0;direction<4;direction++) {
@@ -623,12 +640,12 @@ public final class GrandOverworldCaveNetwork {
                 }
             }
         }
-        for(int layer=0;layer<LAYERS-1;layer++) {
+        if((mask&(7L<<36))!=0L)for(int layer=0;layer<LAYERS-1;layer++) {
             if((mask&(1L<<(36+layer)))!=0)
                 value=Math.max(value,tunnelStrength(x,y,z,c.halls[layer][0],
                         c.halls[layer+1][0],c.shafts[layer],c.shaftKeys[layer]));
         }
-        for(int tier=0;tier<2;tier++) for(int axis=0;axis<2;axis++)
+        if((mask&(255L<<39))!=0L)for(int tier=0;tier<2;tier++) for(int axis=0;axis<2;axis++)
             for(int group=0;group<2;group++) {
                 int shift=39+tier*4+axis*2+group;
                 if((mask&(1L<<shift))==0)continue;
