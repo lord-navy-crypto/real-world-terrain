@@ -9,6 +9,8 @@ import java.util.concurrent.atomic.LongAdder;
  *
  * Disabled by default. Set -Drealscale.density.profile=true on the Minecraft
  * JVM to sample 1/1024 invocations per worker and stage (not every voxel).
+ * Exact cache counts are separate: -Drealscale.density.cache_counters=true,
+ * or Studio worldgen diagnostics (which retains exact counters by default).
  * Complements WorldgenProfiler, which measures placed Feature.place() calls.
  *
  * The stage profiles are per-call samples, NOT per-chunk completion latency.
@@ -18,6 +20,9 @@ import java.util.concurrent.atomic.LongAdder;
 final class DensityPerfSampler {
     static final boolean ENABLED=RealScalePerformanceProfile.worldgenDiagnosticsEnabled()
             || Boolean.getBoolean("realscale.density.profile");
+    static final boolean CACHE_COUNTERS=DensityProfilePolicy28.cacheCounters(ENABLED,
+            RealScalePerformanceProfile.worldgenDiagnosticsEnabled(),
+            System.getProperty("realscale.density.cache_counters"));
     static final int STRIDE=1024;
     enum Stage { OVERWORLD_CAVE, NETHER_CAVE, ECOTONE_BIOME, SKY_BIOME,
         MOUNTAIN_RELIEF, TERRAIN_ARCHETYPE, NATURAL_AUTOMATE_BLEND,
@@ -49,12 +54,12 @@ final class DensityPerfSampler {
     private static final LongAdder GEOMORPH_CELLULAR_SITE_MISSES=new LongAdder();
 
     static void caveV2ColumnCacheProbe(boolean hit) {
-        if(!ENABLED)return;
+        if(!CACHE_COUNTERS)return;
         (hit?CAVE_V2_COLUMN_HITS:CAVE_V2_COLUMN_MISSES).increment();
     }
 
     static void caveV2FeatureEvaluations(int count) {
-        if(ENABLED && count>0)CAVE_V2_FEATURE_EVALUATIONS.add(count);
+        if(CACHE_COUNTERS && count>0)CAVE_V2_FEATURE_EVALUATIONS.add(count);
     }
 
     static String caveV2CacheSnapshot() {
@@ -67,12 +72,12 @@ final class DensityPerfSampler {
     }
 
     static void geomorphAnchorCacheProbe(boolean hit) {
-        if(!ENABLED)return;
+        if(!CACHE_COUNTERS)return;
         (hit?GEOMORPH_ANCHOR_HITS:GEOMORPH_ANCHOR_MISSES).increment();
     }
 
     static void geomorphCellularSiteProbe(boolean hit) {
-        if(!ENABLED)return;
+        if(!CACHE_COUNTERS)return;
         (hit?GEOMORPH_CELLULAR_SITE_HITS:GEOMORPH_CELLULAR_SITE_MISSES).increment();
     }
 
@@ -85,7 +90,7 @@ final class DensityPerfSampler {
     }
 
     static void geomorphTrianglePlanProbe(boolean hit) {
-        if(!ENABLED)return;
+        if(!CACHE_COUNTERS)return;
         (hit?GEOMORPH_TRIANGLE_HITS:GEOMORPH_TRIANGLE_MISSES).increment();
     }
 
@@ -106,7 +111,7 @@ final class DensityPerfSampler {
     }
 
     static void horizontalMemoProbe(boolean hit) {
-        if(!ENABLED)return;
+        if(!CACHE_COUNTERS)return;
         (hit?HORIZONTAL_MEMO_HITS:HORIZONTAL_MEMO_MISSES).increment();
     }
 
@@ -120,7 +125,7 @@ final class DensityPerfSampler {
     }
 
     static void ecotoneCacheProbe(boolean resolved,boolean hit) {
-        if(!ENABLED)return;
+        if(!CACHE_COUNTERS)return;
         LongAdder counter=resolved
                 ? (hit?ECOTONE_RESULT_HITS:ECOTONE_RESULT_MISSES)
                 : (hit?ECOTONE_BASE_HITS:ECOTONE_BASE_MISSES);

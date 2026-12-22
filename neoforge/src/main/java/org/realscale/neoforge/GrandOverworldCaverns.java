@@ -129,7 +129,7 @@ public record GrandOverworldCaverns(DensityFunction base, DensityFunction warp,
         int extraMask=(y<GrandOverworldCaveDesignV2.MIN_EXTRA_Y-2
                 ||y>GrandOverworldCaveDesignV2.MAX_EXTRA_Y+2)
                 ?0:GrandOverworldCaveDesignV2.componentMaskForColumn(x,z);
-        boolean extra=GrandOverworldCaveDesignV2.mayTouchColumn(x,y,z,extraMask);
+        boolean extra=extraMask!=0 && GrandOverworldCaveDesignV2.mayTouchColumn(x,y,z,extraMask);
         if(mask==0L && !extra) {
             double chosen=carve(original,smallCaves.compute(ctx),0);
             return Math.min(chosen,entrance>0?-2.0*entrance:original);
@@ -158,3 +158,4 @@ public record GrandOverworldCaverns(DensityFunction base, DensityFunction warp,
     @Override public double maxValue(){return base.maxValue();}
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec(){return DISPATCH;}
 }
+

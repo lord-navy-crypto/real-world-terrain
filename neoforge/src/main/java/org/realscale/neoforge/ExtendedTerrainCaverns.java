@@ -29,7 +29,7 @@ public record ExtendedTerrainCaverns(DensityFunction base,
         if(physicalY<ExtendedVerticalMath.MIN_Y+ExtendedVerticalMath.CAVE_BOTTOM_MARGIN || original<=0.0)
             return original;
         double canonical=ExtendedVerticalMath.canonicalCaveY(physicalY);
-        int y=(int)Math.floor(canonical);
+        int y=ExtendedVerticalMath.canonicalCaveFloor(canonical);
         if(y<GrandOverworldCaveNetwork.MIN_Y)
             return original;
         int x=ctx.blockX(),z=ctx.blockZ();
@@ -42,7 +42,7 @@ public record ExtendedTerrainCaverns(DensityFunction base,
         int extraMask=(y<GrandOverworldCaveDesignV2.MIN_EXTRA_Y-2
                 ||y>GrandOverworldCaveDesignV2.MAX_EXTRA_Y+2)
                 ?0:GrandOverworldCaveDesignV2.componentMaskForColumn(x,z);
-        boolean extra=GrandOverworldCaveDesignV2.mayTouchColumn(x,y,z,extraMask);
+        boolean extra=extraMask!=0 && GrandOverworldCaveDesignV2.mayTouchColumn(x,y,z,extraMask);
         if(mask==0L && !extra) {
             double chosen=RealScaleDomainComposition.compose(original,smallCaves.compute(ctx),0);
             return Math.min(chosen,entrance>0?-2.0*entrance:original);
@@ -71,3 +71,4 @@ public record ExtendedTerrainCaverns(DensityFunction base,
     @Override public double maxValue() { return base.maxValue(); }
     @Override public KeyDispatchDataCodec<? extends DensityFunction> codec() { return DISPATCH; }
 }
+

@@ -38,6 +38,12 @@ public final class ExtendedVerticalMath {
         return LEGACY_SEA_LEVEL+(altitude<=HIGHLAND_START ? altitude
                 : HIGHLAND_START+(altitude-HIGHLAND_START)/HIGHLAND_SCALE);
     }
+    /** The inverse is integer-valued below the highland threshold, including
+     * negative coordinates; above it the result is nonnegative. Truncation
+     * therefore equals floor for every int physical coordinate. */
+    static int canonicalCaveFloor(double canonicalFromIntegerY) {
+        return (int)canonicalFromIntegerY;
+    }
     // Extended density = expanded altitude/128 + (sea-y)/128.
     public static double depthFromDensity(double base) { return base * 128.0; }
     public static boolean buried(double base) {
@@ -50,3 +56,4 @@ public final class ExtendedVerticalMath {
         return y >= MIN_Y + CAVE_BOTTOM_MARGIN && y < MAX_Y_EXCLUSIVE && buried(base);
     }
 }
+
