@@ -235,12 +235,13 @@ public final class GeoMorphHydrology31 {
             }
             r.tx=tx;r.tz=tz;r.plan=p;return p;
         }
-        public GeoMorphHydrology29.Sample sample(int x,int z,double original){
+        public GeoMorphHydrology29.Sample sample(int x,int z,double original){return sample(x,z,original,false);}
+        public GeoMorphHydrology29.Sample sample(int x,int z,double original,boolean erosion){
             // Existing ocean profile is authoritative offshore.
             if(original<=0)return new GeoMorphHydrology29.Sample(original,0,false);
             int gx=Math.floorDiv(x,STEP),gz=Math.floorDiv(z,STEP);
             Plan p=plan(Math.floorDiv(gx,TILE),Math.floorDiv(gz,TILE));
-            double terrainWeighted=0,terrainWeight=0,background=1,waterWeighted=0,waterWeight=0;
+            double terrainWeighted=0,terrainWeight=0,background=1,waterWeighted=0,waterWeight=0,cut=0,fill=0;
             // Every segment is at most one lattice diagonal long; support < STEP.
             // This shared absolute neighborhood yields the same answer across plan seams.
             for(int iz=gz-1;iz<=gz+2;iz++)for(int ix=gx-1;ix<=gx+2;ix++){
@@ -256,6 +257,14 @@ public final class GeoMorphHydrology31 {
                 double ww=j<0?Math.min(40,1.5*width(p.flux[i])):
                         mix(width(p.flux[i]),width(p.flux[j]),t);
                 double dd=j<0?depth(p.flux[i]):mix(depth(p.flux[i]),depth(p.flux[j]),t);
+                if(erosion&&j>=0&&dx*dx+dz*dz<(ww+GeoMorphErosion33.MAX_REACH)*(ww+GeoMorphErosion33.MAX_REACH)){
+                    double distance=Math.sqrt(dx*dx+dz*dz);
+                    double stage=mix(riverLevel(p.height[i]),riverLevel(p.height[j]),t);
+                    double length=STEP*Math.hypot(p.gx(j)-ix,p.gz(j)-iz);
+                    double slope=Math.max(0,(p.height[i]-p.height[j])/length);
+                    double delta=GeoMorphErosion33.relief(original,stage,ww,distance,slope,mix(p.flux[i],p.flux[j],t));
+                    cut=Math.min(cut,delta);fill=Math.max(fill,delta);
+                }
                 double outer=ww+24;
                 double q=(dx*dx+dz*dz)/(outer*outer);
                 if(q>=1)continue;
@@ -280,11 +289,15 @@ public final class GeoMorphHydrology31 {
                     waterWeighted+=wetWeight*level;waterWeight+=wetWeight;
                 }
             }
-            if(terrainWeight==0)return new GeoMorphHydrology29.Sample(original,0,false);
+            if(terrainWeight==0){
+                var plain=new GeoMorphHydrology29.Sample(original,0,false);
+                return erosion?GeoMorphErosion33.apply(plain,original,cut,fill):plain;
+            }
             double terrain=(terrainWeighted+background*original)/(terrainWeight+background);
             double level=waterWeight>0?waterWeighted/waterWeight:0;
             terrain=Math.max(-9,terrain);
-            return new GeoMorphHydrology29.Sample(terrain,level,waterWeight>0&&terrain<level&&level>0);
+            var river=new GeoMorphHydrology29.Sample(terrain,level,waterWeight>0&&terrain<level&&level>0);
+            return erosion?GeoMorphErosion33.apply(river,original,cut,fill):river;
         }
     }
 }

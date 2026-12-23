@@ -122,10 +122,12 @@ public final class GeoMorphHydrology32 {
     }
     public static final class Engine {
         private final GeoMorphHydrology31.Engine base;
+        private final boolean erosion;
         private final Map<Long,Plan> plans=new LinkedHashMap<>(8,.75f,true);
         private final ThreadLocal<Recent> recent=ThreadLocal.withInitial(Recent::new);
         private static final class Recent {long key;Plan plan;}
-        public Engine(GeoMorphHydrology31.Heights h,GeoMorphHydrology31.Runoff q){base=new GeoMorphHydrology31.Engine(h,q);}
+        public Engine(GeoMorphHydrology31.Heights h,GeoMorphHydrology31.Runoff q){this(h,q,false);}
+        public Engine(GeoMorphHydrology31.Heights h,GeoMorphHydrology31.Runoff q,boolean erosion){base=new GeoMorphHydrology31.Engine(h,q);this.erosion=erosion;}
         public Engine(GeoMorphHydrology31.Heights h){this(h,(x,z)->GeoMorphHydrology31.UNIT);}
         Plan plan(int tx,int tz){
             long key=((long)tx<<32)|(tz&0xffffffffL);var r=recent.get();
@@ -152,7 +154,6 @@ public final class GeoMorphHydrology32 {
             if(original<=0)return new GeoMorphHydrology29.Sample(original,0,false);
             Lake lake=lakeAt(x,z,original);
             if(lake!=null)return new GeoMorphHydrology29.Sample(original,lake.level,true);
-            var river=base.sample(x,z,original);
             int gx=Math.floorDiv(x,STEP),gz=Math.floorDiv(z,STEP);
             // Local spill corridor only; downstream V3 network remains unchanged.
             double best=0,bed=0,water=0;
@@ -173,7 +174,8 @@ public final class GeoMorphHydrology32 {
                     best=w;bed=Math.min(original,target);water=dist<6?stage:0;
                 }
             }
-            if(best<=0)return river;
+            if(best<=0)return base.sample(x,z,original,erosion);
+            var river=base.sample(x,z,original);
             double terrain=Math.min(river.terrain(),GeoMorphHydrology31.mix(original,bed,best));
             if(water>0&&terrain<water)return new GeoMorphHydrology29.Sample(terrain,water,true);
             return new GeoMorphHydrology29.Sample(terrain,river.water(),river.wet()&&terrain<river.water());

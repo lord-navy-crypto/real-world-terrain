@@ -48,7 +48,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     }
     public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog,boolean spatialAuditCatalog,int elevationMode,boolean extremeCatalog,int hydrologyVersion){
         GeoMorphElevation19.validate(elevationMode);
-        if(hydrologyVersion<0||hydrologyVersion>4||hydrologyVersion!=0&&!extremeCatalog)
+        if(hydrologyVersion<0||hydrologyVersion>5||hydrologyVersion!=0&&!extremeCatalog)
             throw new IllegalArgumentException("hydrology requires versioned extreme catalog");
         this.hydrologyVersion=hydrologyVersion;
         if(extremeCatalog&&elevationMode==0)throw new IllegalArgumentException("regional extreme catalog requires versioned elevation");
@@ -72,7 +72,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         Codec.BOOL.optionalFieldOf("spatial_audit_catalog",false).forGetter(d->d.spatialAuditCatalog),
         Codec.intRange(0,2).optionalFieldOf("elevation_mode",0).forGetter(d->d.elevationMode),
         Codec.BOOL.optionalFieldOf("extreme_catalog",false).forGetter(d->d.extremeCatalog),
-        Codec.intRange(0,4).optionalFieldOf("hydrology_version",0).forGetter(d->d.hydrologyVersion)
+        Codec.intRange(0,5).optionalFieldOf("hydrology_version",0).forGetter(d->d.hydrologyVersion)
     ).apply(i,GeoMorphMetricDensity::new));
     private static final KeyDispatchDataCodec<GeoMorphMetricDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
     private DensityFunction.SinglePointContext point(int x,int z){
@@ -160,7 +160,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     }
     private GeoMorphHydrology29.Sample hydroSample(int x,int z,double original){
         if(hydrologyVersion==1)return hydro().sample(x,z,original);
-        if(hydrologyVersion==4)return hydroLake().sample(x,z,original);
+        if(hydrologyVersion>=4)return hydroLake().sample(x,z,original);
         if(hydrologyVersion==3){
             var v3=hydro31.get();
             if(v3==null){
@@ -179,7 +179,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     private GeoMorphHydrology32.Engine hydroLake(){
         var v4=hydro32.get();
         if(v4==null){
-            hydro32.compareAndSet(null,new GeoMorphHydrology32.Engine(this::rawMapped,this::hydroRunoff));
+            hydro32.compareAndSet(null,new GeoMorphHydrology32.Engine(this::rawMapped,this::hydroRunoff,hydrologyVersion==5));
             v4=hydro32.get();
         }
         return v4;
@@ -215,7 +215,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
             }
             if(found>=3)break;
         }
-        if(hydrologyVersion==4){
+        if(hydrologyVersion>=4){
             // Two separated submerged columns at one stage, using the same real
             // seeded terrain and exact aquifer band as runtime.
             int sea=elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y;

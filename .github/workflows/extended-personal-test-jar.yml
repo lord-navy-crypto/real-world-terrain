@@ -117,7 +117,11 @@ jobs:
                       sig=json.loads(z.read("data/realscale/worldgen/density_function/"+folder+"/height_signal.json"))
                       assert sig["hydrology_version"]==4 and sig["elevation_mode"]==mode
                   assert "org/realscale/neoforge/GeoMorphHydrology32.class" in keys
-                  for old,new in (("geomorph_72_three_realms","geomorph_120_hydrology_v4_three_realms"),("geomorph_72_extended","geomorph_120_hydrology_v4_extended")):
+                  for folder,mode in (("geomorph_120_hydrology_v5",1),("geomorph_120_hydrology_v5_extended",2)):
+                      sig=json.loads(z.read("data/realscale/worldgen/density_function/"+folder+"/height_signal.json"))
+                      assert sig["hydrology_version"]==5 and sig["elevation_mode"]==mode
+                  assert "org/realscale/neoforge/GeoMorphErosion33.class" in keys
+                  for old,new in (("geomorph_72_three_realms","geomorph_120_hydrology_v5_three_realms"),("geomorph_72_extended","geomorph_120_hydrology_v5_extended")):
                       assert "data/realscale/worldgen/noise_settings/"+old+".json" in keys
                       p=json.loads(z.read("data/realscale/worldgen/world_preset/"+old+".json"))
                       assert p["dimensions"]["minecraft:overworld"]["generator"]["settings"]=="realscale:"+new
@@ -153,6 +157,7 @@ jobs:
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphHydrology30Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphHydrology31Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphHydrology32Test.xml
+            neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphErosion33Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.RealScaleSpawnSearchTest.xml
           if-no-files-found: error
           retention-days: 14
