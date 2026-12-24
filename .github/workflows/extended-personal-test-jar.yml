@@ -130,7 +130,12 @@ jobs:
                       sig=json.loads(z.read("data/realscale/worldgen/density_function/"+folder+"/height_signal.json"))
                       assert sig["hydrology_version"]==7 and sig["elevation_mode"]==mode
                   assert "org/realscale/neoforge/GeoMorphGroundwater38.class" in keys
-                  for old,new in (("geomorph_72_three_realms","geomorph_120_hydrology_v7_three_realms"),("geomorph_72_extended","geomorph_120_hydrology_v7_extended")):
+                  for folder,mode in (("geomorph_120_hydrology_v8",1),("geomorph_120_hydrology_v8_extended",2)):
+                      sig=json.loads(z.read("data/realscale/worldgen/density_function/"+folder+"/height_signal.json"))
+                      assert sig["hydrology_version"]==8 and sig["elevation_mode"]==mode
+                  for cls in ("GeoMorphMegaCaves40","GeoMorphTectonics40","GeoMorphSediment40"):
+                      assert "org/realscale/neoforge/"+cls+".class" in keys
+                  for old,new in (("geomorph_72_three_realms","geomorph_120_hydrology_v8_three_realms"),("geomorph_72_extended","geomorph_120_hydrology_v8_extended")):
                       assert "data/realscale/worldgen/noise_settings/"+old+".json" in keys
                       p=json.loads(z.read("data/realscale/worldgen/world_preset/"+old+".json"))
                       assert p["dimensions"]["minecraft:overworld"]["generator"]["settings"]=="realscale:"+new
@@ -172,6 +177,7 @@ jobs:
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphCoastGeology37Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphGroundwater38Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphSpawn39Test.xml
+            neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphMega40Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.RealScaleSpawnSearchTest.xml
           if-no-files-found: error
           retention-days: 14

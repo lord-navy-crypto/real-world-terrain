@@ -122,12 +122,13 @@ public final class GeoMorphHydrology32 {
     }
     public static final class Engine {
         private final GeoMorphHydrology31.Engine base;
-        private final boolean erosion;
+        private final boolean erosion,sediment;
         private final GeoMorphSingleFlight36<Plan> plans=new GeoMorphSingleFlight36<>(RealScalePerformanceProfile.hydrologyPlanSlots());
         private final ThreadLocal<Recent> recent=ThreadLocal.withInitial(Recent::new);
         private static final class Recent {long key;Plan plan;}
         public Engine(GeoMorphHydrology31.Heights h,GeoMorphHydrology31.Runoff q){this(h,q,false);}
-        public Engine(GeoMorphHydrology31.Heights h,GeoMorphHydrology31.Runoff q,boolean erosion){base=new GeoMorphHydrology31.Engine(h,q);this.erosion=erosion;}
+        public Engine(GeoMorphHydrology31.Heights h,GeoMorphHydrology31.Runoff q,boolean erosion){this(h,q,erosion,false);}
+        public Engine(GeoMorphHydrology31.Heights h,GeoMorphHydrology31.Runoff q,boolean erosion,boolean sediment){base=new GeoMorphHydrology31.Engine(h,q);this.erosion=erosion;this.sediment=sediment;}
         public Engine(GeoMorphHydrology31.Heights h){this(h,(x,z)->GeoMorphHydrology31.UNIT);}
         Plan plan(int tx,int tz){
             long key=((long)tx<<32)|(tz&0xffffffffL);var r=recent.get();
@@ -167,7 +168,7 @@ public final class GeoMorphHydrology32 {
                     best=w;bed=Math.min(original,target);water=dist<6?stage:0;
                 }
             }
-            if(best<=0)return base.sample(x,z,original,erosion);
+            if(best<=0)return base.sample(x,z,original,erosion,sediment);
             var river=base.sample(x,z,original);
             double terrain=Math.min(river.terrain(),GeoMorphHydrology31.mix(original,bed,best));
             if(water>0&&terrain<water)return new GeoMorphHydrology29.Sample(terrain,water,true);

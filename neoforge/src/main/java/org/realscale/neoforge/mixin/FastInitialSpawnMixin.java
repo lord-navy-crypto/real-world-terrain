@@ -146,7 +146,9 @@ public abstract class FastInitialSpawnMixin {
                         ||id.equals("realscale:geomorph_120_hydrology_v6_three_realms")
                         ||id.equals("realscale:geomorph_120_hydrology_v6_extended")
                         ||id.equals("realscale:geomorph_120_hydrology_v7_three_realms")
-                        ||id.equals("realscale:geomorph_120_hydrology_v7_extended");
+                        ||id.equals("realscale:geomorph_120_hydrology_v7_extended")
+                        ||id.equals("realscale:geomorph_120_hydrology_v8_three_realms")
+                        ||id.equals("realscale:geomorph_120_hydrology_v8_extended");
                 }).orElse(false);
         RealScaleSpawnSearch.Probe estimate=(x,z)->{
             if(!level.getWorldBorder().isWithinBounds(new BlockPos(x,sea,z)))return null;

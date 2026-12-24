@@ -550,6 +550,24 @@ def main(root,expected_preset,profile):
                     raise AssertionError("Far route did not complete every waypoint")
                 print("QA_DISTANT_ROUTE_ALL_SAVED_PASS:",len(results),
                       "waypoints",flush=True)
+                if os.getenv("REALSCALE_MEGA_CHECK")=="1":
+                    verified_caves=[]
+                    for kind,need in (("AIR",2),("WATER",1)):
+                        candidates=list(dict.fromkeys(tuple(map(int,m)) for m in
+                            re.findall(r"REALSCALE_MEGA40_"+kind+r" (-?\d+) (-?\d+) (-?\d+)","".join(lines))))
+                        if len(candidates)<need:
+                            raise RuntimeError(f"Megacave seeded audit lacks {kind} targets: {candidates}")
+                        for x,y,z in candidates[:need]:
+                            rcon.send(f"execute in minecraft:overworld run forceload add {x} {z}")
+                            await_full_chunk(rcon,x,z,timeout_seconds=180)
+                            kinds=("air","cave_air","void_air") if kind=="AIR" else ("water",)
+                            if not any("Seed:" in rcon.send(f"execute in minecraft:overworld if block {x} {y} {z} minecraft:{block} run seed") for block in kinds):
+                                raise RuntimeError(f"Megacave {kind} missing at {x},{y},{z}")
+                            rcon.send("save-all flush")
+                            rcon.send(f"execute in minecraft:overworld run forceload remove {x} {z}")
+                            verified_caves.append([kind,x,y,z])
+                    print("REALSCALE_MEGA40_ACTUAL_BLOCKS_PASS:",verified_caves,flush=True)
+                    (root/"build"/"rcon_mega40.json").write_text(json.dumps(verified_caves,indent=2)+"\n")
                 if os.getenv("REALSCALE_HYDROLOGY_CHECK")=="1":
                     # The density/aquifer hook reports only generated river
                     # water, not ocean/aquifer water. Verify actual final blocks.

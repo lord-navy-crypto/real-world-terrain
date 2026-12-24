@@ -7,7 +7,10 @@ public final class GeoMorphGeology37 {
     private GeoMorphGeology37(){}
     public record Weights(double karst,double volcanic,double fracture){}
     public record Column(double surface,int sea,double karst,double volcanic,double fracture,
-                         double channel,double tube,double joint,double waterHead,double recharge){
+                         double channel,double tube,double joint,double waterHead,double recharge,GeoMorphMegaCaves40.Column mega){
+        public Column(double surface,int sea,double karst,double volcanic,double fracture,double channel,double tube,double joint,double waterHead,double recharge){
+            this(surface,sea,karst,volcanic,fracture,channel,tube,joint,waterHead,recharge,null);
+        }
         public Column(double surface,int sea,double karst,double volcanic,double fracture,double channel,double tube,double joint,double waterHead){
             this(surface,sea,karst,volcanic,fracture,channel,tube,joint,waterHead,0);
         }
@@ -15,13 +18,15 @@ public final class GeoMorphGeology37 {
         public double strength(int y){
             double depth=surface-y;
             double shaft=y>sea+8?GeoMorphGroundwater38.shaft(depth,recharge):0;
-            if(!eligible(y))return shaft;
+            double giant=mega==null?0:mega.strength(y);
+            if(!eligible(y))return Math.max(shaft,giant);
             double k=(channel*channel+sq((depth-72)/13.0));
             double v=(tube*tube+sq((depth-49)/7.0));
             double f=(joint*joint+sq((depth-116)/64.0));
-            return Math.max(shaft,Math.max(positive(1-k)*karst,Math.max(positive(1-v)*volcanic,positive(1-f)*fracture)));
+            return Math.max(giant,Math.max(shaft,Math.max(positive(1-k)*karst,Math.max(positive(1-v)*volcanic,positive(1-f)*fracture))));
         }
         public boolean flooded(int y){
+            if(mega!=null&&mega.flooded(y))return true;
             if(y<=sea+8||y>=waterHead)return false;
             if(GeoMorphGroundwater38.shaft(surface-y,recharge)>.12)return true;
             return eligible(y)&&karst>.35&&positive(1-channel*channel-sq((surface-y-72)/13.0))*karst>.12;
@@ -51,9 +56,10 @@ public final class GeoMorphGeology37 {
     static double carve(java.util.Optional<net.minecraft.world.level.levelgen.DensityFunction> input,
                         net.minecraft.world.level.levelgen.DensityFunction.FunctionContext ctx,double original){
         // Do not request geological metadata for air, surface roof or deep strata.
-        if(input.isEmpty()||original<=0||original>1.875)return 0;
+        if(input.isEmpty()||original<=0||original>3.0)return 0;
         var f=GeoMorphPreliminaryDensity.unwrap(input.get());
         if(!(f instanceof GeoMorphMetricDensity metric)||!metric.geologyEnabled())return 0;
+        if(original>1.875&&!metric.megaEnabled40())return 0;
         // Preserve the old 32-block roof except at an explicit V7 recharge
         // point under modeled standing/flowing surface water.
         if(original<.25&&(!metric.rechargeEnabled38()||metric.riverBand(ctx.blockX(),ctx.blockZ())==0))return 0;

@@ -77,8 +77,23 @@ jobs:
             seed: 314159
             spawn: altitude
             altitude: 2000
+          - preset: geomorph_72_extended
+            seed: 314159
+            spawn: altitude
+            altitude: 300
+            structures: 'on'
+            legacy: true
+          - preset: geomorph_72_extended
+            seed: 314159
+            spawn: altitude
+            altitude: 300
+            structures: 'off'
+            legacy: true
     steps:
       - uses: actions/checkout@v4
+      - name: Select preserved V7 noise graph for historical lake control
+        if: matrix.legacy == true
+        run: sed -i 's/geomorph_120_hydrology_v8_extended/geomorph_120_hydrology_v7_extended/g' neoforge/src/main/resources/data/realscale/worldgen/world_preset/geomorph_72_extended.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -113,14 +128,16 @@ jobs:
         env:
           JAVA_TOOL_OPTIONS: '-Drealscale.density.profile=true -Drealscale.hydrology.audit=true -Drealscale.spawn.audit=true'
           REALSCALE_HYDROLOGY_CHECK: '1'
-          REALSCALE_LAKE_PORTAL_CONTROL: ${{ matrix.structures != 'off' && matrix.preset == 'geomorph_72_extended' && matrix.seed == 314159 && matrix.spawn == 'altitude' && matrix.altitude == 300 && 'on' || 'off' }}
-          REALSCALE_LAKE_REGRESSION_35: ${{ matrix.preset == 'geomorph_72_extended' && matrix.seed == 314159 && matrix.spawn == 'altitude' && matrix.altitude == 300 && '1' || '0' }}
+          REALSCALE_MEGA_CHECK: ${{ matrix.legacy != true && matrix.spawn == 'random' && matrix.seed == 8128 && '1' || '0' }}
+          REALSCALE_LAKE_PORTAL_CONTROL: ${{ matrix.legacy == true && matrix.structures != 'off' && matrix.preset == 'geomorph_72_extended' && matrix.seed == 314159 && matrix.spawn == 'altitude' && matrix.altitude == 300 && 'on' || 'off' }}
+          REALSCALE_LAKE_REGRESSION_35: ${{ matrix.legacy == true && matrix.preset == 'geomorph_72_extended' && matrix.seed == 314159 && matrix.spawn == 'altitude' && matrix.altitude == 300 && '1' || '0' }}
         run: |
+          if [ "$REALSCALE_MEGA_CHECK" = 1 ]; then export JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS -Drealscale.mega.audit=true"; fi
           python3 ../qa/neoforge/test_lake_portal39.py
           python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:${{ matrix.preset }}' distant_route
           grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_route_server.log
           if [ '${{ matrix.preset }}' = geomorph_72_extended ]; then
-            grep -q "REALSCALE_EXTENDED_VERTICAL_GUARD realscale:geomorph_120_hydrology_v7_extended sea=-1905 min=-2032 height=4064" build/rcon_distant_route_server.log
+            grep -q "REALSCALE_EXTENDED_VERTICAL_GUARD realscale:geomorph_120_hydrology_v${{ matrix.legacy == true && '7' || '8' }}_extended sea=-1905 min=-2032 height=4064" build/rcon_distant_route_server.log
           fi
           if [ '${{ matrix.spawn }}' = altitude ]; then
             python3 ../qa/neoforge/verify_altitude_spawn.py '${{ matrix.preset }}' '${{ matrix.altitude }}'
@@ -130,12 +147,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: GeoMorph100-worldgen-${{ matrix.preset }}-${{ matrix.seed }}-${{ matrix.spawn }}-${{ matrix.altitude }}-${{ matrix.structures || 'on' }}
+          name: GeoMorph100-worldgen-${{ matrix.preset }}-${{ matrix.seed }}-${{ matrix.spawn }}-${{ matrix.altitude }}-${{ matrix.structures || 'on' }}-${{ matrix.legacy == true && 'v7-control' || 'v8' }}
           path: |
             neoforge/build/rcon_distant_route_server.log
             neoforge/build/*stall_fingerprint.json
             neoforge/build/rcon_distant_route_timing.json
             neoforge/build/rcon_hydrology29_water.json
             neoforge/build/rcon_lake_failure.json
+            neoforge/build/rcon_mega40.json
           if-no-files-found: warn
 

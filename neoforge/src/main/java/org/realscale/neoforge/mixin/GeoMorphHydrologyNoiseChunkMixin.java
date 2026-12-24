@@ -39,7 +39,7 @@ public abstract class GeoMorphHydrologyNoiseChunkMixin implements GeoMorphHydrol
         realscale$riverBand29(x,z); // ensures exact column tag and surface
         int i=((z&15)<<4)|(x&15);
         double depth=realscale$surface37[i]-y;
-        if(depth<0||depth>240||depth<32&&(!realscale$hydro29.rechargeEnabled38()||realscale$bands29[i]==0))return false;
+        if(depth<0||depth>(realscale$hydro29.megaEnabled40()?GeoMorphMegaCaves40.MAX_DEPTH:240)||depth<32&&(!realscale$hydro29.rechargeEnabled38()||realscale$bands29[i]==0))return false;
         var column=realscale$geology37[i];
         if(column==null){column=realscale$hydro29.geologyColumn(x,z);realscale$geology37[i]=column;}
         return column.flooded(y);
