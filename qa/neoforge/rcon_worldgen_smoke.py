@@ -26,6 +26,23 @@ HEADER=struct.Struct("<iii")
 # negative coordinates. No preloading/ticket batching between waypoints.
 FAR_ROUTE_SITES=((1024,1024),(-2048,1536),(4096,-2048))
 
+def lake_failure_column(root,rcon,x,y,z):
+    from realscale_headless_qa import iter_region_chunks, get_block
+    rcon.send("save-all flush")
+    cx,cz=x//16,z//16
+    name=f"r.{cx//32}.{cz//32}.mca"
+    paths=list(root.glob("run/**/geomorph100-qa/region/"+name))
+    result={"x":x,"y":y,"z":z,"saved_blocks":{}}
+    for path in sorted(paths,key=lambda p:p.stat().st_mtime,reverse=True):
+        for chunk in iter_region_chunks(path):
+            if chunk.get("xPos")==cx and chunk.get("zPos")==cz:
+                result["saved_blocks"]={str(yy):get_block(chunk,x%16,yy,z%16) for yy in range(y-4,y+4)}
+                break
+        if result["saved_blocks"]:break
+    print("REALSCALE_LAKE_BLOCK_DIAGNOSTIC:",json.dumps(result),flush=True)
+    (root/"build"/"rcon_lake_failure.json").write_text(json.dumps(result,indent=2)+"\n")
+    return result
+
 def find_game_jvm_pid():
     listing=subprocess.run(["jcmd","-l"],capture_output=True,text=True,timeout=12)
     candidates=[]
@@ -522,7 +539,11 @@ def main(root,expected_preset,profile):
                     print("REALSCALE_HYDROLOGY29_PERSISTED_WATER_PASS:",verified,flush=True)
                     lake_sites=list(dict.fromkeys(tuple(map(int,m)) for m in
                         re.findall(r"REALSCALE_LAKE_TARGET32 (-?\d+) (-?\d+) (-?\d+)","".join(lines))))
-                    if lake_sites:
+                    lake_groups=[lake_sites] if lake_sites else []
+                    if os.environ.get("REALSCALE_LAKE_REGRESSION_35")=="1":
+                        fixed=[(23296,-1652,-82176),(23136,-1652,-82304)]
+                        if set(fixed)!=set(lake_sites):lake_groups.append(fixed)
+                    for lake_sites in lake_groups:
                         if len(lake_sites)!=2 or lake_sites[0][1]!=lake_sites[1][1]:
                             raise RuntimeError("Lake audit did not return two distinct equal-stage points")
                         for x,y,z in lake_sites:
@@ -530,10 +551,13 @@ def main(root,expected_preset,profile):
                             await_full_chunk(rcon,x,z,timeout_seconds=180)
                             reply=rcon.send(f"execute in minecraft:overworld if block {x} {y} {z} minecraft:water run seed")
                             rcon.send(f"execute in minecraft:overworld run forceload remove {x} {z}")
-                            if "Seed:" not in reply:raise RuntimeError(f"Expected lake water missing: {x},{y},{z}")
+                            if "Seed:" not in reply:
+                                try:diagnostic=lake_failure_column(root,rcon,x,y,z)
+                                except Exception as error:diagnostic={"saved_blocks":{},"diagnostic_error":str(error)}
+                                raise RuntimeError(f"Expected lake water missing: {x},{y},{z}; saved={diagnostic['saved_blocks']}")
                         rcon.send("save-all flush")
                         print("REALSCALE_LAKE32_EQUAL_STAGE_PASS:",lake_sites,flush=True)
-                    elif "REALSCALE_LAKE_TARGET32_NOT_FOUND" in "".join(lines):
+                    if not lake_groups and "REALSCALE_LAKE_TARGET32_NOT_FOUND" in "".join(lines):
                         print("REALSCALE_LAKE32_NO_CANDIDATE_IN_BOUNDED_AUDIT",flush=True)
 
 

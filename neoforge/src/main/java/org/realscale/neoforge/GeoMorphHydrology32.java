@@ -123,7 +123,7 @@ public final class GeoMorphHydrology32 {
     public static final class Engine {
         private final GeoMorphHydrology31.Engine base;
         private final boolean erosion;
-        private final Map<Long,Plan> plans=new LinkedHashMap<>(8,.75f,true);
+        private final GeoMorphSingleFlight36<Plan> plans=new GeoMorphSingleFlight36<>(8);
         private final ThreadLocal<Recent> recent=ThreadLocal.withInitial(Recent::new);
         private static final class Recent {long key;Plan plan;}
         public Engine(GeoMorphHydrology31.Heights h,GeoMorphHydrology31.Runoff q){this(h,q,false);}
@@ -132,14 +132,7 @@ public final class GeoMorphHydrology32 {
         Plan plan(int tx,int tz){
             long key=((long)tx<<32)|(tz&0xffffffffL);var r=recent.get();
             if(r.plan!=null&&r.key==key)return r.plan;
-            Plan p;synchronized(plans){p=plans.get(key);}
-            if(p==null){
-                Plan fresh=new Plan(tx,tz,base.plan(tx,tz));
-                synchronized(plans){
-                    p=plans.get(key);
-                    if(p==null){p=fresh;plans.put(key,p);if(plans.size()>8)plans.remove(plans.keySet().iterator().next());}
-                }
-            }
+            Plan p=plans.get(key,()->new Plan(tx,tz,base.plan(tx,tz)));
             r.key=key;r.plan=p;return p;
         }
         Lake lakeAt(int x,int z,double original){

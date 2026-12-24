@@ -8,6 +8,7 @@ final class GeoMorphColumnMemo {
     private final long[] tags,valid;
     private final boolean[] occupied;
     private final double[] values;
+    private long[] bands;
     private long hotTag;
     private int hotSlot=-1,lastIndex;
     GeoMorphColumnMemo(){
@@ -36,7 +37,14 @@ final class GeoMorphColumnMemo {
         return (valid[lastIndex>>>6]&(1L<<(lastIndex&63)))!=0;
     }
     double value(){return values[lastIndex];}
-    void store(double value){
+    long band(){return bands==null?0:bands[lastIndex];}
+    void store(double value,long band){
+        if(bands==null&&band!=0)bands=new long[values.length];
+        if(bands!=null)bands[lastIndex]=band;
+        storeValue(value);
+    }
+    void store(double value){store(value,0);}
+    private void storeValue(double value){
         values[lastIndex]=value;
         valid[lastIndex>>>6]|=1L<<(lastIndex&63);
     }

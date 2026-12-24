@@ -175,8 +175,7 @@ public final class GeoMorphHydrology31 {
         private final Heights source;
         private final Runoff climate;
         private record RawTile(double[] height,int[] runoff){}
-        private final Map<Long,RawTile> rawTiles=new LinkedHashMap<>(128,.75f,true);
-        private static final int RAW_TILES=256;
+        private final GeoMorphSingleFlight36<RawTile> rawTiles=new GeoMorphSingleFlight36<>(256);
         private final ThreadLocal<RawRecent> rawRecent=ThreadLocal.withInitial(RawRecent::new);
         private static final class RawRecent {long key;RawTile data;}
         private RawTile rawTile(int x,int z){
@@ -186,23 +185,15 @@ public final class GeoMorphHydrology31 {
             var r=rawRecent.get();
             RawTile a=r.key==key?r.data:null;
             if(a==null){
-                synchronized(rawTiles){a=rawTiles.get(key);}
-                if(a==null){
+                a=rawTiles.get(key,()->{
                     double[] h=new double[TILE*TILE];int[] q=new int[h.length];
                     for(int iz=0;iz<TILE;iz++)for(int ix=0;ix<TILE;ix++){
                         int xx=(tx*TILE+ix)*STEP,zz=(tz*TILE+iz)*STEP,i=iz*TILE+ix;
                         h[i]=source.at(xx,zz);
                         if(h[i]>0)q[i]=climate.at(xx,zz);
                     }
-                    RawTile fresh=new RawTile(h,q);
-                    synchronized(rawTiles){
-                        a=rawTiles.get(key);
-                        if(a==null){
-                            a=fresh;rawTiles.put(key,a);
-                            if(rawTiles.size()>RAW_TILES)rawTiles.remove(rawTiles.keySet().iterator().next());
-                        }
-                    }
-                }
+                    return new RawTile(h,q);
+                });
                 r.key=key;r.data=a;
             }
             return a;
@@ -212,7 +203,7 @@ public final class GeoMorphHydrology31 {
         }
         private double cachedRaw(int x,int z){return rawTile(x,z).height()[rawIndex(x,z)];}
         private int cachedRunoff(int x,int z){return rawTile(x,z).runoff()[rawIndex(x,z)];}
-        private final Map<Long,Plan> plans=new LinkedHashMap<>(8,.75f,true);
+        private final GeoMorphSingleFlight36<Plan> plans=new GeoMorphSingleFlight36<>(8);
         private final ThreadLocal<Recent> recent=ThreadLocal.withInitial(Recent::new);
         private static final class Recent {int tx,tz;Plan plan;}
         public Engine(Heights source){this(source,(x,z)->UNIT);}
@@ -221,18 +212,7 @@ public final class GeoMorphHydrology31 {
             Recent r=recent.get();
             if(r.plan!=null&&r.tx==tx&&r.tz==tz)return r.plan;
             long key=((long)tx<<32)|(tz&0xffffffffL);
-            Plan p;
-            synchronized(plans){p=plans.get(key);}
-            if(p==null){
-                Plan fresh=new Plan(tx,tz,this::cachedRaw,this::cachedRunoff);
-                synchronized(plans){
-                    p=plans.get(key);
-                    if(p==null){
-                        p=fresh;plans.put(key,p);
-                        if(plans.size()>8)plans.remove(plans.keySet().iterator().next());
-                    }
-                }
-            }
+            Plan p=plans.get(key,()->new Plan(tx,tz,this::cachedRaw,this::cachedRunoff));
             r.tx=tx;r.tz=tz;r.plan=p;return p;
         }
         public GeoMorphHydrology29.Sample sample(int x,int z,double original){return sample(x,z,original,false);}

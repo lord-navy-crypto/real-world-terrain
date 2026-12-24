@@ -140,16 +140,17 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         if(hit)return m.value();
         double mapped=rawMapped(x,z);
         double value=mapped/128.0;
+        long band=0;
         if(hydrologyVersion!=0&&mapped>0){
             var sample=hydroSample(x,z,mapped);
             value=sample.terrain()/128.0;
+            band=sample.band(elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y);
             if(HYDRO_AUDIT&&HYDRO_PLANS.get()<16){
-                long band=sample.band(elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y);
                 if(band!=0&&HYDRO_PLANS.getAndIncrement()<16)
                     System.err.println("REALSCALE_HYDRO_PLAN29 "+x+" "+(int)band+" "+z);
             }
         }
-        m.store(value);return value;
+        m.store(value,band);return value;
     }
     public boolean hydrologyEnabled(){return hydrologyVersion!=0;}
     private GeoMorphHydrology29.Engine hydro(){
@@ -190,9 +191,9 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     }
     public long riverBand(int x,int z){
         if(!hydrologyEnabled())return 0;
-        double original=rawMapped(x,z);
-        if(original<=0)return 0;
-        return hydroSample(x,z,original).band(elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y);
+        GeoMorphColumnMemo m=memo.get();
+        if(!m.lookup(x,z))computeUnprofiled(point(x,z));
+        return m.band();
     }
     /** CI-only: search seeded terrain, not the final blocks, for physically
      * testable channel centers. No generation order or production state changes. */
