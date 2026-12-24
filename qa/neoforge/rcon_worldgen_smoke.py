@@ -30,15 +30,40 @@ def lake_failure_column(root,rcon,x,y,z):
     from realscale_headless_qa import iter_region_chunks, get_block
     rcon.send("save-all flush")
     cx,cz=x//16,z//16
-    name=f"r.{cx//32}.{cz//32}.mca"
-    paths=list(root.glob("run/**/geomorph100-qa/region/"+name))
-    result={"x":x,"y":y,"z":z,"saved_blocks":{}}
-    for path in sorted(paths,key=lambda p:p.stat().st_mtime,reverse=True):
-        for chunk in iter_region_chunks(path):
-            if chunk.get("xPos")==cx and chunk.get("zPos")==cz:
-                result["saved_blocks"]={str(yy):get_block(chunk,x%16,yy,z%16) for yy in range(y-4,y+4)}
-                break
-        if result["saved_blocks"]:break
+    result={"x":x,"y":y,"z":z,"saved_blocks":{},"structure_references":{},
+            "nearby_structure_starts":[],"nearby_portal_blocks":{},"same_stage_water":0}
+    chunks={}
+    # Include adjacent chunks even across a region boundary. Do not modify
+    # structures or relax the fixed-point water regression.
+    for rx in range((cx-2)//32,(cx+2)//32+1):
+        for rz in range((cz-2)//32,(cz+2)//32+1):
+            candidates=list(root.glob(f"run/**/geomorph100-qa/region/r.{rx}.{rz}.mca"))
+            for path in sorted(candidates,key=lambda p:p.stat().st_mtime,reverse=True)[:1]:
+                for chunk in iter_region_chunks(path):
+                    xx,zz=chunk.get("xPos"),chunk.get("zPos")
+                    if isinstance(xx,int) and isinstance(zz,int) and abs(xx-cx)<=2 and abs(zz-cz)<=2:
+                        chunks[xx,zz]=chunk
+    central=chunks.get((cx,cz))
+    if central:
+        result["saved_blocks"]={str(yy):get_block(central,x%16,yy,z%16) for yy in range(y-4,y+4)}
+        structures=central.get("structures",{})
+        refs=structures.get("References",structures.get("references",{}))
+        result["structure_references"]={key:list(value) for key,value in refs.items()}
+    for (xx,zz),chunk in chunks.items():
+        for key,start in chunk.get("structures",{}).get("starts",{}).items():
+            if not isinstance(start,dict) or start.get("id")=="INVALID":continue
+            result["nearby_structure_starts"].append({"id":key,"chunk":[xx,zz],
+                "pieces":[{"id":piece.get("id"),"BB":piece.get("BB")} for piece in start.get("Children",[])][:32]})
+    portal={"minecraft:obsidian","minecraft:crying_obsidian","minecraft:gold_block","minecraft:magma_block","minecraft:netherrack"}
+    for dx in range(-12,13):
+        for dz in range(-12,13):
+            xx,zz=x+dx,z+dz
+            chunk=chunks.get((xx//16,zz//16))
+            if not chunk:continue
+            for yy in range(y-6,y+7):
+                block=get_block(chunk,xx%16,yy,zz%16)
+                if yy==y and block=="minecraft:water":result["same_stage_water"]+=1
+                if block in portal:result["nearby_portal_blocks"][block]=result["nearby_portal_blocks"].get(block,0)+1
     print("REALSCALE_LAKE_BLOCK_DIAGNOSTIC:",json.dumps(result),flush=True)
     (root/"build"/"rcon_lake_failure.json").write_text(json.dumps(result,indent=2)+"\n")
     return result

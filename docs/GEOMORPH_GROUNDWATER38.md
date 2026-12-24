@@ -1,0 +1,7 @@
+# Test 38 / V7 — bounded recharge connectivity, exact spawn memo and lake forensics
+
+- V6 and earlier noise settings remain byte-identical. Both public presets select V7. New worlds only.
+- A recharge shaft is carved only at a strong carbonate junction under an existing modeled surface water band, at a sufficient elevation above sea level. Its vertical interval intersects the original carbonate passage at local depth 72. Density and groundwater use the same analytic shaft; dry surface roofs, lava tubes and legacy profiles remain protected. This is a static local connection, not a regional groundwater flow solver, spring-routing system or water mass balance.
+- Search-local exact height memo includes rejected and wet columns, avoids repeated exact generator probes across two spawn passes. It does not change candidate ordering or safety checks.
+- The existing fixed lake regression remains strict. Diagnostic records nearby portal blocks, structure starts and references, plus same-stage water. A separate identical-seed structure-disabled control distinguishes a post-noise feature from a missing water column. No structure removal, force filling, or weakened assertion.
+- New tests cover wet connectivity, dry and old roof, volcanic exclusion, vertical translation and memoized rejection. CI tests actual server worldgen independently; model calibration and actual performance improvement are not inferred from unit tests.

@@ -49,7 +49,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     }
     public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog,boolean spatialAuditCatalog,int elevationMode,boolean extremeCatalog,int hydrologyVersion){
         GeoMorphElevation19.validate(elevationMode);
-        if(hydrologyVersion<0||hydrologyVersion>6||hydrologyVersion!=0&&!extremeCatalog)
+        if(hydrologyVersion<0||hydrologyVersion>7||hydrologyVersion!=0&&!extremeCatalog)
             throw new IllegalArgumentException("hydrology requires versioned extreme catalog");
         this.hydrologyVersion=hydrologyVersion;
         if(extremeCatalog&&elevationMode==0)throw new IllegalArgumentException("regional extreme catalog requires versioned elevation");
@@ -73,7 +73,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         Codec.BOOL.optionalFieldOf("spatial_audit_catalog",false).forGetter(d->d.spatialAuditCatalog),
         Codec.intRange(0,2).optionalFieldOf("elevation_mode",0).forGetter(d->d.elevationMode),
         Codec.BOOL.optionalFieldOf("extreme_catalog",false).forGetter(d->d.extremeCatalog),
-        Codec.intRange(0,6).optionalFieldOf("hydrology_version",0).forGetter(d->d.hydrologyVersion)
+        Codec.intRange(0,7).optionalFieldOf("hydrology_version",0).forGetter(d->d.hydrologyVersion)
     ).apply(i,GeoMorphMetricDensity::new));
     private static final KeyDispatchDataCodec<GeoMorphMetricDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
     private DensityFunction.SinglePointContext point(int x,int z){
@@ -248,13 +248,14 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
 
     }
     public boolean geologyEnabled(){return hydrologyVersion>=6;}
+    public boolean rechargeEnabled38(){return hydrologyVersion>=7;}
     public GeoMorphGeology37.Column geologyColumn(int x,int z){
         return geologyMemo.get().get(x,z,()->{
             int sea=elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y;
             double surface=sea+128*computeUnprofiled(point(x,z));
             if(surface<=sea+40)return GeoMorphGeology37.column(x,z,surface,sea,new GeoMorphGeology37.Weights(0,0,0),0,0);
             long band=riverBand(x,z);
-            return GeoMorphGeology37.column(x,z,surface,sea,engine().geology(x,z),band,regionalSelector.compute(point(x,z)));
+            return GeoMorphGeology37.column(x,z,surface,sea,engine().geology(x,z),band,regionalSelector.compute(point(x,z)),rechargeEnabled38());
         });
     }
     /** Fast seed-consistent estimate omits regional drainage; finalists always
@@ -267,7 +268,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         int sea=elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y;
         if(y<=sea+8)return false;
         double depth=surface37(x,z)-y;
-        return depth>=32&&depth<=240&&geologyColumn(x,z).flooded(y);
+        return depth>=0&&depth<=240&&(depth>=32||rechargeEnabled38()&&riverBand(x,z)!=0)&&geologyColumn(x,z).flooded(y);
     }
     private double rawMapped(int x,int z){
         var point=point(x,z);

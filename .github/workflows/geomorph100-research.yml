@@ -46,6 +46,7 @@ jobs:
         seed: [8128, 314159]
         spawn: [random]
         altitude: [300]
+        structures: ['on']
         include:
           - preset: geomorph_72_three_realms
             seed: 8128
@@ -55,6 +56,11 @@ jobs:
             seed: 314159
             spawn: altitude
             altitude: 300
+          - preset: geomorph_72_extended
+            seed: 314159
+            spawn: altitude
+            altitude: 300
+            structures: 'off'
           - preset: geomorph_72_three_realms
             seed: 314159
             spawn: altitude
@@ -96,6 +102,7 @@ jobs:
           rcon.port=25575
           rcon.password=realscale_ci_probe_only
           online-mode=false
+          generate-structures=${{ matrix.structures == 'off' && 'false' || 'true' }}
           view-distance=2
           simulation-distance=2
           max-tick-time=-1
@@ -111,7 +118,7 @@ jobs:
           python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:${{ matrix.preset }}' distant_route
           grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_route_server.log
           if [ '${{ matrix.preset }}' = geomorph_72_extended ]; then
-            grep -q "REALSCALE_EXTENDED_VERTICAL_GUARD realscale:geomorph_120_hydrology_v6_extended sea=-1905 min=-2032 height=4064" build/rcon_distant_route_server.log
+            grep -q "REALSCALE_EXTENDED_VERTICAL_GUARD realscale:geomorph_120_hydrology_v7_extended sea=-1905 min=-2032 height=4064" build/rcon_distant_route_server.log
           fi
           if [ '${{ matrix.spawn }}' = altitude ]; then
             python3 ../qa/neoforge/verify_altitude_spawn.py '${{ matrix.preset }}' '${{ matrix.altitude }}'
@@ -121,7 +128,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: GeoMorph100-worldgen-${{ matrix.preset }}-${{ matrix.seed }}-${{ matrix.spawn }}-${{ matrix.altitude }}
+          name: GeoMorph100-worldgen-${{ matrix.preset }}-${{ matrix.seed }}-${{ matrix.spawn }}-${{ matrix.altitude }}-${{ matrix.structures || 'on' }}
           path: |
             neoforge/build/rcon_distant_route_server.log
             neoforge/build/*stall_fingerprint.json

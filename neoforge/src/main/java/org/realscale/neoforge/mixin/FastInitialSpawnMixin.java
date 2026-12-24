@@ -114,7 +114,7 @@ public abstract class FastInitialSpawnMixin {
         int target=RealScaleSpawnSearch.presetTarget(requested,sea,level.getMaxBuildHeight());
         if(target!=requested)System.err.println("REALSCALE_ALTITUDE_CLAMP requested="+requested+" target="+target+" sea="+sea);
         int[] probes={0},preliminary={0};
-        RealScaleSpawnSearch.Probe exact=(x,z)->{
+        RealScaleSpawnSearch.Probe exactRaw=(x,z)->{
             if(!level.getWorldBorder().isWithinBounds(new BlockPos(x,sea,z)))return null;
             probes[0]++;
             int floor=generator.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR,level,state);
@@ -122,6 +122,7 @@ public abstract class FastInitialSpawnMixin {
             int surface=generator.getBaseHeight(x,z,Heightmap.Types.WORLD_SURFACE,level,state);
             return surface==floor?floor:null;
         };
+        RealScaleSpawnSearch.Probe exact=RealScaleSpawnSearch.memoize(exactRaw);
         // These exact graph IDs share the contract preliminary(sea) =
         // sea-relative mapped altitude /128 + 0.390625. Never assume this
         // relationship for other packs or world generators.
@@ -143,7 +144,9 @@ public abstract class FastInitialSpawnMixin {
                         ||id.equals("realscale:geomorph_120_hydrology_v5_three_realms")
                         ||id.equals("realscale:geomorph_120_hydrology_v5_extended")
                         ||id.equals("realscale:geomorph_120_hydrology_v6_three_realms")
-                        ||id.equals("realscale:geomorph_120_hydrology_v6_extended");
+                        ||id.equals("realscale:geomorph_120_hydrology_v6_extended")
+                        ||id.equals("realscale:geomorph_120_hydrology_v7_three_realms")
+                        ||id.equals("realscale:geomorph_120_hydrology_v7_extended");
                 }).orElse(false);
         RealScaleSpawnSearch.Probe estimate=(x,z)->{
             if(!level.getWorldBorder().isWithinBounds(new BlockPos(x,sea,z)))return null;

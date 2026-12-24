@@ -14,6 +14,17 @@ public final class RealScaleSpawnSearch {
     private RealScaleSpawnSearch(){}
     public record Sample(int x,int y,int z,int altitude,long distanceSquared){}
     @FunctionalInterface public interface Probe {Integer dryHeight(int x,int z);}
+    /** Search-local exact probe cache, including null/unsafe results. Cleared
+     * once the search ends. No world-global or cross-seed state. */
+    public static Probe memoize(Probe source){
+        var values=new java.util.HashMap<Long,Integer>();
+        return (x,z)->{
+            long key=((long)x<<32)|(z&0xffffffffL);
+            if(values.containsKey(key))return values.get(key);
+            Integer v=source.dryHeight(x,z);
+            values.put(key,v);return v;
+        };
+    }
     public static int target(int request,int sea,int maxExclusive){return Math.max(0,Math.min(request,maxExclusive-sea-2));}
     /** Preset caps apply to mapped altitude, never absolute Minecraft Y. */
     public static int presetCap(int sea){return sea==ExtendedVerticalMath.SEA_LEVEL?3800:1840;}
