@@ -175,7 +175,7 @@ public final class GeoMorphHydrology31 {
         private final Heights source;
         private final Runoff climate;
         private record RawTile(double[] height,int[] runoff){}
-        private final GeoMorphSingleFlight36<RawTile> rawTiles=new GeoMorphSingleFlight36<>(256);
+        private final GeoMorphSingleFlight36<RawTile> rawTiles=new GeoMorphSingleFlight36<>(RealScalePerformanceProfile.cacheSlots("geomorph_hydrology_raw",256));
         private final ThreadLocal<RawRecent> rawRecent=ThreadLocal.withInitial(RawRecent::new);
         private static final class RawRecent {long key;RawTile data;}
         private RawTile rawTile(int x,int z){
@@ -203,7 +203,7 @@ public final class GeoMorphHydrology31 {
         }
         private double cachedRaw(int x,int z){return rawTile(x,z).height()[rawIndex(x,z)];}
         private int cachedRunoff(int x,int z){return rawTile(x,z).runoff()[rawIndex(x,z)];}
-        private final GeoMorphSingleFlight36<Plan> plans=new GeoMorphSingleFlight36<>(8);
+        private final GeoMorphSingleFlight36<Plan> plans=new GeoMorphSingleFlight36<>(RealScalePerformanceProfile.hydrologyPlanSlots());
         private final ThreadLocal<Recent> recent=ThreadLocal.withInitial(Recent::new);
         private static final class Recent {int tx,tz;Plan plan;}
         public Engine(Heights source){this(source,(x,z)->UNIT);}
@@ -214,6 +214,25 @@ public final class GeoMorphHydrology31 {
             long key=((long)tx<<32)|(tz&0xffffffffL);
             Plan p=plans.get(key,()->new Plan(tx,tz,this::cachedRaw,this::cachedRunoff));
             r.tx=tx;r.tz=tz;r.plan=p;return p;
+        }
+        /** Depositional fan supported only by a real routed land-to-sea
+         * edge. Preserve the river center and bound marine shoaling. */
+        double coastalDeposit(int x,int z,double original){
+            int gx=Math.floorDiv(x,STEP),gz=Math.floorDiv(z,STEP);
+            Plan p=plan(Math.floorDiv(gx,TILE),Math.floorDiv(gz,TILE));
+            double deposit=0;
+            for(int iz=gz-2;iz<=gz+2;iz++)for(int ix=gx-2;ix<=gx+2;ix++){
+                int i=p.node(ix,iz),j=p.next[i];
+                if(j<0||p.height[i]<=0||p.height[j]>0||p.count[i]<3)continue;
+                double dx=(p.gx(j)-ix)*(double)STEP,dz=(p.gz(j)-iz)*(double)STEP;
+                double len=Math.hypot(dx,dz);
+                double px=x-(p.gx(j)*(double)STEP),pz=z-(p.gz(j)*(double)STEP);
+                double along=(px*dx+pz*dz)/len,side=Math.abs(px*dz-pz*dx)/len;
+                double fan=GeoMorphCoast37.window(along,-96,220,64)
+                        *ease((side-12)/18)*(1-ease((side-35)/90));
+                deposit=Math.max(deposit,fan*Math.min(5,1+Math.sqrt(p.count[i])*.4));
+            }
+            return Math.min(5,deposit)*(1-ease(Math.abs(original)/32));
         }
         public GeoMorphHydrology29.Sample sample(int x,int z,double original){return sample(x,z,original,false);}
         public GeoMorphHydrology29.Sample sample(int x,int z,double original,boolean erosion){

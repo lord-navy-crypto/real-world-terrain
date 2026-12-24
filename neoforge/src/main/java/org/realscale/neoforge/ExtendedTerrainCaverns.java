@@ -7,12 +7,14 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 
 /** Legacy cave topology in sea-relative coordinates, with local mountain-depth guards. */
 public record ExtendedTerrainCaverns(DensityFunction base,
-        DensityFunction smallCaves, DensityFunction warp) implements DensityFunction.SimpleFunction {
+        DensityFunction smallCaves, DensityFunction warp, java.util.Optional<DensityFunction> geology) implements DensityFunction.SimpleFunction {
+    public ExtendedTerrainCaverns(DensityFunction base,DensityFunction smallCaves,DensityFunction warp){this(base,smallCaves,warp,java.util.Optional.empty());}
     public static final MapCodec<ExtendedTerrainCaverns> MAP_CODEC =
         RecordCodecBuilder.mapCodec(i -> i.group(
             DensityFunction.HOLDER_HELPER_CODEC.fieldOf("base").forGetter(ExtendedTerrainCaverns::base),
             DensityFunction.HOLDER_HELPER_CODEC.fieldOf("small_caves").forGetter(ExtendedTerrainCaverns::smallCaves),
-            DensityFunction.HOLDER_HELPER_CODEC.fieldOf("warp").forGetter(ExtendedTerrainCaverns::warp)
+            DensityFunction.HOLDER_HELPER_CODEC.fieldOf("warp").forGetter(ExtendedTerrainCaverns::warp),
+            DensityFunction.HOLDER_HELPER_CODEC.optionalFieldOf("geology").forGetter(ExtendedTerrainCaverns::geology)
         ).apply(i, ExtendedTerrainCaverns::new));
     private static final KeyDispatchDataCodec<ExtendedTerrainCaverns> DISPATCH =
         KeyDispatchDataCodec.of(MAP_CODEC);
@@ -28,6 +30,8 @@ public record ExtendedTerrainCaverns(DensityFunction base,
         int physicalY=ctx.blockY();
         if(physicalY<ExtendedVerticalMath.MIN_Y+ExtendedVerticalMath.CAVE_BOTTOM_MARGIN || original<=0.0)
             return original;
+        double regional=GeoMorphGeology37.carve(geology,ctx,original);
+        if(regional<0)return regional;
         double canonical=ExtendedVerticalMath.canonicalCaveY(physicalY);
         int y=ExtendedVerticalMath.canonicalCaveFloor(canonical);
         if(y<GrandOverworldCaveNetwork.MIN_Y)
@@ -63,7 +67,7 @@ public record ExtendedTerrainCaverns(DensityFunction base,
 
     @Override public DensityFunction mapAll(DensityFunction.Visitor visitor) {
         return visitor.apply(new ExtendedTerrainCaverns(base.mapAll(visitor),
-            smallCaves.mapAll(visitor),warp.mapAll(visitor)));
+            smallCaves.mapAll(visitor),warp.mapAll(visitor),geology.map(g->g.mapAll(visitor))));
     }
     @Override public double minValue() {
         return Math.min(-3.0,Math.min(base.minValue(),smallCaves.minValue()));

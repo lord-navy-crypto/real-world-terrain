@@ -209,6 +209,21 @@ public final class GeoMorphMetric {
             if(ec>0)result+=ec*shape(cc,x,z);
             return sum>0?result/sum:0;
         }
+        GeoMorphGeology37.Weights geology(int x,int z){
+            int ix=Math.floorDiv(x,CELL),iz=Math.floorDiv(z,CELL);
+            double u=GeoMorphCoast37.ease(Math.floorMod(x,CELL)/(double)CELL);
+            double v=GeoMorphCoast37.ease(Math.floorMod(z,CELL)/(double)CELL);
+            double karst=0,volcanic=0,fracture=0;
+            for(int dz=0;dz<2;dz++)for(int dx=0;dx<2;dx++){
+                double w=(dx==0?1-u:u)*(dz==0?1-v:v);
+                if(w==0)continue;
+                int group=anchor(ix+dx,iz+dz).profile().group;
+                if(group==7)karst+=w;
+                if(group==6)volcanic+=w;
+                if(group==0||group==1||group==4)fracture+=w;
+            }
+            return new GeoMorphGeology37.Weights(karst,volcanic,fracture);
+        }
         public double height(int x,int z,Context c) {
             java.util.Objects.requireNonNull(c,"context");
             double continental=clamp(c.continent,-1,1),erosion=clamp(c.erosion,-1,1);

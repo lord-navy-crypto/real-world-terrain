@@ -112,6 +112,9 @@ public final class RealScalePerformanceProfile {
                 || profile == Profile.LOW_MEMORY_SMOOTH_RENDER;
     }
 
+    /** Large hydrology plans contain many arrays; compact mode keeps half the
+     * normal completed plans rather than a fixed minimum of sixteen. */
+    static int hydrologyPlanSlots(){return usesLowMemory(ACTIVE)?4:8;}
     /** Compact mode uses one quarter of each power-of-two cache, minimum 16. */
     static int cacheSlots(Profile profile, String cacheName, int defaultSlots) {
         if (defaultSlots < 16 || (defaultSlots & (defaultSlots - 1)) != 0) {

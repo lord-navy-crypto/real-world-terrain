@@ -141,26 +141,48 @@ public abstract class FastInitialSpawnMixin {
                         ||id.equals("realscale:geomorph_120_hydrology_v4_three_realms")
                         ||id.equals("realscale:geomorph_120_hydrology_v4_extended")
                         ||id.equals("realscale:geomorph_120_hydrology_v5_three_realms")
-                        ||id.equals("realscale:geomorph_120_hydrology_v5_extended");
+                        ||id.equals("realscale:geomorph_120_hydrology_v5_extended")
+                        ||id.equals("realscale:geomorph_120_hydrology_v6_three_realms")
+                        ||id.equals("realscale:geomorph_120_hydrology_v6_extended");
                 }).orElse(false);
-        var candidates=adaptive?RealScaleSpawnSearch.searchWide(origin.getX(),origin.getZ(),sea,target,(x,z)->{
+        RealScaleSpawnSearch.Probe estimate=(x,z)->{
             if(!level.getWorldBorder().isWithinBounds(new BlockPos(x,sea,z)))return null;
             preliminary[0]++;
             double h=128*(state.router().initialDensityWithoutJaggedness().compute(
                     new DensityFunction.SinglePointContext(x,sea,z))-.390625);
             return Double.isFinite(h)&&h>0?sea+(int)Math.round(h):null;
-        },exact):RealScaleSpawnSearch.search(origin.getX(),origin.getZ(),sea,target,exact);
+        };
+        // Version 6: cheap uncarved shortlist first, with the original
+        // hydrology-aware search as a fallback if no exact safe point is found.
+        DensityFunction source=org.realscale.neoforge.GeoMorphPreliminaryDensity.unwrap(state.router().initialDensityWithoutJaggedness());
+        if(source instanceof org.realscale.neoforge.ExtendedPreliminaryDensity p)source=p.heightSignal();
+        else if(source instanceof org.realscale.neoforge.GeoMorphPreliminaryDensity p)source=p.heightSignal();
+        source=org.realscale.neoforge.GeoMorphPreliminaryDensity.unwrap(source);
+        org.realscale.neoforge.GeoMorphMetricDensity metric=source instanceof org.realscale.neoforge.GeoMorphMetricDensity m&&m.geologyEnabled()?m:null;
+        RealScaleSpawnSearch.Probe fast=(x,z)->{
+            if(!level.getWorldBorder().isWithinBounds(new BlockPos(x,sea,z)))return null;
+            preliminary[0]++;
+            double h=metric.rawAltitude37(x,z);
+            return Double.isFinite(h)&&h>0?sea+(int)Math.round(h):null;
+        };
         BlockPos best=null;int error=Integer.MAX_VALUE,checked=0;
-        for(var candidate:candidates){
-            // Load up to six finalist chunks, but scan all columns once loaded.
-            int chunkX=candidate.x()>>4,chunkZ=candidate.z()>>4;
-            level.getChunk(chunkX,chunkZ);checked++;
-            BlockPos pos=realscale$bestInChunk(level,chunkX,chunkZ,target);
-            if(pos!=null){
-                int e=RealScaleSpawnSearch.error(pos.getY()-sea,target);
-                if(e<error){best=pos;error=e;}
+        java.util.HashSet<Long> loaded=new java.util.HashSet<>();
+        for(int pass=0;pass<(adaptive&&metric!=null?2:1);pass++){
+            var candidates=adaptive?RealScaleSpawnSearch.searchWide(origin.getX(),origin.getZ(),sea,target,
+                    metric!=null&&pass==0?fast:estimate,exact):RealScaleSpawnSearch.search(origin.getX(),origin.getZ(),sea,target,exact);
+            for(var candidate:candidates){
+                int chunkX=candidate.x()>>4,chunkZ=candidate.z()>>4;
+                long key=((long)chunkX<<32)|(chunkZ&0xffffffffL);
+                if(!loaded.add(key))continue;
+                level.getChunk(chunkX,chunkZ);checked++;
+                BlockPos pos=realscale$bestInChunk(level,chunkX,chunkZ,target);
+                if(pos!=null){
+                    int e=RealScaleSpawnSearch.error(pos.getY()-sea,target);
+                    if(e<error){best=pos;error=e;}
+                }
+                if(error==0)break;
             }
-            if(error<=RealScaleSpawnSearch.TOLERANCE)break;
+            if(error==0)break;
         }
         if(best!=null)System.err.println("REALSCALE_ALTITUDE_SPAWN requested="+requested+" target="+target
                 +" actual="+(best.getY()-sea)+" error="+error+" x="+best.getX()+" y="+best.getY()+" z="+best.getZ()

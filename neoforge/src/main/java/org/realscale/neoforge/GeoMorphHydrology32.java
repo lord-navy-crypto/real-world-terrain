@@ -123,7 +123,7 @@ public final class GeoMorphHydrology32 {
     public static final class Engine {
         private final GeoMorphHydrology31.Engine base;
         private final boolean erosion;
-        private final GeoMorphSingleFlight36<Plan> plans=new GeoMorphSingleFlight36<>(8);
+        private final GeoMorphSingleFlight36<Plan> plans=new GeoMorphSingleFlight36<>(RealScalePerformanceProfile.hydrologyPlanSlots());
         private final ThreadLocal<Recent> recent=ThreadLocal.withInitial(Recent::new);
         private static final class Recent {long key;Plan plan;}
         public Engine(GeoMorphHydrology31.Heights h,GeoMorphHydrology31.Runoff q){this(h,q,false);}
@@ -173,6 +173,7 @@ public final class GeoMorphHydrology32 {
             if(water>0&&terrain<water)return new GeoMorphHydrology29.Sample(terrain,water,true);
             return new GeoMorphHydrology29.Sample(terrain,river.water(),river.wet()&&terrain<river.water());
         }
+        double coastalDeposit(int x,int z,double original){return base.coastalDeposit(x,z,original);}
         public List<int[][]> auditLakes(int x,int z){
             int tx=Math.floorDiv(x,STEP*TILE),tz=Math.floorDiv(z,STEP*TILE);
             List<int[][]> out=new ArrayList<>();

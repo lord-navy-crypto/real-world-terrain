@@ -24,6 +24,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     private final AtomicReference<GeoMorphHydrology32.Engine> hydro32=new AtomicReference<>();
     private final AtomicReference<GeoMorphExtreme21.Engine> extreme=new AtomicReference<>();
     private final AtomicReference<GeoMorphMetric.Engine> engine=new AtomicReference<>();
+    private final ThreadLocal<GeoMorphGeology37.Memo> geologyMemo=ThreadLocal.withInitial(GeoMorphGeology37.Memo::new);
     private final ThreadLocal<GeoMorphColumnMemo> memo=ThreadLocal.withInitial(GeoMorphColumnMemo::new);
     public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector){
         this(continent,erosion,temperature,humidity,regionalSelector,false);
@@ -48,7 +49,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     }
     public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog,boolean spatialAuditCatalog,int elevationMode,boolean extremeCatalog,int hydrologyVersion){
         GeoMorphElevation19.validate(elevationMode);
-        if(hydrologyVersion<0||hydrologyVersion>5||hydrologyVersion!=0&&!extremeCatalog)
+        if(hydrologyVersion<0||hydrologyVersion>6||hydrologyVersion!=0&&!extremeCatalog)
             throw new IllegalArgumentException("hydrology requires versioned extreme catalog");
         this.hydrologyVersion=hydrologyVersion;
         if(extremeCatalog&&elevationMode==0)throw new IllegalArgumentException("regional extreme catalog requires versioned elevation");
@@ -72,7 +73,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         Codec.BOOL.optionalFieldOf("spatial_audit_catalog",false).forGetter(d->d.spatialAuditCatalog),
         Codec.intRange(0,2).optionalFieldOf("elevation_mode",0).forGetter(d->d.elevationMode),
         Codec.BOOL.optionalFieldOf("extreme_catalog",false).forGetter(d->d.extremeCatalog),
-        Codec.intRange(0,5).optionalFieldOf("hydrology_version",0).forGetter(d->d.hydrologyVersion)
+        Codec.intRange(0,6).optionalFieldOf("hydrology_version",0).forGetter(d->d.hydrologyVersion)
     ).apply(i,GeoMorphMetricDensity::new));
     private static final KeyDispatchDataCodec<GeoMorphMetricDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
     private DensityFunction.SinglePointContext point(int x,int z){
@@ -150,6 +151,8 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
                     System.err.println("REALSCALE_HYDRO_PLAN29 "+x+" "+(int)band+" "+z);
             }
         }
+        if(hydrologyVersion>=6&&band==0&&Math.abs(mapped)<32&&Math.abs(continent.compute(point(x,z)))<.15)
+            value+=hydroLake().coastalDeposit(x,z,mapped)/128.0;
         m.store(value,band);return value;
     }
     public boolean hydrologyEnabled(){return hydrologyVersion!=0;}
@@ -180,7 +183,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     private GeoMorphHydrology32.Engine hydroLake(){
         var v4=hydro32.get();
         if(v4==null){
-            hydro32.compareAndSet(null,new GeoMorphHydrology32.Engine(this::rawMapped,this::hydroRunoff,hydrologyVersion==5));
+            hydro32.compareAndSet(null,new GeoMorphHydrology32.Engine(this::rawMapped,this::hydroRunoff,hydrologyVersion>=5));
             v4=hydro32.get();
         }
         return v4;
@@ -244,6 +247,28 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         }
 
     }
+    public boolean geologyEnabled(){return hydrologyVersion>=6;}
+    public GeoMorphGeology37.Column geologyColumn(int x,int z){
+        return geologyMemo.get().get(x,z,()->{
+            int sea=elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y;
+            double surface=sea+128*computeUnprofiled(point(x,z));
+            if(surface<=sea+40)return GeoMorphGeology37.column(x,z,surface,sea,new GeoMorphGeology37.Weights(0,0,0),0,0);
+            long band=riverBand(x,z);
+            return GeoMorphGeology37.column(x,z,surface,sea,engine().geology(x,z),band,regionalSelector.compute(point(x,z)));
+        });
+    }
+    /** Fast seed-consistent estimate omits regional drainage; finalists always
+     * use the exact generated terrain. */
+    public double rawAltitude37(int x,int z){return rawMapped(x,z);}
+    public double surface37(int x,int z){
+        return (elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y)+128*computeUnprofiled(point(x,z));
+    }
+    public boolean geologyMayFlood37(int x,int y,int z){
+        int sea=elevationMode==2?ExtendedVerticalMath.SEA_LEVEL:GeoMorphMetric.SEA_Y;
+        if(y<=sea+8)return false;
+        double depth=surface37(x,z)-y;
+        return depth>=32&&depth<=240&&geologyColumn(x,z).flooded(y);
+    }
     private double rawMapped(int x,int z){
         var point=point(x,z);
         double land=continent.compute(point);
@@ -262,6 +287,12 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
             if(elevationMode!=0)height+=GeoMorphElevation19.highlandDatum(land,erosionValue);
             if(extremeCatalog&&land>.14)height=GeoMorphMetric.SEA_Y+extreme().land(x,z,height-GeoMorphMetric.SEA_Y,
                     land,erosionValue,context.temperature());
+        }
+        if(hydrologyVersion>=6 && land<.25){
+            // All coast modifiers taper at the inland limit; pre-map ocean
+            // depths still obey the existing independent 111-block cap.
+            double e=land>-.24?erosion.compute(point):0,t=land>-.24?temperature.compute(point):0,m=land>-.24?humidity.compute(point):0,r=regionalSelector.compute(point);
+            height=GeoMorphMetric.SEA_Y+GeoMorphCoast37.relief(height-GeoMorphMetric.SEA_Y,land,e,t,m,r,x,z);
         }
         // The existing gradient is (63-y)/128; this signal is (height-63)/128.
         return GeoMorphElevation19.map(height-GeoMorphMetric.SEA_Y,elevationMode);

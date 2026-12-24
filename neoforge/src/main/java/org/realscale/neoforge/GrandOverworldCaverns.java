@@ -18,19 +18,21 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  * before blocks are made, and so can excavate enormous real tunnel volumes.
  */
 public record GrandOverworldCaverns(DensityFunction base, DensityFunction warp,
-                                    DensityFunction smallCaves, boolean galleryV2)
+                                    DensityFunction smallCaves, boolean galleryV2, java.util.Optional<DensityFunction> geology)
         implements DensityFunction.SimpleFunction {
     /** Existing codecs and saves preserve their original three-field form. */
     public GrandOverworldCaverns(DensityFunction base,DensityFunction warp,
             DensityFunction smallCaves) {
-        this(base,warp,smallCaves,false);
+        this(base,warp,smallCaves,false,java.util.Optional.empty());
     }
+    public GrandOverworldCaverns(DensityFunction base,DensityFunction warp,DensityFunction smallCaves,boolean galleryV2){this(base,warp,smallCaves,galleryV2,java.util.Optional.empty());}
     public static final MapCodec<GrandOverworldCaverns> MAP_CODEC =
             RecordCodecBuilder.mapCodec(i -> i.group(
                     DensityFunction.HOLDER_HELPER_CODEC.fieldOf("base").forGetter(GrandOverworldCaverns::base),
                     DensityFunction.HOLDER_HELPER_CODEC.fieldOf("warp").forGetter(GrandOverworldCaverns::warp),
                     DensityFunction.HOLDER_HELPER_CODEC.fieldOf("small_caves").forGetter(GrandOverworldCaverns::smallCaves),
-                    Codec.BOOL.optionalFieldOf("gallery_v2",false).forGetter(GrandOverworldCaverns::galleryV2)
+                    Codec.BOOL.optionalFieldOf("gallery_v2",false).forGetter(GrandOverworldCaverns::galleryV2),
+                    DensityFunction.HOLDER_HELPER_CODEC.optionalFieldOf("geology").forGetter(GrandOverworldCaverns::geology)
             ).apply(i,GrandOverworldCaverns::new));
     private static final KeyDispatchDataCodec<GrandOverworldCaverns> DISPATCH =
             KeyDispatchDataCodec.of(MAP_CODEC);
@@ -115,6 +117,8 @@ public record GrandOverworldCaverns(DensityFunction base, DensityFunction warp,
      */
     private double computeExpanded(DensityFunction.FunctionContext ctx) {
         double original=base.compute(ctx);
+        double regional=GeoMorphGeology37.carve(geology,ctx,original);
+        if(regional<0)return regional;
         int y=ctx.blockY();
         if(y<GrandOverworldCaveNetwork.MIN_Y
                 ||y>GrandOverworldCaveNetwork.MAX_Y || original<=0.0)
@@ -150,7 +154,7 @@ public record GrandOverworldCaverns(DensityFunction base, DensityFunction warp,
 
     @Override public DensityFunction mapAll(DensityFunction.Visitor visitor) {
         return visitor.apply(new GrandOverworldCaverns(base.mapAll(visitor),
-                warp.mapAll(visitor),smallCaves.mapAll(visitor),galleryV2));
+                warp.mapAll(visitor),smallCaves.mapAll(visitor),galleryV2,geology.map(g->g.mapAll(visitor))));
     }
     @Override public double minValue() {
         return Math.min(-3.0, Math.min(base.minValue(), smallCaves.minValue()));

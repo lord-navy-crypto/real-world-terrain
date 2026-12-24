@@ -3,14 +3,14 @@
   "audit_date": "2026-12-21",
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
-  "source_version": "2.0.0-preview.2-test.33-fluvial-relief",
+  "source_version": "2.0.0-preview.2-test.37-coast-geology",
   "public_menu_policy": "Four opt-in profiles; GeoMorph 120 layers 20 regional processes atop 100 local kernels; new worlds only.",
   "counts": {
     "world_preset_json": 46,
     "public_profiles": 4,
     "hidden_or_legacy_profiles": 42,
-    "noise_settings_json": 60,
-    "density_function_json": 206,
+    "noise_settings_json": 62,
+    "density_function_json": 212,
     "biome_json": 82,
     "configured_feature_json": 109,
     "placed_feature_json": 125
@@ -18,7 +18,7 @@
   "public_profiles": [
     {
       "id": "natural_automate_three_realms",
-      "display_name": "Natural Automate — Unified Adaptive Terrain",
+      "display_name": "Natural Automate \u2014 Unified Adaptive Terrain",
       "status": "experimental_recommended",
       "noise_settings": "natural_automate_v2",
       "terrain_model": "natural_baseline_plus_climate_gated_fitted_archetypes",
@@ -63,7 +63,7 @@
       "id": "geomorph_72_three_realms",
       "display_name": "GeoMorph 120 (Experimental)",
       "status": "experimental_recommended",
-      "noise_settings": "geomorph_120_hydrology_v5_three_realms",
+      "noise_settings": "geomorph_120_hydrology_v6_three_realms",
       "terrain_model": "100_local_plus_20_regional_extreme_kernels_and_regional_d8_drainage",
       "biome_source_chain": [
         "realscale:compatibility",
@@ -78,13 +78,13 @@
       "selection_model": "four-anchor quintic regional overlay plus legacy local blend; independent marine anchors",
       "domain_model": "single_overworld_surface_underground_density_composition",
       "biome_policy": "native_external_delegate_first; conditional fallback 55 external / 5 realscale / 40 vanilla; not global shares",
-      "notes": "Regional D8 hydrology V5 with bounded static fluvial relief alongside V4 lakes and V3 runoff. Prior noise-settings IDs retained. Not a dynamic erosion or sediment model."
+      "notes": "V6 coastal land/sea coupling, routed-mouth deposition and regional cave geology proxies. Prior noise IDs retained; provisional, not calibrated groundwater or bathymetric simulation."
     },
     {
       "id": "geomorph_72_extended",
-      "display_name": "GeoMorph 120 — Extended 4064 (Experimental)",
+      "display_name": "GeoMorph 120 \u2014 Extended 4064 (Experimental)",
       "status": "experimental_opt_in",
-      "noise_settings": "geomorph_120_hydrology_v5_extended",
+      "noise_settings": "geomorph_120_hydrology_v6_extended",
       "terrain_model": "100_local_plus_20_regional_extreme_kernels_and_regional_d8_drainage",
       "biome_source_chain": [
         "realscale:compatibility",
@@ -99,7 +99,7 @@
       "selection_model": "four-anchor quintic regional overlay plus legacy local blend; independent marine anchors",
       "domain_model": "local_surface_depth_with_inverse_expanded_cave_topology",
       "biome_policy": "native_external_delegate_first; conditional fallback 55 external / 5 realscale / 40 vanilla; not global shares",
-      "notes": "Regional D8 hydrology V5 with bounded static fluvial relief alongside V4 lakes and V3 runoff. Prior noise-settings IDs retained. Not a dynamic erosion or sediment model."
+      "notes": "V6 coastal land/sea coupling, routed-mouth deposition and regional cave geology proxies. Prior noise IDs retained; provisional, not calibrated groundwater or bathymetric simulation."
     }
   ],
   "hidden_profiles": [

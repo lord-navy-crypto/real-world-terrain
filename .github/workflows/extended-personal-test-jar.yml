@@ -121,7 +121,12 @@ jobs:
                       sig=json.loads(z.read("data/realscale/worldgen/density_function/"+folder+"/height_signal.json"))
                       assert sig["hydrology_version"]==5 and sig["elevation_mode"]==mode
                   assert "org/realscale/neoforge/GeoMorphErosion33.class" in keys
-                  for old,new in (("geomorph_72_three_realms","geomorph_120_hydrology_v5_three_realms"),("geomorph_72_extended","geomorph_120_hydrology_v5_extended")):
+                  for folder,mode in (("geomorph_120_hydrology_v6",1),("geomorph_120_hydrology_v6_extended",2)):
+                      sig=json.loads(z.read("data/realscale/worldgen/density_function/"+folder+"/height_signal.json"))
+                      assert sig["hydrology_version"]==6 and sig["elevation_mode"]==mode
+                  assert "org/realscale/neoforge/GeoMorphCoast37.class" in keys
+                  assert "org/realscale/neoforge/GeoMorphGeology37.class" in keys
+                  for old,new in (("geomorph_72_three_realms","geomorph_120_hydrology_v6_three_realms"),("geomorph_72_extended","geomorph_120_hydrology_v6_extended")):
                       assert "data/realscale/worldgen/noise_settings/"+old+".json" in keys
                       p=json.loads(z.read("data/realscale/worldgen/world_preset/"+old+".json"))
                       assert p["dimensions"]["minecraft:overworld"]["generator"]["settings"]=="realscale:"+new

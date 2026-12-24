@@ -111,7 +111,7 @@ jobs:
           python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:${{ matrix.preset }}' distant_route
           grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_route_server.log
           if [ '${{ matrix.preset }}' = geomorph_72_extended ]; then
-            grep -q "REALSCALE_EXTENDED_VERTICAL_GUARD realscale:geomorph_120_hydrology_v5_extended sea=-1905 min=-2032 height=4064" build/rcon_distant_route_server.log
+            grep -q "REALSCALE_EXTENDED_VERTICAL_GUARD realscale:geomorph_120_hydrology_v6_extended sea=-1905 min=-2032 height=4064" build/rcon_distant_route_server.log
           fi
           if [ '${{ matrix.spawn }}' = altitude ]; then
             python3 ../qa/neoforge/verify_altitude_spawn.py '${{ matrix.preset }}' '${{ matrix.altitude }}'

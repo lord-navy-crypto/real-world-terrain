@@ -24,10 +24,11 @@ public abstract class GeoMorphHydrologyAquiferMixin {
                 ||!((Object)noiseChunk instanceof GeoMorphHydrologyAccess29 access)||!access.realscale$hasHydrology29())return;
         long band=access.realscale$riverBand29(ctx.blockX(),ctx.blockZ());
         int y=ctx.blockY();
-        if(band==0||y<(int)(band>>32)||y>(int)band)return;
+        boolean surface=band!=0&&y>=(int)(band>>32)&&y<=(int)band;
+        if(!surface&&!access.realscale$groundwater37(ctx.blockX(),y,ctx.blockZ()))return;
         shouldScheduleFluidUpdate=false;
         cir.setReturnValue(Blocks.WATER.defaultBlockState());
-        if(REALSCALE$AUDIT29&&y<(int)band&&REALSCALE$AUDIT_COUNT29.get()<16
+        if(REALSCALE$AUDIT29&&surface&&y<(int)band&&REALSCALE$AUDIT_COUNT29.get()<16
                 &&REALSCALE$AUDIT_COUNT29.getAndIncrement()<16)
             System.err.println("REALSCALE_HYDRO_WATER29 "+ctx.blockX()+" "+y+" "+ctx.blockZ());
     }

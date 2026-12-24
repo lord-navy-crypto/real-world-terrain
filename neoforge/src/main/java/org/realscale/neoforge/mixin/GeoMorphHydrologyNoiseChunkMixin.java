@@ -14,6 +14,8 @@ public abstract class GeoMorphHydrologyNoiseChunkMixin implements GeoMorphHydrol
     @Unique private GeoMorphMetricDensity realscale$hydro29;
     @Unique private long[] realscale$tags29,realscale$bands29;
     @Unique private boolean[] realscale$valid29;
+    @Unique private double[] realscale$surface37;
+    @Unique private GeoMorphGeology37.Column[] realscale$geology37;
     @Inject(method="<init>",at=@At("RETURN"))
     private void realscale$readSeededHydrology29(int cells,RandomState randomState,int startX,int startZ,
             NoiseSettings noiseSettings,DensityFunctions.BeardifierOrMarker beardifier,
@@ -32,14 +34,29 @@ public abstract class GeoMorphHydrologyNoiseChunkMixin implements GeoMorphHydrol
         }
     }
     @Override public boolean realscale$hasHydrology29(){return realscale$hydro29!=null;}
+    @Override public boolean realscale$groundwater37(int x,int y,int z){
+        if(realscale$hydro29==null||!realscale$hydro29.geologyEnabled())return false;
+        realscale$riverBand29(x,z); // ensures exact column tag and surface
+        int i=((z&15)<<4)|(x&15);
+        double depth=realscale$surface37[i]-y;
+        if(depth<32||depth>240)return false;
+        var column=realscale$geology37[i];
+        if(column==null){column=realscale$hydro29.geologyColumn(x,z);realscale$geology37[i]=column;}
+        return column.flooded(y);
+    }
     @Override public long realscale$riverBand29(int x,int z){
         if(!realscale$hasHydrology29())return 0;
         if(realscale$tags29==null){
             realscale$tags29=new long[256];realscale$bands29=new long[256];realscale$valid29=new boolean[256];
+            if(realscale$hydro29.geologyEnabled()){realscale$surface37=new double[256];realscale$geology37=new GeoMorphGeology37.Column[256];}
         }
         int i=((z&15)<<4)|(x&15);long tag=((long)x<<32)|(z&0xffffffffL);
         if(!realscale$valid29[i]||realscale$tags29[i]!=tag){
             realscale$bands29[i]=realscale$hydro29.riverBand(x,z);
+            if(realscale$surface37!=null){
+                realscale$surface37[i]=realscale$hydro29.surface37(x,z);
+                realscale$geology37[i]=null;
+            }
             realscale$tags29[i]=tag;realscale$valid29[i]=true;
         }
         return realscale$bands29[i];
