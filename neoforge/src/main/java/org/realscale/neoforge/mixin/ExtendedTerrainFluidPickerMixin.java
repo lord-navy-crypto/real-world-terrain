@@ -33,5 +33,7 @@ public abstract class ExtendedTerrainFluidPickerMixin {
         if (settings.value().seaLevel()!=ExtendedVerticalMath.SEA_LEVEL) return;
         ExtendedFluidPicker picker = new ExtendedFluidPicker(settings.value().defaultFluid());
         globalFluidPicker = () -> picker;
+        if(Boolean.getBoolean("realscale.hydrology.audit"))
+            System.err.println("REALSCALE_EXTENDED_VERTICAL_GUARD "+settings.unwrapKey().orElseThrow().location()+" sea="+settings.value().seaLevel()+" min="+noise.minY()+" height="+noise.height());
     }
 }

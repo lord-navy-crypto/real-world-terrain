@@ -8,7 +8,9 @@ log=Path("build/rcon_distant_route_server.log").read_text()
 matches=re.findall(r"REALSCALE_ALTITUDE_SPAWN requested=(\d+) target=(\d+) actual=(\d+) error=(\d+) x=(-?\d+) y=(-?\d+) z=(-?\d+) probes=(\d+) fullChunks=(\d+) safe=true preliminary=(\d+)",log)
 assert matches,"Targeted spawn never selected a safe generated land point"
 req,target,actual,error,x,y,z,probes,full,preliminary=map(int,matches[-1])
-assert req==target==300 and actual==y-sea and error==abs(actual-target)
+expected=int(sys.argv[2]) if len(sys.argv)>2 else 300
+assert req==expected and target==min(expected,3800 if sea==-1905 else 1840)
+assert actual==y-sea and error==abs(actual-target)
 assert error<=64,(target,actual,error)
 assert 0<probes<=24 and 0<full<=3 and 0<preliminary<=1024
 for p in Path("run").glob("**/level.dat"):

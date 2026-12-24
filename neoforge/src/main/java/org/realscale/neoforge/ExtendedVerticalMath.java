@@ -24,7 +24,11 @@ public final class ExtendedVerticalMath {
                 || "realscale:geomorph_100_spatial_extended".equals(id)
                 || "realscale:geomorph_100_adaptive_extended".equals(id)
                 || "realscale:geomorph_120_extreme_extended".equals(id)
-                || "realscale:geomorph_120_hydrology_extended".equals(id);
+                || "realscale:geomorph_120_hydrology_extended".equals(id)
+                || "realscale:geomorph_120_hydrology_v2_extended".equals(id)
+                || "realscale:geomorph_120_hydrology_v3_extended".equals(id)
+                || "realscale:geomorph_120_hydrology_v4_extended".equals(id)
+                || "realscale:geomorph_120_hydrology_v5_extended".equals(id);
     }
 
     public static int translateLegacyY(int y) { return y + COORDINATE_SHIFT; }

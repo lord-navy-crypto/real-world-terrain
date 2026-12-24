@@ -72,7 +72,7 @@ public abstract class FastInitialSpawnMixin {
                 level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0,level.getServer());
                 ci.cancel();return;
             }
-            System.err.println("REALSCALE_ALTITUDE_SPAWN_FALLBACK no safe finalist; keeping default initial spawn");
+            System.err.println("REALSCALE_ALTITUDE_SPAWN_FALLBACK requested="+preference.altitude()+" sea="+level.getSeaLevel()+" no safe finalist; keeping default initial spawn");
         }
         long heightStart = System.nanoTime();
         BlockPos spawn = realscale$sampleSpawnColumn(
@@ -94,8 +94,8 @@ public abstract class FastInitialSpawnMixin {
     private static BlockPos realscale$altitudeSpawn(ServerLevel level,ChunkGenerator generator,
             RandomState state,BlockPos origin,int requested){
         long start=System.nanoTime();int sea=level.getSeaLevel();
-        int target=Math.min(level.getMinBuildHeight()<=-2000?3800:1840,
-                RealScaleSpawnSearch.target(requested,sea,level.getMaxBuildHeight()));
+        int target=RealScaleSpawnSearch.presetTarget(requested,sea,level.getMaxBuildHeight());
+        if(target!=requested)System.err.println("REALSCALE_ALTITUDE_CLAMP requested="+requested+" target="+target+" sea="+sea);
         int[] probes={0},preliminary={0};
         RealScaleSpawnSearch.Probe exact=(x,z)->{
             if(!level.getWorldBorder().isWithinBounds(new BlockPos(x,sea,z)))return null;

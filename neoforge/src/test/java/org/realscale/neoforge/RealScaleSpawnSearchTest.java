@@ -14,6 +14,14 @@ final class RealScaleSpawnSearchTest {
   Files.writeString(p,"mode=altitude\naltitude=99999\n");assertEquals(RealScaleSpawnConfig.DEFAULT,RealScaleSpawnConfig.read(p));
   assertThrows(IllegalArgumentException.class,()->new RealScaleSpawnConfig(true,-1));
  }
+ @Test void presetCapAndCoordinateContract(){
+  assertEquals(1840,RealScaleSpawnSearch.presetTarget(3800,63,2032));
+  assertEquals(3800,RealScaleSpawnSearch.presetTarget(3800,-1905,2032));
+  assertEquals(196,RealScaleSpawnSearch.presetTarget(500,63,261));
+  assertEquals(363,RealScaleSpawnSearch.physicalY(300,63));
+  assertEquals(-1605,RealScaleSpawnSearch.physicalY(300,-1905));
+  assertEquals(1895,RealScaleSpawnSearch.physicalY(3800,-1905));
+ }
  @Test void seaRelativeAndBounded(){
   assertEquals(1500,RealScaleSpawnSearch.target(1500,63,2032));
   assertEquals(3800,RealScaleSpawnSearch.target(3800,-1905,2032));

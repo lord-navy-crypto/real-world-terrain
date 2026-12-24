@@ -45,13 +45,24 @@ jobs:
         preset: [geomorph_72_three_realms, geomorph_72_extended]
         seed: [8128, 314159]
         spawn: [random]
+        altitude: [300]
         include:
           - preset: geomorph_72_three_realms
             seed: 8128
             spawn: altitude
+            altitude: 300
           - preset: geomorph_72_extended
             seed: 314159
             spawn: altitude
+            altitude: 300
+          - preset: geomorph_72_three_realms
+            seed: 314159
+            spawn: altitude
+            altitude: 1000
+          - preset: geomorph_72_extended
+            seed: 8128
+            spawn: altitude
+            altitude: 1500
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -68,7 +79,7 @@ jobs:
             mkdir -p "$dir"
             echo eula=true > "$dir/eula.txt"
             mkdir -p "$dir/config"
-            printf 'mode=%s\naltitude=300\n' '${{ matrix.spawn }}' > "$dir/config/realscale-spawn.properties"
+            printf 'mode=%s\naltitude=%s\n' '${{ matrix.spawn }}' '${{ matrix.altitude }}' > "$dir/config/realscale-spawn.properties"
             cat > "$dir/server.properties" <<'PROPERTIES'
           level-type=realscale:${{ matrix.preset }}
           level-seed=${{ matrix.seed }}
@@ -90,15 +101,18 @@ jobs:
         run: |
           python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:${{ matrix.preset }}' distant_route
           grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_route_server.log
+          if [ '${{ matrix.preset }}' = geomorph_72_extended ]; then
+            grep -q "REALSCALE_EXTENDED_VERTICAL_GUARD realscale:geomorph_120_hydrology_v5_extended sea=-1905 min=-2032 height=4064" build/rcon_distant_route_server.log
+          fi
           if [ '${{ matrix.spawn }}' = altitude ]; then
-            python3 ../qa/neoforge/verify_altitude_spawn.py '${{ matrix.preset }}'
+            python3 ../qa/neoforge/verify_altitude_spawn.py '${{ matrix.preset }}' '${{ matrix.altitude }}'
           else
             grep -q "REALSCALE_FAST_INITIAL_SPAWN" build/rcon_distant_route_server.log
           fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: GeoMorph100-worldgen-${{ matrix.preset }}-${{ matrix.seed }}-${{ matrix.spawn }}
+          name: GeoMorph100-worldgen-${{ matrix.preset }}-${{ matrix.seed }}-${{ matrix.spawn }}-${{ matrix.altitude }}
           path: |
             neoforge/build/rcon_distant_route_server.log
             neoforge/build/*stall_fingerprint.json
