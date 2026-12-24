@@ -1,0 +1,10 @@
+# Test 42 — routed sediment and hydraulic continuity (V10)
+
+Baseline: Test 41, 5d3944e5ef34b640a4dfbf6a7e427cc0d1bf35dd. Its 13 dedicated-server jobs and DEM pilot finished successfully (workflow 51610028180).
+
+- The new standard and extended GeoMorph 120 presets select V10; all prior versioned noise graphs and cave biome compatibility tags remain available. Heights, sea levels, C2 mapping, spawn settings, seasons bridge and all 120 landforms are retained. New worlds recommended; generation boundaries between different versions are not guaranteed seamless.
+- Sediment: finite 12-edge D8 transport using local runoff and grade, capacity, retention and ocean export. Finite-grid input equals deposited + exported + still mobile mass up to floating point roundoff; dimensionless proxy, not geophysical sediment yield. Flat and internal basin deposition supported; no mass-conservation claim for the final nonlinear raster height change.
+- Cached once per existing hydrology plan with synchronized single allocation. Two float fields retained (162 KiB per 144x144 plan), transient three double fields; no extra world-wide graph or background thread. Dependency fits the existing finite halo. Legacy V9 supply remains unmodified.
+- Karst recharge follows the actual local chamber geometry to the lower interior, with depth and marine roof protection. Pressure outlets follow their lower gallery rather than a fixed 260-block cutoff. Fluid scheduling targets source and terminal transitions. This is static water geometry; actual visible flowing-water states and complete groundwater dynamics require in-game validation.
+- Inland mountain belts gain coherent cross-belt drainage notches and resistant stratal relief; smooth inland taper and capped perturbation. Existing global C2 elevation bounds remain in force. Not a numerical plate-tectonic model.
+- Verification: isolated Java source tests for budget, deterministic routing, finite horizon, recharge shaft and coastal relief; full Java suite adds overlapping signed plan seam and cache identity. Dedicated-server matrix retains 13 jobs including two V7 controls. No measured gameplay speedup asserted.

@@ -140,10 +140,15 @@ jobs:
                       assert sig["hydrology_version"]==9 and sig["elevation_mode"]==mode
                   for cls in ("GeoMorphCaveDetail41","GeoMorphTectonics41","GeoMorphSediment41"):
                       assert "org/realscale/neoforge/"+cls+".class" in keys
+                  for folder,mode in (("geomorph_120_hydrology_v10",1),("geomorph_120_hydrology_v10_extended",2)):
+                      sig=json.loads(z.read("data/realscale/worldgen/density_function/"+folder+"/height_signal.json"))
+                      assert sig["hydrology_version"]==10 and sig["elevation_mode"]==mode
+                  for cls in ("GeoMorphSediment42","GeoMorphTectonics42"):
+                      assert "org/realscale/neoforge/"+cls+".class" in keys
                   for anchor in ("lush_caves","dripstone_caves"):
                       tag=json.loads(z.read("data/realscale/tags/worldgen/biome/compat/"+anchor+"_v9.json"))
                       assert any(v["id"]=="#c:is_cave" and not v["required"] for v in tag["values"])
-                  for old,new in (("geomorph_72_three_realms","geomorph_120_hydrology_v9_three_realms"),("geomorph_72_extended","geomorph_120_hydrology_v9_extended")):
+                  for old,new in (("geomorph_72_three_realms","geomorph_120_hydrology_v10_three_realms"),("geomorph_72_extended","geomorph_120_hydrology_v10_extended")):
                       assert "data/realscale/worldgen/noise_settings/"+old+".json" in keys
                       p=json.loads(z.read("data/realscale/worldgen/world_preset/"+old+".json"))
                       assert p["dimensions"]["minecraft:overworld"]["generator"]["settings"]=="realscale:"+new
@@ -187,6 +192,7 @@ jobs:
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphSpawn39Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphMega40Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphDetail41Test.xml
+            neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphSystems42Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.RealScaleSpawnSearchTest.xml
           if-no-files-found: error
           retention-days: 14

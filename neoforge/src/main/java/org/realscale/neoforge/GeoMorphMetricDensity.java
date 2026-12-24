@@ -51,7 +51,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     }
     public GeoMorphMetricDensity(DensityFunction continent,DensityFunction erosion,DensityFunction temperature,DensityFunction humidity,DensityFunction regionalSelector,boolean smoothTransitions,boolean expandedCatalog,boolean calibratedCatalog,boolean spatialAuditCatalog,int elevationMode,boolean extremeCatalog,int hydrologyVersion){
         GeoMorphElevation19.validate(elevationMode);
-        if(hydrologyVersion<0||hydrologyVersion>9||hydrologyVersion!=0&&!extremeCatalog)
+        if(hydrologyVersion<0||hydrologyVersion>10||hydrologyVersion!=0&&!extremeCatalog)
             throw new IllegalArgumentException("hydrology requires versioned extreme catalog");
         this.hydrologyVersion=hydrologyVersion;
         if(extremeCatalog&&elevationMode==0)throw new IllegalArgumentException("regional extreme catalog requires versioned elevation");
@@ -75,7 +75,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
         Codec.BOOL.optionalFieldOf("spatial_audit_catalog",false).forGetter(d->d.spatialAuditCatalog),
         Codec.intRange(0,2).optionalFieldOf("elevation_mode",0).forGetter(d->d.elevationMode),
         Codec.BOOL.optionalFieldOf("extreme_catalog",false).forGetter(d->d.extremeCatalog),
-        Codec.intRange(0,9).optionalFieldOf("hydrology_version",0).forGetter(d->d.hydrologyVersion)
+        Codec.intRange(0,10).optionalFieldOf("hydrology_version",0).forGetter(d->d.hydrologyVersion)
     ).apply(i,GeoMorphMetricDensity::new));
     private static final KeyDispatchDataCodec<GeoMorphMetricDensity> DISPATCH=KeyDispatchDataCodec.of(MAP_CODEC);
     private DensityFunction.SinglePointContext point(int x,int z){
@@ -185,7 +185,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
     private GeoMorphHydrology32.Engine hydroLake(){
         var v4=hydro32.get();
         if(v4==null){
-            hydro32.compareAndSet(null,new GeoMorphHydrology32.Engine(this::rawMapped,this::hydroRunoff,hydrologyVersion>=5,hydrologyVersion>=8,hydrologyVersion>=9));
+            hydro32.compareAndSet(null,new GeoMorphHydrology32.Engine(this::rawMapped,this::hydroRunoff,hydrologyVersion>=5,hydrologyVersion>=8,hydrologyVersion>=9,hydrologyVersion>=10));
             v4=hydro32.get();
         }
         return v4;
@@ -318,7 +318,7 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
             var column=GeoMorphGeology37.column(x,z,surface,sea,weights,band,regionalSelector.compute(point(x,z)),rechargeEnabled38());
             if(!megaEnabled40())return column;
             var engine=megaEngine.get();
-            if(engine==null){megaEngine.compareAndSet(null,new GeoMorphMegaCaves40.Engine(megaSeed(),(xx,zz)->sea+(int)Math.round(rawMapped(xx,zz)),sea,detailEnabled41()));engine=megaEngine.get();}
+            if(engine==null){megaEngine.compareAndSet(null,new GeoMorphMegaCaves40.Engine(megaSeed(),(xx,zz)->sea+(int)Math.round(rawMapped(xx,zz)),sea,detailEnabled41(),hydrologyVersion>=10));engine=megaEngine.get();}
             var mega=engine.column(x,z,surface,sea,weights.karst(),weights.volcanic(),weights.fracture(),band);
             return new GeoMorphGeology37.Column(column.surface(),column.sea(),column.karst(),column.volcanic(),column.fracture(),
                     column.channel(),column.tube(),column.joint(),column.waterHead(),column.recharge(),mega);
@@ -352,7 +352,8 @@ public final class GeoMorphMetricDensity implements DensityFunction.SimpleFuncti
                             humidity.compute(point),regionalSelector.compute(point));
             height=engine().height(x,z,context);
             if(elevationMode!=0)height+=GeoMorphElevation19.highlandDatum(land,erosionValue);
-            if(detailEnabled41())height+=GeoMorphTectonics41.relief(x,z,land,erosionValue,context.regionalSelector());
+            if(hydrologyVersion>=10)height+=GeoMorphTectonics42.relief(x,z,land,erosionValue,context.regionalSelector());
+            else if(detailEnabled41())height+=GeoMorphTectonics41.relief(x,z,land,erosionValue,context.regionalSelector());
             else if(hydrologyVersion>=8)height+=GeoMorphTectonics40.relief(x,z,land,erosionValue,context.regionalSelector());
             if(extremeCatalog&&land>.14)height=GeoMorphMetric.SEA_Y+extreme().land(x,z,height-GeoMorphMetric.SEA_Y,
                     land,erosionValue,context.temperature());

@@ -40,6 +40,15 @@ public final class GeoMorphHydrology31 {
         final int[] runoff=new int[raw.length];
         final long[] flux=new long[raw.length];
         private volatile float[] sedimentSupply;
+        private volatile GeoMorphSediment42.Budget routedSediment;
+        GeoMorphSediment42.Budget routed(){
+            var b=routedSediment;
+            return b==null?buildRouted():b;
+        }
+        private synchronized GeoMorphSediment42.Budget buildRouted(){
+            if(routedSediment==null)routedSediment=GeoMorphSediment42.route(next,height,runoff,SIDE,STEP);
+            return routedSediment;
+        }
         float supply(int node){
             float[] supply=sedimentSupply;
             if(supply==null)supply=buildSupply();
@@ -253,7 +262,8 @@ public final class GeoMorphHydrology31 {
         public GeoMorphHydrology29.Sample sample(int x,int z,double original){return sample(x,z,original,false);}
         public GeoMorphHydrology29.Sample sample(int x,int z,double original,boolean erosion){return sample(x,z,original,erosion,false);}
         public GeoMorphHydrology29.Sample sample(int x,int z,double original,boolean erosion,boolean sediment){return sample(x,z,original,erosion,sediment,false);}
-        public GeoMorphHydrology29.Sample sample(int x,int z,double original,boolean erosion,boolean sediment,boolean regionalSediment){
+        public GeoMorphHydrology29.Sample sample(int x,int z,double original,boolean erosion,boolean sediment,boolean regionalSediment){return sample(x,z,original,erosion,sediment,regionalSediment,false);}
+        public GeoMorphHydrology29.Sample sample(int x,int z,double original,boolean erosion,boolean sediment,boolean regionalSediment,boolean routedSediment){
             // Existing ocean profile is authoritative offshore.
             if(original<=0)return new GeoMorphHydrology29.Sample(original,0,false);
             int gx=Math.floorDiv(x,STEP),gz=Math.floorDiv(z,STEP);
@@ -286,8 +296,15 @@ public final class GeoMorphHydrology31 {
                         int downstream=p.next[j];
                         double downstreamSlope=downstream<0?0:Math.max(0,(p.height[j]-p.height[downstream])/
                             (STEP*Math.hypot(p.gx(downstream)-p.gx(j),p.gz(downstream)-p.gz(j))));
-                        double supply=p.supply(i);
-                        delta=GeoMorphSediment41.relief(original,stage,ww,distance,slope,flux,supply,downstreamSlope);
+                        if(routedSediment){
+                            var budget=p.routed();
+                            delta=GeoMorphSediment42.relief(original,stage,ww,distance,slope,flux,
+                                mix(budget.received()[i],budget.received()[j],t),
+                                mix(budget.retained()[i],budget.retained()[j],t),downstreamSlope);
+                        }else{
+                            double supply=p.supply(i);
+                            delta=GeoMorphSediment41.relief(original,stage,ww,distance,slope,flux,supply,downstreamSlope);
+                        }
                     }else delta=sediment?GeoMorphSediment40.relief(original,stage,ww,distance,slope,flux):GeoMorphErosion33.relief(original,stage,ww,distance,slope,flux);
                     cut=Math.min(cut,delta);fill=Math.max(fill,delta);
                 }

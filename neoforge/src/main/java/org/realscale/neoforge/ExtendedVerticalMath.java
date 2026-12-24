@@ -32,7 +32,8 @@ public final class ExtendedVerticalMath {
                 || "realscale:geomorph_120_hydrology_v6_extended".equals(id)
                 || "realscale:geomorph_120_hydrology_v7_extended".equals(id)
                 || "realscale:geomorph_120_hydrology_v8_extended".equals(id)
-                || "realscale:geomorph_120_hydrology_v9_extended".equals(id);
+                || "realscale:geomorph_120_hydrology_v9_extended".equals(id)
+                || "realscale:geomorph_120_hydrology_v10_extended".equals(id);
     }
 
     public static int translateLegacyY(int y) { return y + COORDINATE_SHIFT; }

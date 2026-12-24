@@ -24,14 +24,16 @@ public final class GeoMorphMegaCaves40 {
         return dx*dx+dz*dz;
     }
     private record Span(double horizontal,double depth,double vertical,boolean chamber,boolean lower,double head){}
-    public record Column(double surface,int sea,Span[] spans,double pillar,double head,double recharge,double scale,GeoMorphCaveDetail41.Detail detail){
+    public record Column(double surface,int sea,Span[] spans,double pillar,double head,double recharge,double scale,GeoMorphCaveDetail41.Detail detail,double cascadeBottom,double springBottom){
+        public Column(double surface,int sea,Span[] spans,double pillar,double head,double recharge,double scale,GeoMorphCaveDetail41.Detail detail){this(surface,sea,spans,pillar,head,recharge,scale,detail,-1,-1);}
         public Column(double surface,int sea,Span[] spans,double pillar,double head,double recharge,double scale){this(surface,sea,spans,pillar,head,recharge,scale,null);}
         public double strength(int y){
             double d=surface-y;
             if(y<=sea+12||d<0||d>MAX_DEPTH)return 0;
             if(d<32)return Math.max(recharge>.12?recharge:0,detail==null?0:detail.spring());
-            double best=detail!=null&&detail.spring()>.12&&d<260?detail.spring():0;
-            if(recharge>.12)for(var s:spans)if(s.chamber&&s.horizontal<.38&&d<=s.depth*scale)best=Math.max(best,recharge);
+            double best=detail!=null&&detail.spring()>.12&&d<(springBottom>=0?springBottom:260)?detail.spring():0;
+            if(cascadeBottom>=0&&d<=cascadeBottom)best=Math.max(best,recharge);
+            if(recharge>.12&&cascadeBottom<0)for(var s:spans)if(s.chamber&&s.horizontal<.38&&d<=s.depth*scale)best=Math.max(best,recharge);
             for(var s:spans){
                 double u=(d-s.depth*scale)/(s.vertical*scale);
                 double q=s.horizontal+u*u;
@@ -45,8 +47,8 @@ public final class GeoMorphMegaCaves40 {
         public double plainStrength41(int y){return detail==null?strength(y):new Column(surface,sea,spans,pillar,head,recharge,scale,null).strength(y);}
         public boolean flooded(int y){
             if(strength(y)<=.12)return false;
-            if(detail!=null&&detail.spring()>.12&&surface-y<260)return true;
-            if(recharge>.12&&surface-y<125)return true;
+            if(detail!=null&&detail.spring()>.12&&surface-y<(springBottom>=0?springBottom:260))return true;
+            if(recharge>.12&&surface-y<(cascadeBottom>=0?cascadeBottom:125))return true;
             // Wet floor / lower galleries only: upper vaulted space stays open.
             for(var s:spans){
                 double d=surface-y,u=(d-s.depth*scale)/(s.vertical*scale);
@@ -57,7 +59,7 @@ public final class GeoMorphMegaCaves40 {
     }
     public static boolean dynamicWater(Column c,int y){
         return c.detail!=null&&c.flooded(y)&&((c.detail.spring()>.12&&c.surface-y<4)||
-            (c.detail.cascade()&&c.surface-y>=27&&c.surface-y<=34));
+            (c.detail.cascade()&&(c.surface-y>=27&&c.surface-y<=34||c.cascadeBottom>=0&&Math.abs(c.surface-y-c.cascadeBottom)<3)));
     }
     private static void edge(java.util.ArrayList<Span> spans,Room a,Room b,int x,int z,double ah,double bh){
         double vx=b.x-a.x,vz=b.z-a.z,dx=x-a.x,dz=z-a.z;
@@ -78,12 +80,13 @@ public final class GeoMorphMegaCaves40 {
         private final long seed;
         private final java.util.function.IntBinaryOperator ground;
         private final int sea;
-        private final boolean detail;
+        private final boolean detail,hydraulic;
         public Engine(long seed){this(seed,null,0);}
         // Absolute heads sampled once per canonical chamber. The same shared
         // endpoints produce a consistent interpolated hydraulic grade on each link.
         public Engine(long seed,java.util.function.IntBinaryOperator ground,int sea){this(seed,ground,sea,false);}
-        public Engine(long seed,java.util.function.IntBinaryOperator ground,int sea,boolean detail){this.seed=seed;this.ground=ground;this.sea=sea;this.detail=detail;}
+        public Engine(long seed,java.util.function.IntBinaryOperator ground,int sea,boolean detail){this(seed,ground,sea,detail,false);}
+        public Engine(long seed,java.util.function.IntBinaryOperator ground,int sea,boolean detail,boolean hydraulic){this.seed=seed;this.ground=ground;this.sea=sea;this.detail=detail;this.hydraulic=hydraulic;}
         private double stage(Room room){
             if(ground==null)return Double.NaN;
             int surface=ground.applyAsInt((int)Math.round(room.x),(int)Math.round(room.z));
@@ -131,7 +134,19 @@ public final class GeoMorphMegaCaves40 {
                     spring=Math.max(spring,.8*ease((.15-s.horizontal)/.12)*ease((karst-.48)/.32));
             decoration=GeoMorphCaveDetail41.detail(x,z,karst,fracture,spring,recharge>.12);
         }
-        return new Column(surface,sea,spans.toArray(Span[]::new),pillar,head,recharge,scale,decoration);
+        double cascadeBottom=-1,springBottom=-1;
+        if(hydraulic){
+            for(var s:spans){
+                if(recharge>.12&&s.chamber&&s.horizontal<.38)
+                    cascadeBottom=Math.max(cascadeBottom,(s.depth+s.vertical*.48)*scale);
+                if(decoration!=null&&decoration.spring()>.12&&s.lower&&s.horizontal<.15&&Double.isFinite(s.head)&&s.head>=surface+2)
+                    springBottom=Math.max(springBottom,(s.depth+8)*scale);
+            }
+            double safe=Math.min(MAX_DEPTH,surface-sea-29);
+            if(cascadeBottom>=0)cascadeBottom=Math.min(safe,cascadeBottom);
+            if(springBottom>=0)springBottom=Math.min(safe,springBottom);
+        }
+        return new Column(surface,sea,spans.toArray(Span[]::new),pillar,head,recharge,scale,decoration,cascadeBottom,springBottom);
     }
     }
     // Exposed for deterministic geometry tests, not a worldgen command.

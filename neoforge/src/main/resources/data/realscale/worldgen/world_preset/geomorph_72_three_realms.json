@@ -61,7 +61,7 @@
           "patch_quarts": 128,
           "sea_level": 63
         },
-        "settings": "realscale:geomorph_120_hydrology_v9_three_realms",
+        "settings": "realscale:geomorph_120_hydrology_v10_three_realms",
         "type": "minecraft:noise"
       },
       "type": "realscale:realism_max_overworld"

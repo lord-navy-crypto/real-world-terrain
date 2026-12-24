@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Select preserved V7 noise graph for historical lake control
         if: matrix.legacy == true
-        run: sed -i 's/geomorph_120_hydrology_v9_extended/geomorph_120_hydrology_v7_extended/g; s/lush_caves_v9/lush_caves/g; s/dripstone_caves_v9/dripstone_caves/g' neoforge/src/main/resources/data/realscale/worldgen/world_preset/geomorph_72_extended.json
+        run: sed -i 's/geomorph_120_hydrology_v10_extended/geomorph_120_hydrology_v7_extended/g; s/lush_caves_v9/lush_caves/g; s/dripstone_caves_v9/dripstone_caves/g' neoforge/src/main/resources/data/realscale/worldgen/world_preset/geomorph_72_extended.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -148,7 +148,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: GeoMorph100-worldgen-${{ matrix.preset }}-${{ matrix.seed }}-${{ matrix.spawn }}-${{ matrix.altitude }}-${{ matrix.structures || 'on' }}-${{ matrix.legacy == true && 'v7-control' || 'v9' }}
+          name: GeoMorph100-worldgen-${{ matrix.preset }}-${{ matrix.seed }}-${{ matrix.spawn }}-${{ matrix.altitude }}-${{ matrix.structures || 'on' }}-${{ matrix.legacy == true && 'v7-control' || 'v10' }}
           path: |
             neoforge/build/rcon_distant_route_server.log
             neoforge/build/*stall_fingerprint.json
