@@ -24,24 +24,28 @@ public final class GeoMorphMegaCaves40 {
         return dx*dx+dz*dz;
     }
     private record Span(double horizontal,double depth,double vertical,boolean chamber,boolean lower,double head){}
-    public record Column(double surface,int sea,Span[] spans,double pillar,double head,double recharge,double scale){
+    public record Column(double surface,int sea,Span[] spans,double pillar,double head,double recharge,double scale,GeoMorphCaveDetail41.Detail detail){
+        public Column(double surface,int sea,Span[] spans,double pillar,double head,double recharge,double scale){this(surface,sea,spans,pillar,head,recharge,scale,null);}
         public double strength(int y){
             double d=surface-y;
             if(y<=sea+12||d<0||d>MAX_DEPTH)return 0;
-            if(d<32)return recharge>.12?recharge:0;
-            double best=0;
+            if(d<32)return Math.max(recharge>.12?recharge:0,detail==null?0:detail.spring());
+            double best=detail!=null&&detail.spring()>.12&&d<260?detail.spring():0;
             if(recharge>.12)for(var s:spans)if(s.chamber&&s.horizontal<.38&&d<=s.depth*scale)best=Math.max(best,recharge);
             for(var s:spans){
                 double u=(d-s.depth*scale)/(s.vertical*scale);
                 double q=s.horizontal+u*u;
+                if(detail!=null&&s.chamber&&q<1)q+=detail.solid(s.horizontal,u,d,y-(Double.isFinite(s.head)?s.head:head));
                 // Sparse natural supporting columns are limited to chamber cores.
                 if(s.chamber&&pillar>.88&&s.horizontal<.72)q+=1.25*ease((pillar-.88)/.12);
                 best=Math.max(best,Math.max(0,1-q));
             }
             return Math.max(recharge>.12&&d<50?recharge:0,best*ease((d-32)/18))*ease((y-sea-12)/16);
         }
+        public double plainStrength41(int y){return detail==null?strength(y):new Column(surface,sea,spans,pillar,head,recharge,scale,null).strength(y);}
         public boolean flooded(int y){
             if(strength(y)<=.12)return false;
+            if(detail!=null&&detail.spring()>.12&&surface-y<260)return true;
             if(recharge>.12&&surface-y<125)return true;
             // Wet floor / lower galleries only: upper vaulted space stays open.
             for(var s:spans){
@@ -50,6 +54,10 @@ public final class GeoMorphMegaCaves40 {
             }
             return false;
         }
+    }
+    public static boolean dynamicWater(Column c,int y){
+        return c.detail!=null&&c.flooded(y)&&((c.detail.spring()>.12&&c.surface-y<4)||
+            (c.detail.cascade()&&c.surface-y>=27&&c.surface-y<=34));
     }
     private static void edge(java.util.ArrayList<Span> spans,Room a,Room b,int x,int z,double ah,double bh){
         double vx=b.x-a.x,vz=b.z-a.z,dx=x-a.x,dz=z-a.z;
@@ -70,10 +78,12 @@ public final class GeoMorphMegaCaves40 {
         private final long seed;
         private final java.util.function.IntBinaryOperator ground;
         private final int sea;
+        private final boolean detail;
         public Engine(long seed){this(seed,null,0);}
         // Absolute heads sampled once per canonical chamber. The same shared
         // endpoints produce a consistent interpolated hydraulic grade on each link.
-        public Engine(long seed,java.util.function.IntBinaryOperator ground,int sea){this.seed=seed;this.ground=ground;this.sea=sea;}
+        public Engine(long seed,java.util.function.IntBinaryOperator ground,int sea){this(seed,ground,sea,false);}
+        public Engine(long seed,java.util.function.IntBinaryOperator ground,int sea,boolean detail){this.seed=seed;this.ground=ground;this.sea=sea;this.detail=detail;}
         private double stage(Room room){
             if(ground==null)return Double.NaN;
             int surface=ground.applyAsInt((int)Math.round(room.x),(int)Math.round(room.z));
@@ -82,12 +92,13 @@ public final class GeoMorphMegaCaves40 {
         }
         private static final class Tile {int gx,gz;Room[][] rooms;double[][] heads;}
         private final ThreadLocal<Tile> tile=ThreadLocal.withInitial(Tile::new);
+        private final ThreadLocal<Tile[]> detailedTiles=ThreadLocal.withInitial(()->new Tile[]{new Tile(),new Tile(),new Tile(),new Tile()});
         public Column column(int x,int z,double surface,int sea,double karst,double volcanic,double fracture,long band){
         // Large chambers are intentionally common inland, but not in shallow ocean crust.
         if(surface-sea<92)return new Column(surface,sea,new Span[0],0,sea,0,1);
         int gx=Math.floorDiv(x,STEP),gz=Math.floorDiv(z,STEP);
         var spans=new java.util.ArrayList<Span>(5);
-        Tile t=tile.get();
+        Tile t=detail?detailedTiles.get()[((gx&1)<<1)|(gz&1)]:tile.get();
         if(t.rooms==null||t.gx!=gx||t.gz!=gz){
             t.gx=gx;t.gz=gz;t.rooms=new Room[4][4];t.heads=new double[4][4];
             for(int iz=0;iz<4;iz++)for(int ix=0;ix<4;ix++){t.rooms[iz][ix]=room(gx+ix-1,gz+iz-1,seed);t.heads[iz][ix]=stage(t.rooms[iz][ix]);}
@@ -110,7 +121,17 @@ public final class GeoMorphMegaCaves40 {
         double recharge=0;
         if(band!=0&&karst>.55&&Math.abs(Math.sin(x/47.0))<.10&&Math.abs(Math.sin(z/53.0))<.10)
             for(var s:spans)if(s.chamber&&s.horizontal<.38)recharge=Math.max(recharge,.75*ease((karst-.55)/.3));
-        return new Column(surface,sea,spans.toArray(Span[]::new),pillar,head,recharge,scale);
+        GeoMorphCaveDetail41.Detail decoration=null;
+        if(detail){
+            double spring=0;
+            // A narrow pressure outlet on a lower gallery whose interpolated
+            // hydraulic grade intersects dry ground. Never open an ocean roof.
+            if(band==0&&karst>.48&&surface>sea+96&&GeoMorphCaveDetail41.springCandidate(x,z))
+                for(var s:spans)if(s.lower&&s.horizontal<.15&&Double.isFinite(s.head)&&s.head>=surface+2)
+                    spring=Math.max(spring,.8*ease((.15-s.horizontal)/.12)*ease((karst-.48)/.32));
+            decoration=GeoMorphCaveDetail41.detail(x,z,karst,fracture,spring,recharge>.12);
+        }
+        return new Column(surface,sea,spans.toArray(Span[]::new),pillar,head,recharge,scale,decoration);
     }
     }
     // Exposed for deterministic geometry tests, not a worldgen command.

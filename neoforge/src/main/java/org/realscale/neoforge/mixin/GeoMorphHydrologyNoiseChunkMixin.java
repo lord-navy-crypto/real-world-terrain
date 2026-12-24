@@ -39,10 +39,16 @@ public abstract class GeoMorphHydrologyNoiseChunkMixin implements GeoMorphHydrol
         realscale$riverBand29(x,z); // ensures exact column tag and surface
         int i=((z&15)<<4)|(x&15);
         double depth=realscale$surface37[i]-y;
-        if(depth<0||depth>(realscale$hydro29.megaEnabled40()?GeoMorphMegaCaves40.MAX_DEPTH:240)||depth<32&&(!realscale$hydro29.rechargeEnabled38()||realscale$bands29[i]==0))return false;
+        if(depth<0||depth>(realscale$hydro29.megaEnabled40()?GeoMorphMegaCaves40.MAX_DEPTH:240)||depth<32&&(!realscale$hydro29.detailEnabled41()||!GeoMorphCaveDetail41.springCandidate(x,z))&&(!realscale$hydro29.rechargeEnabled38()||realscale$bands29[i]==0))return false;
         var column=realscale$geology37[i];
         if(column==null){column=realscale$hydro29.geologyColumn(x,z);realscale$geology37[i]=column;}
         return column.flooded(y);
+    }
+    @Override public boolean realscale$dynamicWater41(int x,int y,int z){
+        if(realscale$hydro29==null||!realscale$hydro29.detailEnabled41())return false;
+        realscale$riverBand29(x,z);
+        var c=realscale$geology37[((z&15)<<4)|(x&15)];
+        return c!=null&&c.mega()!=null&&GeoMorphMegaCaves40.dynamicWater(c.mega(),y);
     }
     @Override public long realscale$riverBand29(int x,int z){
         if(!realscale$hasHydrology29())return 0;

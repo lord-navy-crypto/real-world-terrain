@@ -62,7 +62,11 @@ public final class GeoMorphGeology37 {
         if(original>1.875&&!metric.megaEnabled40())return 0;
         // Preserve the old 32-block roof except at an explicit V7 recharge
         // point under modeled standing/flowing surface water.
-        if(original<.25&&(!metric.rechargeEnabled38()||metric.riverBand(ctx.blockX(),ctx.blockZ())==0))return 0;
+        if(original<.25&&(!metric.rechargeEnabled38()||metric.riverBand(ctx.blockX(),ctx.blockZ())==0)){
+            if(!metric.detailEnabled41()||!GeoMorphCaveDetail41.springCandidate(ctx.blockX(),ctx.blockZ()))return 0;
+            var c=metric.geologyColumn(ctx.blockX(),ctx.blockZ());
+            if(c.mega()==null||c.mega().detail()==null||c.mega().detail().spring()<=.12)return 0;
+        }
         double strength=metric.geologyColumn(ctx.blockX(),ctx.blockZ()).strength(ctx.blockY());
         return strength>.12?-2.4*strength:0;
     }

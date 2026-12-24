@@ -39,6 +39,22 @@ public final class GeoMorphHydrology31 {
         final int[] next=new int[raw.length],count=new int[raw.length],flat=new int[raw.length];
         final int[] runoff=new int[raw.length];
         final long[] flux=new long[raw.length];
+        private volatile float[] sedimentSupply;
+        float supply(int node){
+            float[] supply=sedimentSupply;
+            if(supply==null)supply=buildSupply();
+            return supply[node];
+        }
+        private synchronized float[] buildSupply(){
+            if(sedimentSupply!=null)return sedimentSupply;
+            float[] supply=new float[next.length];
+            for(int i=0;i<next.length;i++){
+                int j=next[i];if(j<0)continue;
+                double length=STEP*Math.hypot(gx(j)-gx(i),gz(j)-gz(i));
+                if(length>0)supply[j]+=(float)GeoMorphSediment41.capacity(flux[i],Math.max(0,(height[i]-height[j])/length));
+            }
+            return sedimentSupply=supply;
+        }
         Plan(int tx,int tz,Heights source,Runoff runoffSource){
             originX=tx*TILE-HALO;originZ=tz*TILE-HALO;
             java.util.Arrays.fill(next,-1);
@@ -236,7 +252,8 @@ public final class GeoMorphHydrology31 {
         }
         public GeoMorphHydrology29.Sample sample(int x,int z,double original){return sample(x,z,original,false);}
         public GeoMorphHydrology29.Sample sample(int x,int z,double original,boolean erosion){return sample(x,z,original,erosion,false);}
-        public GeoMorphHydrology29.Sample sample(int x,int z,double original,boolean erosion,boolean sediment){
+        public GeoMorphHydrology29.Sample sample(int x,int z,double original,boolean erosion,boolean sediment){return sample(x,z,original,erosion,sediment,false);}
+        public GeoMorphHydrology29.Sample sample(int x,int z,double original,boolean erosion,boolean sediment,boolean regionalSediment){
             // Existing ocean profile is authoritative offshore.
             if(original<=0)return new GeoMorphHydrology29.Sample(original,0,false);
             int gx=Math.floorDiv(x,STEP),gz=Math.floorDiv(z,STEP);
@@ -257,13 +274,21 @@ public final class GeoMorphHydrology31 {
                 double ww=j<0?Math.min(40,1.5*width(p.flux[i])):
                         mix(width(p.flux[i]),width(p.flux[j]),t);
                 double dd=j<0?depth(p.flux[i]):mix(depth(p.flux[i]),depth(p.flux[j]),t);
-                if(erosion&&j>=0&&dx*dx+dz*dz<(ww+GeoMorphErosion33.MAX_REACH)*(ww+GeoMorphErosion33.MAX_REACH)){
+                double reach=regionalSediment?GeoMorphSediment41.MAX_REACH:GeoMorphErosion33.MAX_REACH;
+                if(erosion&&j>=0&&dx*dx+dz*dz<(ww+reach)*(ww+reach)){
                     double distance=Math.sqrt(dx*dx+dz*dz);
                     double stage=mix(riverLevel(p.height[i]),riverLevel(p.height[j]),t);
                     double length=STEP*Math.hypot(p.gx(j)-ix,p.gz(j)-iz);
                     double slope=Math.max(0,(p.height[i]-p.height[j])/length);
                     double flux=mix(p.flux[i],p.flux[j],t);
-                    double delta=sediment?GeoMorphSediment40.relief(original,stage,ww,distance,slope,flux):GeoMorphErosion33.relief(original,stage,ww,distance,slope,flux);
+                    double delta;
+                    if(regionalSediment){
+                        int downstream=p.next[j];
+                        double downstreamSlope=downstream<0?0:Math.max(0,(p.height[j]-p.height[downstream])/
+                            (STEP*Math.hypot(p.gx(downstream)-p.gx(j),p.gz(downstream)-p.gz(j))));
+                        double supply=p.supply(i);
+                        delta=GeoMorphSediment41.relief(original,stage,ww,distance,slope,flux,supply,downstreamSlope);
+                    }else delta=sediment?GeoMorphSediment40.relief(original,stage,ww,distance,slope,flux):GeoMorphErosion33.relief(original,stage,ww,distance,slope,flux);
                     cut=Math.min(cut,delta);fill=Math.max(fill,delta);
                 }
                 double outer=ww+24;

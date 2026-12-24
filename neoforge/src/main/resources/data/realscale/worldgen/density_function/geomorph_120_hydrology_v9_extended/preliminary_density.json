@@ -1,0 +1,5 @@
+{
+  "type": "realscale:extended_preliminary_density",
+  "height_signal": "realscale:geomorph_120_hydrology_v9_extended/height_signal",
+  "already_mapped": true
+}

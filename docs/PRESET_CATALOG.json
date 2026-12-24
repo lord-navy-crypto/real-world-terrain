@@ -3,14 +3,14 @@
   "audit_date": "2026-12-21",
   "minecraft_version": "1.21.1",
   "neoforge_line": "21.1.x",
-  "source_version": "2.0.0-preview.2-test.40-megacave-tectonics",
+  "source_version": "2.0.0-preview.2-test.41-cavern-strata-erosion",
   "public_menu_policy": "Four opt-in profiles; GeoMorph 120 layers 20 regional processes atop 100 local kernels; new worlds only.",
   "counts": {
     "world_preset_json": 46,
     "public_profiles": 4,
     "hidden_or_legacy_profiles": 42,
-    "noise_settings_json": 66,
-    "density_function_json": 224,
+    "noise_settings_json": 68,
+    "density_function_json": 230,
     "biome_json": 82,
     "configured_feature_json": 109,
     "placed_feature_json": 125
@@ -63,7 +63,7 @@
       "id": "geomorph_72_three_realms",
       "display_name": "GeoMorph 120 (Experimental)",
       "status": "experimental_recommended",
-      "noise_settings": "geomorph_120_hydrology_v8_three_realms",
+      "noise_settings": "geomorph_120_hydrology_v9_three_realms",
       "terrain_model": "100_local_plus_20_regional_extreme_kernels_and_regional_d8_drainage",
       "biome_source_chain": [
         "realscale:compatibility",
@@ -78,13 +78,13 @@
       "selection_model": "four-anchor quintic regional overlay plus legacy local blend; independent marine anchors",
       "domain_model": "single_overworld_surface_underground_density_composition",
       "biome_policy": "native_external_delegate_first; conditional fallback 55 external / 5 realscale / 40 vanilla; not global shares",
-      "notes": "V8 new seeded megacaves, local recharge, static uplift and sediment relief. Prior noise IDs retained; static local coupling, not transient groundwater or sediment transport."
+      "notes": "V9 cavern detailing, pressure outlets, stronger tectonic and regional sediment proxies. Prior noise IDs retained; static local coupling, not transient groundwater or sediment transport."
     },
     {
       "id": "geomorph_72_extended",
       "display_name": "GeoMorph 120 \u2014 Extended 4064 (Experimental)",
       "status": "experimental_opt_in",
-      "noise_settings": "geomorph_120_hydrology_v8_extended",
+      "noise_settings": "geomorph_120_hydrology_v9_extended",
       "terrain_model": "100_local_plus_20_regional_extreme_kernels_and_regional_d8_drainage",
       "biome_source_chain": [
         "realscale:compatibility",
@@ -99,7 +99,7 @@
       "selection_model": "four-anchor quintic regional overlay plus legacy local blend; independent marine anchors",
       "domain_model": "local_surface_depth_with_inverse_expanded_cave_topology",
       "biome_policy": "native_external_delegate_first; conditional fallback 55 external / 5 realscale / 40 vanilla; not global shares",
-      "notes": "V8 new seeded megacaves, local recharge, static uplift and sediment relief. Prior noise IDs retained; static local coupling, not transient groundwater or sediment transport."
+      "notes": "V9 cavern detailing, pressure outlets, stronger tectonic and regional sediment proxies. Prior noise IDs retained; static local coupling, not transient groundwater or sediment transport."
     }
   ],
   "hidden_profiles": [

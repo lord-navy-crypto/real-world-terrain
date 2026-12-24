@@ -1,0 +1,11 @@
+{
+  "argument1": "realscale:geomorph_120_hydrology_v9_extended/height_signal",
+  "argument2": {
+    "from_value": 0.9921875,
+    "from_y": -2032,
+    "to_value": -30.7578125,
+    "to_y": 2032,
+    "type": "minecraft:y_clamped_gradient"
+  },
+  "type": "minecraft:add"
+}

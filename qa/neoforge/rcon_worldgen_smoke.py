@@ -566,6 +566,17 @@ def main(root,expected_preset,profile):
                             rcon.send("save-all flush")
                             rcon.send(f"execute in minecraft:overworld run forceload remove {x} {z}")
                             verified_caves.append([kind,x,y,z])
+                    if os.getenv("REALSCALE_DETAIL41_CHECK")=="1":
+                        matches=re.findall(r"REALSCALE_MEGA41_ROCK (-?\d+) (-?\d+) (-?\d+)","".join(lines))
+                        if not matches:raise RuntimeError("No seeded giant speleothem rock probe")
+                        x,y,z=map(int,matches[0])
+                        rcon.send(f"execute in minecraft:overworld run forceload add {x} {z}")
+                        await_full_chunk(rcon,x,z,timeout_seconds=180)
+                        if not any("Seed:" in rcon.send(f"execute in minecraft:overworld if block {x} {y} {z} minecraft:{block} run seed") for block in ("stone","deepslate","calcite","tuff","andesite","dripstone_block","granite","diorite")):
+                            raise RuntimeError(f"Speleothem retained rock missing at {x},{y},{z}")
+                        rcon.send("save-all flush")
+                        rcon.send(f"execute in minecraft:overworld run forceload remove {x} {z}")
+                        verified_caves.append(["ROCK",x,y,z])
                     print("REALSCALE_MEGA40_ACTUAL_BLOCKS_PASS:",verified_caves,flush=True)
                     (root/"build"/"rcon_mega40.json").write_text(json.dumps(verified_caves,indent=2)+"\n")
                 if os.getenv("REALSCALE_HYDROLOGY_CHECK")=="1":

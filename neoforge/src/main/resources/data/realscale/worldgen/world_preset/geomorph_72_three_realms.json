@@ -44,8 +44,8 @@
             "wooded_badlands": "#realscale:compat/badlands",
             "eroded_badlands": "#realscale:compat/badlands",
             "cherry_grove": "#realscale:compat/cherry",
-            "lush_caves": "#realscale:compat/lush_caves",
-            "dripstone_caves": "#realscale:compat/dripstone_caves",
+            "lush_caves": "#realscale:compat/lush_caves_v9",
+            "dripstone_caves": "#realscale:compat/dripstone_caves_v9",
             "ocean": "#realscale:compat/shallow_ocean",
             "lukewarm_ocean": "#realscale:compat/warm_ocean",
             "warm_ocean": "#realscale:compat/warm_ocean",
@@ -61,7 +61,7 @@
           "patch_quarts": 128,
           "sea_level": 63
         },
-        "settings": "realscale:geomorph_120_hydrology_v8_three_realms",
+        "settings": "realscale:geomorph_120_hydrology_v9_three_realms",
         "type": "minecraft:noise"
       },
       "type": "realscale:realism_max_overworld"
@@ -89,4 +89,3 @@
     }
   }
 }
-
