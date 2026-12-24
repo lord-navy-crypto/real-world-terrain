@@ -171,6 +171,7 @@ jobs:
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphPerformance36Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphCoastGeology37Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphGroundwater38Test.xml
+            neoforge/build/test-results/test/TEST-org.realscale.neoforge.GeoMorphSpawn39Test.xml
             neoforge/build/test-results/test/TEST-org.realscale.neoforge.RealScaleSpawnSearchTest.xml
           if-no-files-found: error
           retention-days: 14

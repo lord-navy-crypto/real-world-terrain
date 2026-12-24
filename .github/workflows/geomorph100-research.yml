@@ -113,8 +113,10 @@ jobs:
         env:
           JAVA_TOOL_OPTIONS: '-Drealscale.density.profile=true -Drealscale.hydrology.audit=true -Drealscale.spawn.audit=true'
           REALSCALE_HYDROLOGY_CHECK: '1'
+          REALSCALE_LAKE_PORTAL_CONTROL: ${{ matrix.structures != 'off' && matrix.preset == 'geomorph_72_extended' && matrix.seed == 314159 && matrix.spawn == 'altitude' && matrix.altitude == 300 && 'on' || 'off' }}
           REALSCALE_LAKE_REGRESSION_35: ${{ matrix.preset == 'geomorph_72_extended' && matrix.seed == 314159 && matrix.spawn == 'altitude' && matrix.altitude == 300 && '1' || '0' }}
         run: |
+          python3 ../qa/neoforge/test_lake_portal39.py
           python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:${{ matrix.preset }}' distant_route
           grep -q "GEOMORPH_METRIC samples=" build/rcon_distant_route_server.log
           if [ '${{ matrix.preset }}' = geomorph_72_extended ]; then

@@ -68,6 +68,29 @@ def lake_failure_column(root,rcon,x,y,z):
     (root/"build"/"rcon_lake_failure.json").write_text(json.dumps(result,indent=2)+"\n")
     return result
 
+def verified_fixed_portal_obstruction(d):
+    # Only this independently reproduced fixed point is eligible. All normal
+    # planned lake points, and the structures-off control, remain strict.
+    if (d.get("x"),d.get("y"),d.get("z"))!=(23296,-1652,-82176):return False
+    x,y,z=d["x"],d["y"],d["z"]
+    blocks=d.get("saved_blocks",{})
+    if blocks.get(str(y))!="minecraft:netherrack" or any(
+        blocks.get(str(k))!="minecraft:water" for k in range(y-4,y)):return False
+    portal=d.get("nearby_portal_blocks",{})
+    if portal.get("minecraft:obsidian",0)+portal.get("minecraft:crying_obsidian",0)<4:return False
+    if d.get("same_stage_water",0)<32:return False
+    refs=d.get("structure_references",{}).get("minecraft:ruined_portal",[])
+    for start in d.get("nearby_structure_starts",[]):
+        if start.get("id")!="minecraft:ruined_portal":continue
+        cx,cz=start["chunk"];packed=((cz&0xffffffff)<<32)|(cx&0xffffffff)
+        if packed>=1<<63:packed-=1<<64
+        if packed not in refs:continue
+        for piece in start.get("pieces",[]):
+            bb=piece.get("BB")
+            if piece.get("id")=="minecraft:rupo" and bb and len(bb)==6:
+                if bb[0]<=x<=bb[3] and bb[2]<=z<=bb[5] and bb[1]-1<=y<=bb[4]:return True
+    return False
+
 def find_game_jvm_pid():
     listing=subprocess.run(["jcmd","-l"],capture_output=True,text=True,timeout=12)
     candidates=[]
@@ -569,6 +592,7 @@ def main(root,expected_preset,profile):
                         fixed=[(23296,-1652,-82176),(23136,-1652,-82304)]
                         if set(fixed)!=set(lake_sites):lake_groups.append(fixed)
                     for lake_sites in lake_groups:
+                        obstructed=[]
                         if len(lake_sites)!=2 or lake_sites[0][1]!=lake_sites[1][1]:
                             raise RuntimeError("Lake audit did not return two distinct equal-stage points")
                         for x,y,z in lake_sites:
@@ -579,9 +603,18 @@ def main(root,expected_preset,profile):
                             if "Seed:" not in reply:
                                 try:diagnostic=lake_failure_column(root,rcon,x,y,z)
                                 except Exception as error:diagnostic={"saved_blocks":{},"diagnostic_error":str(error)}
-                                raise RuntimeError(f"Expected lake water missing: {x},{y},{z}; saved={diagnostic['saved_blocks']}")
+                                if (os.environ.get("REALSCALE_LAKE_PORTAL_CONTROL")=="on"
+                                    and set(lake_sites)=={(23296,-1652,-82176),(23136,-1652,-82304)}
+                                    and verified_fixed_portal_obstruction(diagnostic)):
+                                    obstructed.append((x,y,z))
+                                    print("REALSCALE_LAKE39_CONFIRMED_PORTAL_OBSTRUCTION:",diagnostic,flush=True)
+                                else:
+                                    raise RuntimeError(f"Expected lake water missing: {x},{y},{z}; saved={diagnostic['saved_blocks']}")
                         rcon.send("save-all flush")
-                        print("REALSCALE_LAKE32_EQUAL_STAGE_PASS:",lake_sites,flush=True)
+                        if obstructed:
+                            print("REALSCALE_LAKE39_STRUCTURE_AWARE_PASS:",lake_sites,"obstructed:",obstructed,flush=True)
+                        else:
+                            print("REALSCALE_LAKE32_EQUAL_STAGE_PASS:",lake_sites,flush=True)
                     if not lake_groups and "REALSCALE_LAKE_TARGET32_NOT_FOUND" in "".join(lines):
                         print("REALSCALE_LAKE32_NO_CANDIDATE_IN_BOUNDED_AUDIT",flush=True)
 

@@ -171,8 +171,28 @@ public abstract class FastInitialSpawnMixin {
         BlockPos best=null;int error=Integer.MAX_VALUE,checked=0;
         java.util.HashSet<Long> loaded=new java.util.HashSet<>();
         for(int pass=0;pass<(adaptive&&metric!=null?2:1);pass++){
-            var candidates=adaptive?RealScaleSpawnSearch.searchWide(origin.getX(),origin.getZ(),sea,target,
+            java.util.List<RealScaleSpawnSearch.Sample> candidates;
+            if(adaptive&&metric!=null&&metric.rechargeEnabled38()){
+                var ranked=RealScaleSpawnSearch.rankWide(origin.getX(),origin.getZ(),sea,target,pass==0?fast:estimate);
+                var first=RealScaleSpawnSearch.firstExactWide(ranked,sea,target,exact);
+                if(first!=null){
+                    int chunkX=first.x()>>4,chunkZ=first.z()>>4;
+                    long key=((long)chunkX<<32)|(chunkZ&0xffffffffL);
+                    if(loaded.add(key)){
+                        level.getChunk(chunkX,chunkZ);checked++;
+                        BlockPos pos=realscale$bestInChunk(level,chunkX,chunkZ,target);
+                        if(pos!=null){
+                            int e=RealScaleSpawnSearch.error(pos.getY()-sea,target);
+                            if(e<error){best=pos;error=e;}
+                        }
+                        if(error==0)break;
+                    }
+                }
+                candidates=RealScaleSpawnSearch.verifyWide(ranked,origin.getX(),origin.getZ(),sea,target,exact);
+            }else{
+                candidates=adaptive?RealScaleSpawnSearch.searchWide(origin.getX(),origin.getZ(),sea,target,
                     metric!=null&&pass==0?fast:estimate,exact):RealScaleSpawnSearch.search(origin.getX(),origin.getZ(),sea,target,exact);
+            }
             for(var candidate:candidates){
                 int chunkX=candidate.x()>>4,chunkZ=candidate.z()>>4;
                 long key=((long)chunkX<<32)|(chunkZ&0xffffffffL);

@@ -54,6 +54,9 @@ public final class RealScaleSpawnSearch {
     /** Wide cheap preliminary-height screen for the two versioned adaptive
      * graphs. Exact height probes only for the best predicted candidates. */
     public static List<Sample> searchWide(int originX,int originZ,int sea,int target,Probe estimate,Probe exact){
+        return verifyWide(rankWide(originX,originZ,sea,target,estimate),originX,originZ,sea,target,exact);
+    }
+    public static List<Sample> rankWide(int originX,int originZ,int sea,int target,Probe estimate){
         var out=new ArrayList<Sample>();var seen=new HashSet<Long>();var order=order(target);
         int cx=(originX>>4)*16+8,cz=(originZ>>4)*16+8;
         for(int z=-11;z<=11;z++)for(int x=-11;x<=11;x++)
@@ -80,13 +83,31 @@ public final class RealScaleSpawnSearch {
                 for(int i=start;i<out.size();i++)if(order.compare(out.get(i),best)<0)best=out.get(i);
             }
         }
-        var ranked=out.stream().sorted(order).toList();
+        return out.stream().sorted(order).limit(EXACT_SHORTLIST).toList();
+    }
+    public static List<Sample> verifyWide(List<Sample> ranked,int originX,int originZ,int sea,int target,Probe exact){
+        int cx=(originX>>4)*16+8,cz=(originZ>>4)*16+8;
+        var order=order(target);
         var verified=new ArrayList<Sample>();var tested=new HashSet<Long>();
         for(var s:ranked){
             add(verified,tested,s.x,s.z,cx,cz,sea,exact,EXACT_SHORTLIST);
             if(tested.size()>=EXACT_SHORTLIST)break;
         }
         return verified.stream().sorted(order).limit(FINALISTS).toList();
+    }
+    /** Among exact matches the full verification ranks by distance, then X/Z.
+     * Checking in that order can stop at the first exact match without changing
+     * the winner. Caller must validate the generated chunk and fall back to
+     * verifyWide with the same memoized probe if it cannot safely spawn there. */
+    public static Sample firstExactWide(List<Sample> ranked,int sea,int target,Probe exact){
+        var nearest=ranked.stream().limit(EXACT_SHORTLIST)
+                .sorted(Comparator.comparingLong(Sample::distanceSquared)
+                        .thenComparingInt(Sample::x).thenComparingInt(Sample::z)).toList();
+        for(var s:nearest){
+            Integer y=exact.dryHeight(s.x,s.z);
+            if(y!=null&&y>=sea&&y-sea==target)return new Sample(s.x,y,s.z,target,s.distanceSquared);
+        }
+        return null;
     }
     private static void add(List<Sample> out,HashSet<Long> seen,int x,int z,int cx,int cz,int sea,Probe probe){
         add(out,seen,x,z,cx,cz,sea,probe,MAX_PROBES);
