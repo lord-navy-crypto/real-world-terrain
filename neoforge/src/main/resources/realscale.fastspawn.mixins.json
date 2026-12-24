@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_21",
   "package": "org.realscale.neoforge.mixin",
   "mixins": [
-    "FastInitialSpawnMixin"
+    "FastInitialSpawnMixin",
+    "TargetedPlayerSpawnMixin"
   ],
   "injectors": {
     "defaultRequire": 1

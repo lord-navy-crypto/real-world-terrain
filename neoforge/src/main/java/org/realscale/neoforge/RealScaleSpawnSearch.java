@@ -9,7 +9,7 @@ import java.util.List;
  * chunk centers, so checking nearby cells within finalists never crosses a chunk.
  * No chunk loading in this phase; a server validates finalists separately. */
 public final class RealScaleSpawnSearch {
-    public static final int MAX_PROBES=105, MAX_PRELIMINARY_PROBES=1024, EXACT_SHORTLIST=24, FINALISTS=3, TOLERANCE=16;
+    public static final int MAX_PROBES=105, MAX_PRELIMINARY_PROBES=1024, EXACT_SHORTLIST=24, FINALISTS=6, TOLERANCE=0;
     private static final int[][] DIRS={{1,0},{1,1},{0,1},{-1,1},{-1,0},{-1,-1},{0,-1},{1,-1}};
     private RealScaleSpawnSearch(){}
     public record Sample(int x,int y,int z,int altitude,long distanceSquared){}
@@ -49,6 +49,11 @@ public final class RealScaleSpawnSearch {
             add(out,seen,cx+8192*x,cz+8192*z,cx,cz,sea,estimate,MAX_PRELIMINARY_PROBES);
         for(int z=-5;z<=5;z++)for(int x=-5;x<=5;x++)
             add(out,seen,cx+32768*x,cz+32768*z,cx,cz,sea,estimate,MAX_PRELIMINARY_PROBES);
+        // Additional distant highland coverage only when the initial region
+        // has no promising match. Keep the global preliminary budget.
+        if(out.stream().noneMatch(s->error(s.altitude,target)<=64))
+            for(int z=-3;z<=3;z++)for(int x=-3;x<=3;x++)
+                add(out,seen,cx+65536*x,cz+65536*z,cx,cz,sea,estimate,MAX_PRELIMINARY_PROBES);
         // Keep spatially distinct refinement centers so one deceptive valley
         // cannot consume the entire exact shortlist.
         var leaders=new ArrayList<Sample>();
@@ -58,7 +63,7 @@ public final class RealScaleSpawnSearch {
         }
         for(var lead:leaders){
             Sample best=lead;
-            for(int radius:new int[]{1024,256,64}){
+            for(int radius:new int[]{1024,256,64,16}){
                 int start=out.size();
                 for(int[] d:DIRS)add(out,seen,best.x+radius*d[0],best.z+radius*d[1],cx,cz,sea,estimate,MAX_PRELIMINARY_PROBES);
                 for(int i=start;i<out.size();i++)if(order.compare(out.get(i),best)<0)best=out.get(i);

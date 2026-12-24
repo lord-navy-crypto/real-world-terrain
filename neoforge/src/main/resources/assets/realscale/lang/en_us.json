@@ -12,8 +12,9 @@
   "realscale.spawn.random": "Spawn mode: Random (default)",
   "realscale.spawn.altitude": "Target altitude above sea level (blocks)",
   "realscale.spawn.range": "Normal ≤1840; Extended ≤3800 (clamped)",
-  "realscale.spawn.new_world": "New worlds only; disable bonus chest.",
+  "realscale.spawn.new_world": "New local worlds; servers use own settings.",
   "realscale.spawn.nearest": "Nearest safe land; may use default spawn.",
   "realscale.spawn.save_error": "Could not save preferences.",
-  "realscale.spawn.coordinates": "Target F3 Y: normal %s / Extended %s"
+  "realscale.spawn.coordinates": "Target F3 Y: normal %s / Extended %s",
+  "realscale.spawn.result": "Requested altitude %s; world spawn altitude %s (F3 Y %s)."
 }

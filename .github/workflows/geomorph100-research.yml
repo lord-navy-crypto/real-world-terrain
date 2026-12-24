@@ -63,6 +63,14 @@ jobs:
             seed: 8128
             spawn: altitude
             altitude: 1500
+          - preset: geomorph_72_extended
+            seed: 8128
+            spawn: altitude
+            altitude: 2000
+          - preset: geomorph_72_extended
+            seed: 314159
+            spawn: altitude
+            altitude: 2000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -96,7 +104,7 @@ jobs:
       - name: Generate real remote chunks and verify persisted world settings
         working-directory: neoforge
         env:
-          JAVA_TOOL_OPTIONS: '-Drealscale.density.profile=true -Drealscale.hydrology.audit=true'
+          JAVA_TOOL_OPTIONS: '-Drealscale.density.profile=true -Drealscale.hydrology.audit=true -Drealscale.spawn.audit=true'
           REALSCALE_HYDROLOGY_CHECK: '1'
         run: |
           python3 ../qa/neoforge/rcon_worldgen_smoke.py . 'realscale:${{ matrix.preset }}' distant_route

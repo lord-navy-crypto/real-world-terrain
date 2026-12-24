@@ -1,9 +1,10 @@
 package org.realscale.neoforge.mixin;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.worldgen.features.MiscOverworldFeatures;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.block.Blocks;
+import org.realscale.neoforge.RealScaleSpawnAnchor;
 import org.realscale.neoforge.RealScaleSpawnConfig;
 import org.realscale.neoforge.RealScaleSpawnSearch;
 import net.minecraft.server.MinecraftServer;
@@ -30,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * worlds. Vanilla's scan can generate up to 121 complete tall chunks before
  * the normal "Preparing start region" phase begins.
  *
- * Keep vanilla behavior for debug worlds, bonus-chest worlds, and every
+ * Keep vanilla behavior for debug worlds, random bonus-chest worlds, and every
  * non-RealScale biome source. For RealScale, preserve the climate-selected
  * spawn chunk and sample a small fixed set of columns directly from the
  * generator; getBaseHeight does not request or generate chunks.
@@ -47,7 +48,7 @@ public abstract class FastInitialSpawnMixin {
     private static void realscale$fastInitialSpawn(ServerLevel level,
             ServerLevelData levelData, boolean bonusChest, boolean debugWorld,
             CallbackInfo ci) {
-        if (debugWorld || bonusChest || !level.dimension().equals(Level.OVERWORLD)) {
+        if (debugWorld || !level.dimension().equals(Level.OVERWORLD)) {
             return;
         }
 
@@ -58,22 +59,38 @@ public abstract class FastInitialSpawnMixin {
             return;
         }
 
+        RealScaleSpawnConfig preference=RealScaleSpawnConfig.read();
+        if(bonusChest&&!preference.targeted())return;
         RandomState randomState = chunks.randomState();
         long climateStart = System.nanoTime();
         BlockPos climateTarget = randomState.sampler().findSpawnPosition();
         long climateNanos = System.nanoTime() - climateStart;
         ChunkPos spawnChunk = new ChunkPos(climateTarget);
-        RealScaleSpawnConfig preference=RealScaleSpawnConfig.read();
         if(preference.targeted()){
+            System.err.println("REALSCALE_ALTITUDE_REQUEST requested="+preference.altitude()+" sea="+level.getSeaLevel()+" bonusChest="+bonusChest);
             BlockPos chosen=realscale$altitudeSpawn(level,generator,randomState,climateTarget,preference.altitude());
             if(chosen!=null){
+                int target=RealScaleSpawnSearch.presetTarget(preference.altitude(),level.getSeaLevel(),level.getMaxBuildHeight());
+                if(bonusChest){
+                    var chest=level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getHolder(MiscOverworldFeatures.BONUS_CHEST);
+                    if(chest.isPresent())chest.get().value().place(level,generator,level.getRandom(),chosen);
+                    if(!RealScaleSpawnAnchor.safe(level,chosen)){
+                        var alternative=realscale$bestInChunk(level,chosen.getX()>>4,chosen.getZ()>>4,target);
+                        if(alternative!=null)chosen=alternative;
+                    }
+                }
                 levelData.setSpawn(chosen,0.0F);
                 // The selected safe point, rather than a random nearby column.
                 level.getGameRules().getRule(GameRules.RULE_SPAWN_RADIUS).set(0,level.getServer());
+                if(RealScaleSpawnAnchor.safe(level,chosen)){
+                    RealScaleSpawnAnchor.record(level,chosen,preference.altitude(),target);
+                    System.err.println("REALSCALE_ALTITUDE_ANCHOR requested="+preference.altitude()+" actual="+(chosen.getY()-level.getSeaLevel())+" x="+chosen.getX()+" y="+chosen.getY()+" z="+chosen.getZ());
+                }
                 ci.cancel();return;
             }
             System.err.println("REALSCALE_ALTITUDE_SPAWN_FALLBACK requested="+preference.altitude()+" sea="+level.getSeaLevel()+" no safe finalist; keeping default initial spawn");
         }
+        if(bonusChest)return; // vanilla fallback still places the chest if no safe target was found
         long heightStart = System.nanoTime();
         BlockPos spawn = realscale$sampleSpawnColumn(
                 level, generator, randomState, spawnChunk);
@@ -135,24 +152,12 @@ public abstract class FastInitialSpawnMixin {
         },exact):RealScaleSpawnSearch.search(origin.getX(),origin.getZ(),sea,target,exact);
         BlockPos best=null;int error=Integer.MAX_VALUE,checked=0;
         for(var candidate:candidates){
-            // At most three FULL chunks, never one per coarse probe. Verify the
-            // generated surface (including trees/features), not noise alone.
-            level.getChunk(candidate.x()>>4,candidate.z()>>4);checked++;
-            for(int dz=-2;dz<=2;dz+=2)for(int dx=-2;dx<=2;dx+=2){
-                int x=candidate.x()+dx,z=candidate.z()+dz;
-                int y=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
-                if(y<=sea||y>=level.getMaxBuildHeight()-1)continue;
-                BlockPos pos=new BlockPos(x,y,z);
-                if(!level.getWorldBorder().isWithinBounds(pos))continue;
-                var foot=level.getBlockState(pos);var head=level.getBlockState(pos.above());
-                var floor=level.getBlockState(pos.below());
-                if(!foot.getFluidState().isEmpty()||!head.getFluidState().isEmpty()||!floor.getFluidState().isEmpty()
-                   ||!foot.getCollisionShape(level,pos).isEmpty()||!head.getCollisionShape(level,pos.above()).isEmpty()
-                   ||!floor.isFaceSturdy(level,pos.below(),Direction.UP)
-                   ||floor.is(Blocks.MAGMA_BLOCK)||floor.is(Blocks.POWDER_SNOW)
-                   ||floor.is(Blocks.CACTUS)||floor.is(Blocks.CAMPFIRE)||floor.is(Blocks.SOUL_CAMPFIRE)
-                   ||foot.is(Blocks.POWDER_SNOW)||head.is(Blocks.POWDER_SNOW))continue;
-                int e=RealScaleSpawnSearch.error(y-sea,target);
+            // Load up to six finalist chunks, but scan all columns once loaded.
+            int chunkX=candidate.x()>>4,chunkZ=candidate.z()>>4;
+            level.getChunk(chunkX,chunkZ);checked++;
+            BlockPos pos=realscale$bestInChunk(level,chunkX,chunkZ,target);
+            if(pos!=null){
+                int e=RealScaleSpawnSearch.error(pos.getY()-sea,target);
                 if(e<error){best=pos;error=e;}
             }
             if(error<=RealScaleSpawnSearch.TOLERANCE)break;
@@ -160,6 +165,23 @@ public abstract class FastInitialSpawnMixin {
         if(best!=null)System.err.println("REALSCALE_ALTITUDE_SPAWN requested="+requested+" target="+target
                 +" actual="+(best.getY()-sea)+" error="+error+" x="+best.getX()+" y="+best.getY()+" z="+best.getZ()
                 +" probes="+probes[0]+" fullChunks="+checked+" safe=true preliminary="+preliminary[0]+" elapsed_ms="+((System.nanoTime()-start)/1_000_000.0));
+        return best;
+    }
+
+    @Unique
+    private static BlockPos realscale$bestInChunk(ServerLevel level,int chunkX,int chunkZ,int target){
+        BlockPos best=null;int closest=Integer.MAX_VALUE;
+        // Center-out Chebyshev rings: stable tie-break, never loads adjacent columns.
+        for(int ring=0;ring<=8;ring++)for(int dz=-ring;dz<=ring;dz++)for(int dx=-ring;dx<=ring;dx++){
+            if(Math.max(Math.abs(dx),Math.abs(dz))!=ring||dx==8||dz==8)continue;
+            int x=(chunkX<<4)+8+dx,z=(chunkZ<<4)+8+dz;
+            int y=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z);
+            int error=RealScaleSpawnSearch.error(y-level.getSeaLevel(),target);
+            if(error>=closest)continue;
+            BlockPos pos=new BlockPos(x,y,z);
+            if(!RealScaleSpawnAnchor.safe(level,pos))continue;
+            best=pos;closest=error;if(error==0)return best;
+        }
         return best;
     }
 

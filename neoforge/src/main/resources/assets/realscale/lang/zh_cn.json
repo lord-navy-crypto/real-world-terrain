@@ -12,8 +12,9 @@
   "realscale.spawn.random": "出生模式：随机（默认）",
   "realscale.spawn.altitude": "目标海拔（海平面以上格数）",
   "realscale.spawn.range": "普通上限1840 / 扩展上限3800（超限裁切）",
-  "realscale.spawn.new_world": "仅新世界生效；请关闭奖励箱。",
+  "realscale.spawn.new_world": "仅新建本地世界；服务器独立设置。",
   "realscale.spawn.nearest": "寻找最接近的安全陆地；失败时使用默认出生点。",
   "realscale.spawn.save_error": "无法保存设置。",
-  "realscale.spawn.coordinates": "目标 F3 Y：普通 %s / 扩展 %s"
+  "realscale.spawn.coordinates": "目标 F3 Y：普通 %s / 扩展 %s",
+  "realscale.spawn.result": "请求海拔 %s；实际世界出生海拔 %s（F3 Y %s）。"
 }

@@ -11,8 +11,10 @@ req,target,actual,error,x,y,z,probes,full,preliminary=map(int,matches[-1])
 expected=int(sys.argv[2]) if len(sys.argv)>2 else 300
 assert req==expected and target==min(expected,3800 if sea==-1905 else 1840)
 assert actual==y-sea and error==abs(actual-target)
-assert error<=64,(target,actual,error)
-assert 0<probes<=24 and 0<full<=3 and 0<preliminary<=1024
+assert error<=4,(target,actual,error)
+assert 0<probes<=24 and 0<full<=6 and 0<preliminary<=1024
+assert f"REALSCALE_ALTITUDE_ANCHOR requested={req} actual={actual} x={x} y={y} z={z}" in log
+assert f"REALSCALE_PLAYER_SPAWN_AUDIT x={x} y={y} z={z} exact=true" in log
 for p in Path("run").glob("**/level.dat"):
     data=read_nbt(gzip.decompress(p.read_bytes()))["Data"]
     if (data.get("SpawnX"),data.get("SpawnY"),data.get("SpawnZ"))==(x,y,z):
